@@ -204,11 +204,15 @@ def customer_trends(request: Request) -> HTMLResponse:
     return _page(request, "customer-trends.html")
 
 
-# /sop 与 /hotspot.html 保留 302：目标分节 #sec-sop、#sec-hotspot 在 index.html 里确实存在，
-# 且这两个入口不需要传参数，跳转后行为正确。
+# /sop 保留 302 跳转至工作台 SOP 分节；/sop.html 直出 SOP 独立页供工作台 iframe 嵌入，避免 302 无限嵌套。
 @app.get("/sop")
 def sop_page() -> RedirectResponse:
     return RedirectResponse(url="/index.html#sec-sop", status_code=302)
+
+
+@app.get("/sop.html")
+def sop_embed_page(request: Request) -> HTMLResponse:
+    return _page(request, "sop.html")
 
 
 @app.get("/operation-dashboard.html")

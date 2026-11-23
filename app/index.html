@@ -20,9 +20,9 @@
 <script async src="/static/vendor/echarts-5.5.1.min.js?v=20260915b"></script>
 <script src="/static/modules/report-export.js?v=20260824a"></script>
 <script src="/static/modules/releases.js?v=20260914a"></script>
-<script src="/static/modules/theme-controller.js?v=20260914a"></script>
+<script src="/static/modules/theme-controller.js?v=20260916a"></script>
 <script src="/static/modules/ui-core.js?v=20260826a"></script>
-<link rel="stylesheet" href="/static/modules/theme-system.css?v=20260915e" />
+<link rel="stylesheet" href="/static/modules/theme-system.css?v=20260916a" />
 <link rel="stylesheet" href="/static/modules/report-shell.css?v=20260826b" />
 <link rel="stylesheet" href="/static/modules/hotspot.css?v=20260915a" />
 <link rel="stylesheet" href="/static/modules/market.css?v=20260914a" />
@@ -37,35 +37,21 @@
 <body>
 <!-- ══════════════ LOGIN ══════════════ -->
 <div id="pg-login" class="app-page active">
-  <div class="login-grid"></div>
-  <div class="login-glow"></div>
   <div class="login-card">
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:30px;">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:26px;">
       <div class="logo-mark">F</div>
       <div class="logo-name">Fin<span>Vue</span></div>
     </div>
-    <div style="font-family:var(--font-display);font-size:22px;font-weight:600;margin-bottom:5px;">欢迎回来</div>
-    <div style="color:var(--color-text-1);font-size:13px;margin-bottom:24px;">请登录您的投顾分析账户以继续</div>
+    <div style="font-family:var(--font-display);font-size:21px;font-weight:600;margin-bottom:4px;">登录投研工作台</div>
+    <div style="color:var(--color-text-2);font-size:12.5px;margin-bottom:24px;">使用分配的账号登录系统</div>
 
-    <div style="margin-bottom:18px;">
-      <div class="form-label" style="margin-bottom:8px;">选择角色</div>
-      <div class="row-gap-sm">
-        <div class="role-chip active" onclick="selectRole(this)"><div class="ri">A</div><div>分析师</div></div>
-        <div class="role-chip" onclick="selectRole(this)"><div class="ri">C</div><div>投顾</div></div>
-        <div class="role-chip" onclick="selectRole(this)"><div class="ri">M</div><div>管理员</div></div>
-      </div>
-    </div>
-    <div class="mb-14"><div class="form-label">账号</div><input class="form-input" id="inp-u" type="text" placeholder="邮箱或账号" value="admin" autocomplete="off" autocapitalize="none" spellcheck="false"/></div>
-    <div class="mb-14"><div class="form-label">密码</div><input class="form-input" id="inp-p" type="password" placeholder="密码" value="" autocomplete="new-password"/></div>
-    <div class="login-help-row">
-      <label class="login-remember"><input type="checkbox"> 记住我</label>
-      <span class="login-forgot">忘记密码？</span>
-    </div>
+    <div class="mb-14"><div class="form-label">账号</div><input class="form-input" id="inp-u" type="text" placeholder="输入账号" value="admin" autocomplete="off" autocapitalize="none" spellcheck="false"/></div>
+    <div class="mb-14" style="margin-bottom:22px;"><div class="form-label">密码</div><input class="form-input" id="inp-p" type="password" placeholder="输入密码" value="" autocomplete="new-password"/></div>
     <div class="login-actions">
       <button class="btn-primary" id="loginBtn" onclick="doLogin()">登 录</button>
       <button class="btn-primary btn-secondary" id="registerBtn" onclick="doRegister()">注 册</button>
     </div>
-    <div id="loginStatus" style="margin-top:14px;font-size:12px;color:var(--color-text-1);">输入已有账号登录，或注册新账号。</div>
+    <div id="loginStatus" style="margin-top:14px;font-size:12px;color:var(--color-text-2);">输入已有账号登录，或注册新账号。</div>
   </div>
 </div>
 
@@ -74,74 +60,70 @@
   <!-- TOPNAV -->
   <div class="topnav">
     <div class="topnav-brand">
-      <div class="logo-mark" style="width:28px;height:28px;font-size:14px;">F</div>
+      <div class="logo-mark" style="width:26px;height:26px;font-size:13px;">F</div>
       <span>Fin<b>Vue</b></span>
     </div>
+    <div class="topnav-crumb"><strong id="topnavCurrentTitle">工作台概览</strong></div>
     <div class="topnav-sep"></div>
-    <span id="dashboardHealth" class="badge green">● 系统正常</span>
-    <button class="theme-btn theme-ico" data-theme-btn="dark" title="深色主题" >D</button>
-    <button class="theme-btn theme-ico" data-theme-btn="light" title="浅色主题" >L</button>
-    <div class="account-chip">
-      <div id="dashboardAvatar" style="width:26px;height:26px;border-radius:50%;background:rgba(63,214,255,.10);border:1px solid rgba(63,214,255,.45);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--color-accent);font-weight:600;">AD</div>
-      <span id="dashboardUser" class="text-13">Admin</span>
+    <div class="topnav-actions">
+      <span id="dashboardHealth" class="badge green">● 正常</span>
+      <button class="icon-btn" type="button" data-sec="notify" data-permission="notify" onclick="showSec('notify',null)" title="通知中心" aria-label="通知中心">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="icon-badge" id="notifyNavBadge" style="display:none;">0</span>
+      </button>
+      <button class="icon-btn" type="button" data-theme-toggle title="切换主题" aria-label="切换主题"></button>
+      <div class="account-menu" id="dashboardAccountMenu">
+        <button class="account-trigger" type="button" onclick="toggleAccountMenu('dashboardAccountMenu')">
+          <span class="account-avatar" id="dashboardAvatar">AD</span>
+          <span id="dashboardUser">Admin</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="account-dropdown">
+          <button class="account-dd-item" id="dashboardAdminBtn" type="button" onclick="closeAllAccountMenus();goAdmin()">管理后台</button>
+          <button class="account-dd-item" type="button" onclick="closeAllAccountMenus();openPasswordModal()">修改密码</button>
+          <div class="account-dd-sep"></div>
+          <button class="account-dd-item danger" type="button" onclick="closeAllAccountMenus();logout()">退出登录</button>
+        </div>
+      </div>
     </div>
-    <button class="btn btn-outline" onclick="openPasswordModal()" style="font-size:12px;padding:5px 12px;">修改密码</button>
-    <button class="btn btn-outline" id="dashboardAdminBtn" onclick="goAdmin()" style="font-size:12px;padding:5px 12px;">管理后台</button>
-    <button class="btn btn-outline" onclick="logout()" style="font-size:12px;padding:5px 12px;color:var(--color-red);border-color:rgba(224,82,82,0.3);">退出</button>
   </div>
 
   <div class="app-body">
-    <!-- SIDEBAR -->
-	    <nav class="sidebar">
-	      <button class="nav-item active" data-sec="home" data-permission="home" onclick="showSec('home',this)"><span class="ni">■</span> 工作台</button>
+    <!-- SIDEBAR (方案 A 精简为 7 个核心入口) -->
+    <nav class="sidebar">
+      <button class="nav-item active" data-sec="home" data-permission="home" onclick="showSec('home',this)">
+        <span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span>
+        工作台
+      </button>
+      <button class="nav-item" data-sec="hotspot" data-group-nav="market" data-permission="hotspot" onclick="openWorkspaceGroup('market',this)">
+        <span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span>
+        市场与热点
+      </button>
+      <button class="nav-item" data-sec="live" data-group-nav="live" data-permission="live" onclick="openWorkspaceGroup('live',this)">
+        <span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg></span>
+        直播分析 <span class="nav-badge live-status" id="liveAnalysisNavBadge"></span>
+      </button>
+      <button class="nav-item" data-sec="anchor-library" data-group-nav="anchor" data-permission="anchor-library" onclick="openWorkspaceGroup('anchor',this)">
+        <span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+        主播中心
+      </button>
+      <button class="nav-item" data-sec="compliance-library" data-group-nav="assets" data-permission="compliance-library" onclick="openWorkspaceGroup('assets',this)">
+        <span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+        话术资产库
+      </button>
+      <button class="nav-item" data-sec="customer-library" data-group-nav="customer" data-permission="customer-library" onclick="openWorkspaceGroup('customer',this)">
+        <span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span>
+        客户与运营
+      </button>
+      <button class="nav-item" data-sec="ai-chat" data-permission="ai-chat" onclick="showSec('ai-chat',this)">
+        <span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+        AI 对话
+      </button>
+    </nav>
 
-	      <button class="nav-group" onclick="toggleNavGroup(this)" data-group="market">
-	        <span class="ni">◆</span> 行情分析
-	        <span class="nav-arrow">▾</span>
-	      </button>
-	      <div class="nav-sub" data-group="market">
-	        <button class="nav-item" data-sec="hotspot" data-permission="hotspot" onclick="showSec('hotspot',this)">热点追踪</button>
-	        <button class="nav-item" data-sec="market" data-permission="market" onclick="showSec('market',this)">实时行情</button>
-	        <button class="nav-item" data-sec="daily-review" data-permission="research" onclick="showSec('daily-review',this)">行情复盘</button>
-	        <button class="nav-item" data-sec="research" data-permission="research" onclick="showSec('research',this)">研报库</button>
-	        <button class="nav-item" data-sec="backtest" data-permission="backtest" onclick="showSec('backtest',this)">历史回测</button>
-	      </div>
-
-	      <button class="nav-group" onclick="toggleNavGroup(this)" data-group="live">
-	        <span class="ni">●</span> 直播运营
-	        <span class="nav-arrow">▾</span>
-	      </button>
-	      <div class="nav-sub" data-group="live">
-	        <button class="nav-item" data-sec="live" data-permission="live" onclick="showSec('live',this)">直播分析 <span class="nav-badge live-status" id="liveAnalysisNavBadge"></span></button>
-	        <button class="nav-item" data-sec="data-collection" data-permission="data-collection" onclick="showSec('data-collection',this)">数据采集</button>
-	        <button class="nav-item" data-sec="anchor-library" data-permission="anchor-library" onclick="showSec('anchor-library',this)">主播资料库</button>
-	        <button class="nav-item" data-sec="transcript-library" data-permission="transcript-library" onclick="showSec('transcript-library',this)">逐字稿库</button>
-	        <button class="nav-item" data-sec="distill-library" data-permission="distill-library" onclick="showSec('distill-library',this)">主播蒸馏库</button>
-	        <button class="nav-item" data-sec="portrait" data-permission="portrait" onclick="showSec('portrait',this)">主播画像</button>
-	      </div>
-
-	      <button class="nav-group" onclick="toggleNavGroup(this)" data-group="customer">
-	        <span class="ni">▲</span> 客户管理
-	        <span class="nav-arrow">▾</span>
-	      </button>
-	      <div class="nav-sub" data-group="customer">
-	        <button class="nav-item" data-sec="customer-library" data-permission="customer-library" onclick="showSec('customer-library',this)">客户库</button>
-	        <button class="nav-item" data-sec="sop" data-permission="sop" onclick="showSec('sop',this)">带新SOP</button>
-	        <button class="nav-item" data-sec="compliance-library" data-permission="compliance-library" onclick="showSec('compliance-library',this)">合规库</button>
-	        <button class="nav-item" data-sec="case-library" data-permission="case-library" onclick="showSec('case-library',this)">案例库</button>
-	      </div>
-
-	      <button class="nav-item" data-sec="ai-chat" data-permission="ai-chat" onclick="showSec('ai-chat',this)"><span class="ni">AI</span> AI 对话</button>
-	      <button class="nav-item" data-permission="operation" onclick="goOperationDashboard()"><span class="ni">≡</span> 运营数据</button>
-
-	      <div class="sidebar-footer">
-	        <button class="nav-item" data-sec="export" data-permission="export" onclick="showSec('export',this)"><span class="ni">⇧</span> 报告导出</button>
-	        <button class="nav-item" data-sec="notify" data-permission="notify" onclick="showSec('notify',this)"><span class="ni">◉</span> 通知 <span class="nav-badge red-b" id="notifyNavBadge">0</span></button>
-	      </div>
-	    </nav>
-
-	    <!-- MAIN -->
+    <!-- MAIN -->
     <div class="main-content">
+      <div class="workspace-subtabs" id="workspaceSubtabs"></div>
 
       <!-- ══ 工作台概览 ══ -->
       <div class="sec active" id="sec-home">
@@ -327,26 +309,7 @@
         </div>
       </div>
       
-      <!-- AI 快速对话侧边栏 -->
-      <div id="ai-sidebar-drawer" style="position:fixed;right:-380px;top:0;width:380px;height:100vh;background:var(--color-bg-1);border-left:1px solid var(--color-border);z-index:9000;transition:right .3s ease;display:flex;flex-direction:column;">
-        <div style="padding:16px;border-bottom:1px solid var(--color-border);display:flex;align-items:center;justify-content:space-between;">
-          <div style="font-size:14px;font-weight:500;">AI 助手</div>
-          <div class="row-gap-sm">
-            <button class="btn btn-outline-sm text-xs" onclick="openFullAiChat()" >全屏</button>
-            <button class="btn btn-outline-sm text-xs" onclick="closeAiDrawer()" >×</button>
-          </div>
-        </div>
-        <div id="ai-drawer-messages" style="flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;">
-          <div style="background:var(--color-bg-2);padding:10px;border-radius:var(--radius-sm);font-size:13px;line-height:1.5;">
-            你好！有什么可以帮你的？
-          </div>
-        </div>
-        <div style="padding:12px;border-top:1px solid var(--color-border);display:flex;gap:8px;">
-          <input id="ai-drawer-input" type="text" class="inp flex-1" placeholder="快捷提问..." onkeydown="if(event.key==='Enter')sendAiDrawerMessage()">
-          <button class="btn btn-gold" onclick="sendAiDrawerMessage()" style="padding:8px 12px;font-size:12px;">发送</button>
-        </div>
-      </div>
-      <div id="ai-sidebar-overlay" style="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:8999;display:none;" onclick="closeAiDrawer()"></div>
+      <!-- 已移除重复的右侧 AI 抽屉，统一使用独立「AI 对话」工作区 -->
 
       <!-- ══ 数据采集 ══ -->
       <div class="sec" id="sec-data-collection">
@@ -630,10 +593,10 @@
 
       <!-- ══ 主播带新 SOP ══ -->
       <div class="sec" id="sec-sop">
-        <div class="page-title">主播带新SOP</div>
-        <div class="page-sub">嵌入直播带新执行台，跟踪主播每周动作、卡点、达标状态和运营备注</div>
-        <div class="panel" style="padding:0;overflow:hidden;height:calc(100vh - 190px);min-height:720px;">
-          <iframe src="/sop" title="主播带新SOP" style="width:100%;height:100%;border:0;background:#05070a;"></iframe>
+        <div class="page-title">主播带新 SOP</div>
+        <div class="page-sub">跟踪主播每周带新动作、卡点、达标状态和运营备注</div>
+        <div class="panel" style="padding:0;overflow:hidden;height:calc(100vh - 220px);min-height:680px;">
+          <iframe src="/sop.html" title="主播带新SOP" style="width:100%;height:100%;border:0;background:var(--color-bg-0);"></iframe>
         </div>
       </div>
 
@@ -981,32 +944,7 @@
         </div>
       </div>
 
-      <!-- ══ 主播画像 ══ -->
-      <div class="sec" id="sec-portrait">
-        <div class="page-title">主播画像</div>
-        <div class="page-sub">综合评估主播专业能力、合规表现与用户影响力</div>
-
-        <!-- 搜索 + 筛选 -->
-        <div class="flex-row mb-base">
-          <input class="inp flex-1" placeholder="搜索投顾姓名…" />
-          <select class="sel"><option>全部类型</option><option>权益投顾</option><option>固收投顾</option><option>基金投顾</option><option>宏观策略</option></select>
-          <select class="sel"><option>综合排序</option><option>评分最高</option><option>场次最多</option><option>最近更新</option></select>
-        </div>
-
-        <!-- 统计卡 -->
-        <div class="g4 mb" id="portraitStatsGrid">
-          <div class="kpi" style="--accent:var(--color-accent)"><div class="kpi-lbl">主播总数</div><div class="kpi-val gold" id="portraitAnchorCount">—</div><div class="kpi-delta muted" id="portraitAnchorCountDelta">正在加载...</div></div>
-          <div class="kpi" style="--accent:var(--color-green)"><div class="kpi-lbl">本月直播场次</div><div class="kpi-val" id="portraitLiveCount">—</div><div class="kpi-delta green" id="portraitLiveCountDelta">运营数据中心</div></div>
-          <div class="kpi" style="--accent:var(--color-blue)"><div class="kpi-lbl">本月总观看</div><div class="kpi-val" id="portraitWatchCount">—</div><div class="kpi-delta muted">来自直播统计</div></div>
-          <div class="kpi" style="--accent:var(--color-purple)"><div class="kpi-lbl">本月总涨粉</div><div class="kpi-val" id="portraitFollowCount">—</div><div class="kpi-delta muted">运营数据中心</div></div>
-        </div>
-
-        <!-- 主播列表（从运营数据加载） -->
-        <div class="panel mb">
-          <div class="panel-hd"><div class="panel-title">主播直播数据</div><span class="panel-act" id="portraitAnchorMeta">从运营数据中心加载</span></div>
-          <div id="portraitAnchorList" class="muted">正在加载主播数据...</div>
-        </div>
-      </div>
+      <!-- 已下线冗余的「主播画像」页，统一归入「主播中心（主播资料库）」 -->
       
       <!-- ══ 热点追踪（直接展示热搜） ══ -->
       <div class="sec" id="sec-hotspot">
@@ -1212,75 +1150,7 @@
         </div>
       </div>
 
-      <!-- ══ 研报库 ══ -->
-      <div class="sec" id="sec-research">
-        <div class="page-title">研报库</div>
-        <div class="page-sub">收录机构研究报告，支持 AI 摘要与投顾内容关联分析</div>
-
-        <div class="flex-row mb-base">
-          <input class="inp flex-1" placeholder="搜索研报标题、机构、股票代码…" />
-          <select class="sel"><option>全部分类</option><option>宏观策略</option><option>行业深度</option><option>个股研究</option><option>量化研究</option></select>
-          <select class="sel"><option>全部机构</option><option>中金</option><option>中信</option><option>国泰君安</option><option>高盛</option></select>
-          <button class="btn btn-gold" onclick="showToast('上传研报')">+ 上传</button>
-        </div>
-
-        <!-- 统计 -->
-        <div class="g3c mb">
-          <div style="background:var(--color-bg-1);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:14px 16px;text-align:center;"><div style="font-size:11px;color:var(--color-text-1)">研报总量</div><div style="font-family:var(--font-mono);font-size:20px;color:var(--color-accent);margin-top:4px;">2,841</div></div>
-          <div style="background:var(--color-bg-1);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:14px 16px;text-align:center;"><div style="font-size:11px;color:var(--color-text-1)">本月新增</div><div style="font-family:var(--font-mono);font-size:20px;color:var(--color-green);margin-top:4px;">128</div></div>
-          <div style="background:var(--color-bg-1);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:14px 16px;text-align:center;"><div style="font-size:11px;color:var(--color-text-1)">关联分析次数</div><div style="font-family:var(--font-mono);font-size:20px;margin-top:4px;">3,492</div></div>
-        </div>
-
-        <!-- 研报卡片 -->
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;">
-          <div class="report-card" onclick="showToast('打开研报：AI算力超级周期')">
-            <div class="report-icon" style="background:rgba(155,127,232,0.12);color:var(--color-purple);">RPT</div>
-            <div class="text-13 fw-500 mb-5">AI算力超级周期——弹性测算</div>
-            <div class="text-xs muted mb-sm">中金证券 · 2026-04-01</div>
-            <div class="wrap-gap-sm"><span class="badge purple">AI</span><span class="badge blue">算力</span><span class="badge gold">推荐</span></div>
-          </div>
-          <div class="report-card" onclick="showToast('打开研报：黄金配置策略')">
-            <div class="report-icon" style="background:var(--color-accent-dim);color:var(--color-accent);">DATA</div>
-            <div class="text-13 fw-500 mb-5">2026年黄金中期配置策略报告</div>
-            <div class="text-xs muted mb-sm">高盛 · 2026-03-28</div>
-            <div class="wrap-gap-sm"><span class="badge gold">黄金</span><span class="badge blue">大宗</span></div>
-          </div>
-          <div class="report-card" onclick="showToast('打开研报：宏观策略月报')">
-            <div class="report-icon" style="background:rgba(45,189,133,0.1);color:var(--color-green);">GEO</div>
-            <div class="text-13 fw-500 mb-5">全球宏观策略月度展望</div>
-            <div class="text-xs muted mb-sm">国泰君安 · 2026-04-01</div>
-            <div class="wrap-gap-sm"><span class="badge green">宏观</span><span class="badge blue">全球</span></div>
-          </div>
-          <div class="report-card" onclick="showToast('打开研报：新能源车')">
-            <div class="report-icon" style="background:rgba(74,144,217,0.1);color:var(--color-blue);">EV</div>
-            <div class="text-13 fw-500 mb-5">新能源汽车Q1销量超预期深度</div>
-            <div class="text-xs muted mb-sm">中信证券 · 2026-03-31</div>
-            <div class="wrap-gap-sm"><span class="badge blue">新能源</span><span class="badge green">汽车</span></div>
-          </div>
-          <div class="report-card" onclick="showToast('打开研报：银行分红')">
-            <div class="report-icon" style="background:rgba(200,146,42,0.1);color:var(--color-accent);">BNK</div>
-            <div class="text-13 fw-500 mb-5">银行板块高股息策略持续占优</div>
-            <div class="text-xs muted mb-sm">招商证券 · 2026-03-29</div>
-            <div class="wrap-gap-sm"><span class="badge gold">银行</span><span class="badge green">分红</span></div>
-          </div>
-          <div class="report-card" onclick="showToast('打开研报：量化因子')">
-            <div class="report-icon" style="background:rgba(224,82,82,0.1);color:var(--color-red);">QNT</div>
-            <div class="text-13 fw-500 mb-5">量化多因子模型2026年优化</div>
-            <div class="text-xs muted mb-sm">华泰证券 · 2026-03-25</div>
-            <div class="wrap-gap-sm"><span class="badge purple">量化</span><span class="badge blue">因子</span></div>
-          </div>
-        </div>
-
-        <!-- AI摘要 -->
-        <div class="panel">
-          <div class="panel-hd"><div class="panel-title">AI 研报摘要</div><span class="muted text-sm">选择研报后自动生成</span></div>
-          <div style="display:flex;gap:10px;margin-bottom:12px;">
-            <select class="sel flex-1"><option>选择研报…</option><option>AI算力超级周期</option><option>黄金配置策略</option><option>全球宏观月报</option></select>
-            <button class="btn btn-gold" onclick="showToast('AI摘要生成中…')">生成摘要</button>
-          </div>
-          <div class="result-box">选择一篇研报，AI 将自动提取核心观点、投资建议、风险提示，并关联当前热点与投顾内容策略。</div>
-        </div>
-      </div>
+      <!-- 已移除纯静态假数据「研报库」占位页 -->
 
       <!-- ══ 历史回测 ══ -->
       <div class="sec" id="sec-backtest">
@@ -1415,40 +1285,46 @@
 <div id="pg-admin" class="app-page">
   <div class="topnav">
     <div class="topnav-brand">
-      <div class="logo-mark" style="width:28px;height:28px;font-size:14px;">F</div>
+      <div class="logo-mark" style="width:26px;height:26px;font-size:13px;">F</div>
       <span>Fin<b>Vue</b></span>
     </div>
-    <span style="font-size:11px;padding:2px 10px;border-radius:20px;background:rgba(63,214,255,.10);color:var(--color-accent);border:1px solid rgba(63,214,255,.22);">管理后台</span>
+    <div class="topnav-crumb"><strong>管理后台</strong><span class="badge gold" id="appVersionBadge">v0.1.32</span></div>
     <div class="topnav-sep"></div>
-    <span class="badge gold" id="appVersionBadge">v0.1.32</span>
-    <button class="theme-btn active theme-ico" id="theme-dark-admin" onclick="setTheme('dark')" title="深色主题" >D</button>
-    <button class="theme-btn theme-ico" id="theme-light-admin" onclick="setTheme('light')" title="浅色主题" >L</button>
-    <div class="account-chip">
-      <div id="adminAvatar" style="width:26px;height:26px;border-radius:50%;background:rgba(63,214,255,.10);border:1px solid rgba(63,214,255,.45);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--color-accent);font-weight:600;">AD</div>
-      <span id="adminUser" class="text-13">超级管理员</span>
+    <div class="topnav-actions">
+      <button class="btn btn-outline-sm" type="button" onclick="goDashboard()">← 返回工作台</button>
+      <button class="icon-btn" type="button" data-theme-toggle title="切换主题" aria-label="切换主题"></button>
+      <div class="account-menu" id="adminAccountMenu">
+        <button class="account-trigger" type="button" onclick="toggleAccountMenu('adminAccountMenu')">
+          <span class="account-avatar" id="adminAvatar">AD</span>
+          <span id="adminUser">超级管理员</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="account-dropdown">
+          <button class="account-dd-item" type="button" onclick="closeAllAccountMenus();openPasswordModal()">修改密码</button>
+          <div class="account-dd-sep"></div>
+          <button class="account-dd-item danger" type="button" onclick="closeAllAccountMenus();logout()">退出登录</button>
+        </div>
+      </div>
     </div>
-    <button class="btn btn-outline" onclick="openPasswordModal()" style="font-size:12px;padding:5px 12px;">修改密码</button>
-    <button class="btn btn-outline" onclick="goDashboard()" style="font-size:12px;padding:5px 12px;">← 返回工作台</button>
-    <button class="btn btn-outline" onclick="logout()" style="font-size:12px;padding:5px 12px;color:var(--color-red);border-color:rgba(224,82,82,0.3);">退出</button>
   </div>
   <div class="app-body">
     <nav class="sidebar">
-      <div class="s-section">系统管理</div>
-      <button class="nav-item active" onclick="showAdminSec('console',this)"><span class="ni">◈</span> 控制台</button>
-      <button class="nav-item" onclick="showAdminSec('users',this)"><span class="ni">U</span> 用户管理</button>
-      <button class="nav-item" onclick="showAdminSec('roles',this)"><span class="ni">R</span> 权限配置</button>
-      <button class="nav-item" onclick="showAdminSec('updates',this)"><span class="ni">◎</span> 更新记录</button>
-      <button class="nav-item" onclick="showAdminSec('settings',this)"><span class="ni">⚙</span> 系统设置</button>
-      <div class="s-section">数据与安全</div>
-      <button class="nav-item" onclick="showAdminSec('logs',this)"><span class="ni">≡</span> 操作日志</button>
-      <button class="nav-item" onclick="showAdminSec('operation-import',this)"><span class="ni">OP</span> 运营数据导入</button>
-      <button class="nav-item" onclick="showAdminSec('remote-db',this)"><span class="ni">▦</span> 远程数据库</button>
-      <button class="nav-item" onclick="showAdminSec('tushare',this)"><span class="ni">↗</span> TuShare配置</button>
-      <button class="nav-item" onclick="showAdminSec('feishu',this)"><span class="ni">✉</span> 飞书推送</button>
-      <button class="nav-item" onclick="showAdminSec('api',this)"><span class="ni">↯</span> API管理 <span class="nav-badge red-b">!</span></button>
-      <button class="nav-item" onclick="showAdminSec('backup',this)"><span class="ni">BK</span> 备份管理</button>
-      <div class="s-section">监控</div>
-      <button class="nav-item" onclick="showAdminSec('monitor',this)"><span class="ni">◷</span> 性能监控</button>
+      <div class="s-section">概览与监控</div>
+      <button class="nav-item active" onclick="showAdminSec('console',this)"><span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span> 控制台</button>
+      <button class="nav-item" onclick="showAdminSec('monitor',this)"><span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span> 性能监控</button>
+      <button class="nav-item" onclick="showAdminSec('updates',this)"><span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span> 更新记录</button>
+      <div class="s-section">用户与权限</div>
+      <button class="nav-item" onclick="showAdminSec('users',this)"><span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span> 用户与授权</button>
+      <div class="s-section">集成与配置</div>
+      <button class="nav-item" onclick="showAdminSec('api',this)"><span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span> API 管理</button>
+      <button class="nav-item" onclick="showAdminSec('tushare',this)"><span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/></svg></span> TuShare 行情</button>
+      <button class="nav-item" onclick="showAdminSec('feishu',this)"><span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></span> 飞书推送</button>
+      <button class="nav-item" onclick="showAdminSec('remote-db',this)"><span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></span> 远程数据库</button>
+      <button class="nav-item" onclick="showAdminSec('settings',this)"><span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span> 系统设置</button>
+      <button class="nav-item" onclick="showAdminSec('backup',this)"><span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span> 配置包与备份</button>
+      <div class="s-section">数据与日志</div>
+      <button class="nav-item" onclick="showAdminSec('operation-import',this)"><span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span> 运营数据导入</button>
+      <button class="nav-item" onclick="showAdminSec('logs',this)"><span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span> 操作日志</button>
     </nav>
     <div class="main-content">
       <div class="asec active" id="asec-console">
@@ -1971,19 +1847,34 @@
 
 <script src="/static/modules/ui-core.js?v=20260826a"></script>
 <script>
-// 主题切换
+// 主题切换（统一交由 theme-controller.js 管理，避免双 key 冲突）
 function setTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme);
-  localStorage.setItem('theme', theme);
-  // 更新所有主题按钮状态
-  document.querySelectorAll('.theme-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.id.includes(theme));
-  });
+  if (window.FinVueTheme && typeof window.FinVueTheme.apply === 'function') {
+    window.FinVueTheme.apply(theme);
+    return;
+  }
+  document.documentElement.setAttribute('data-theme', theme === 'light' ? 'light' : 'dark');
 }
 function initTheme() {
-  const saved = localStorage.getItem('theme') || 'dark';
-  setTheme(saved);
+  if (window.FinVueTheme && typeof window.FinVueTheme.init === 'function') {
+    window.FinVueTheme.init();
+  }
 }
+
+// 顶栏账号下拉菜单
+function closeAllAccountMenus() {
+  document.querySelectorAll('.account-menu.open').forEach((el) => el.classList.remove('open'));
+}
+function toggleAccountMenu(menuId) {
+  const target = document.getElementById(menuId);
+  if (!target) return;
+  const wasOpen = target.classList.contains('open');
+  closeAllAccountMenus();
+  if (!wasOpen) target.classList.add('open');
+}
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.account-menu')) closeAllAccountMenus();
+});
 
 const PROMPT_PRESETS = {
   risk: "识别直播中所有合规风险点，包括承诺收益、诱导交易、夸大能力等，标注严重程度并提供修改方案。",
@@ -2743,42 +2634,178 @@ function markNotificationsRead(ids) {
   writeJsonList(getNotifyReadKey(), Array.from(current).slice(-600));
 }
 
+const WORKSPACE_GROUPS = {
+  market: {
+    label: "市场与热点",
+    tabs: [
+      { sec: "hotspot", label: "热点追踪", permission: "hotspot" },
+      { sec: "market", label: "实时行情", permission: "market" },
+      { sec: "daily-review", label: "行情复盘", permission: "research" },
+      { sec: "backtest", label: "历史回测", permission: "backtest" }
+    ]
+  },
+  live: {
+    label: "直播分析",
+    tabs: [
+      { sec: "live", label: "直播分析", permission: "live" },
+      { sec: "data-collection", label: "数据采集", permission: "data-collection" },
+      { sec: "export", label: "报告导出", permission: "export" }
+    ]
+  },
+  anchor: {
+    label: "主播中心",
+    tabs: [
+      { sec: "anchor-library", label: "主播资料库", permission: "anchor-library" },
+      { sec: "transcript-library", label: "逐字稿库", permission: "transcript-library" },
+      { sec: "distill-library", label: "主播蒸馏库", permission: "distill-library" }
+    ]
+  },
+  assets: {
+    label: "话术资产库",
+    tabs: [
+      { sec: "compliance-library", label: "合规库", permission: "compliance-library" },
+      { sec: "case-library", label: "案例库", permission: "case-library" }
+    ]
+  },
+  customer: {
+    label: "客户与运营",
+    tabs: [
+      { sec: "customer-library", label: "客户库", permission: "customer-library" },
+      { sec: "sop", label: "带新 SOP", permission: "sop" },
+      { sec: "operation", label: "运营数据中心", permission: "operation", external: true }
+    ]
+  }
+};
+
+const SECTION_TITLES = {
+  home: "工作台概览",
+  hotspot: "市场与热点 / 热点追踪",
+  market: "市场与热点 / 实时行情",
+  "daily-review": "市场与热点 / 行情复盘",
+  backtest: "市场与热点 / 历史回测",
+  live: "直播分析",
+  "data-collection": "直播分析 / 数据采集",
+  export: "直播分析 / 报告导出",
+  "anchor-library": "主播中心 / 主播资料库",
+  "transcript-library": "主播中心 / 逐字稿库",
+  "distill-library": "主播中心 / 主播蒸馏库",
+  "compliance-library": "话术资产库 / 合规库",
+  "case-library": "话术资产库 / 案例库",
+  "customer-library": "客户与运营 / 客户库",
+  sop: "客户与运营 / 带新 SOP",
+  "ai-chat": "AI 对话",
+  notify: "通知中心"
+};
+
+const LEGACY_SECTION_REDIRECTS = {
+  research: "daily-review",
+  portrait: "anchor-library",
+  compliance: "compliance-library"
+};
+
+function findWorkspaceGroupBySec(secId) {
+  for (const [groupKey, group] of Object.entries(WORKSPACE_GROUPS)) {
+    if (group.tabs.some((tab) => tab.sec === secId)) {
+      return { key: groupKey, group };
+    }
+  }
+  return null;
+}
+
+function getSectionPermissionKey(secId) {
+  const match = findWorkspaceGroupBySec(secId);
+  if (match) {
+    const tab = match.group.tabs.find((item) => item.sec === secId);
+    if (tab?.permission) return tab.permission;
+  }
+  const directBtn = document.querySelector(`#pg-dashboard [data-sec="${secId}"][data-permission]`);
+  return directBtn?.dataset?.permission || "";
+}
+
+function renderWorkspaceSubtabs(activeSec) {
+  const container = document.getElementById("workspaceSubtabs");
+  if (!container) return;
+  const match = findWorkspaceGroupBySec(activeSec);
+  if (!match) {
+    container.classList.remove("active");
+    container.innerHTML = "";
+    return;
+  }
+  const allowedTabs = match.group.tabs.filter((tab) => hasDashboardPermission(tab.permission));
+  if (allowedTabs.length <= 1 && !allowedTabs.some((t) => t.external)) {
+    container.classList.remove("active");
+    container.innerHTML = "";
+    return;
+  }
+  container.classList.add("active");
+  container.innerHTML = allowedTabs.map((tab) => {
+    if (tab.external) {
+      return `<button class="ws-subtab" type="button" onclick="goOperationDashboard()">${escapeHtml(tab.label)} <span class="ws-ext">↗</span></button>`;
+    }
+    const isActive = tab.sec === activeSec;
+    return `<button class="ws-subtab${isActive ? " active" : ""}" type="button" onclick="showSec('${escapeHtml(tab.sec)}',null)">${escapeHtml(tab.label)}</button>`;
+  }).join("");
+}
+
+function openWorkspaceGroup(groupKey, btn) {
+  const group = WORKSPACE_GROUPS[groupKey];
+  if (!group) return;
+  const firstAllowed = group.tabs.find((tab) => !tab.external && hasDashboardPermission(tab.permission));
+  if (firstAllowed) {
+    showSec(firstAllowed.sec, btn);
+    return;
+  }
+  const extAllowed = group.tabs.find((tab) => tab.external && hasDashboardPermission(tab.permission));
+  if (extAllowed) {
+    goOperationDashboard();
+    return;
+  }
+  showToast("当前账号没有访问该模块的权限");
+}
+
 function getFirstAllowedSection() {
-  const navItems = Array.from(document.querySelectorAll("#pg-dashboard .sidebar .nav-item[data-sec][data-permission]"));
-  const target = navItems.find((item) => hasDashboardPermission(item.dataset.permission || ""));
-  return target?.dataset.sec || "";
+  const candidates = [
+    "home", "hotspot", "market", "daily-review", "backtest",
+    "live", "data-collection", "export",
+    "anchor-library", "transcript-library", "distill-library",
+    "compliance-library", "case-library",
+    "customer-library", "sop", "ai-chat", "notify"
+  ];
+  return candidates.find((sec) => {
+    const perm = getSectionPermissionKey(sec);
+    return !perm || hasDashboardPermission(perm);
+  }) || "";
 }
 
 function applyDashboardPermissions() {
-  const navItems = Array.from(document.querySelectorAll("#pg-dashboard .sidebar .nav-item[data-sec][data-permission]"));
+  const navItems = Array.from(document.querySelectorAll("#pg-dashboard .sidebar .nav-item"));
   navItems.forEach((item) => {
-    const allowed = hasDashboardPermission(item.dataset.permission || "");
-    item.style.display = allowed ? "flex" : "none";
-  });
-  document.querySelectorAll("#pg-dashboard .sidebar .nav-item[data-permission]:not([data-sec])").forEach((item) => {
-    const allowed = hasDashboardPermission(item.dataset.permission || "");
-    item.style.display = allowed ? "flex" : "none";
-  });
-  // Hide empty nav groups
-  document.querySelectorAll("#pg-dashboard .sidebar .nav-sub").forEach((sub) => {
-    const visibleItems = sub.querySelectorAll('.nav-item[style*="display: flex"], .nav-item:not([style*="display: none"])');
-    const hasVisible = Array.from(sub.querySelectorAll('.nav-item')).some(
-      (item) => item.style.display !== 'none'
-    );
-    const groupBtn = document.querySelector(`.nav-group[data-group="${sub.dataset.group}"]`);
-    if (groupBtn) {
-      groupBtn.style.display = hasVisible ? 'flex' : 'none';
+    const groupKey = item.dataset.groupNav;
+    if (groupKey && WORKSPACE_GROUPS[groupKey]) {
+      const allowed = WORKSPACE_GROUPS[groupKey].tabs.some((tab) => hasDashboardPermission(tab.permission));
+      item.style.display = allowed ? "flex" : "none";
+      return;
     }
-    sub.style.display = hasVisible ? '' : 'none';
+    const perm = item.dataset.permission || "";
+    const allowed = !perm || hasDashboardPermission(perm);
+    item.style.display = allowed ? "flex" : "none";
   });
-  const active = document.querySelector("#pg-dashboard .sidebar .nav-item.active[data-sec]");
-  if (active && active.style.display === "none") {
+  const notifyBtn = document.querySelector("#pg-dashboard .topnav [data-sec='notify']");
+  if (notifyBtn) {
+    notifyBtn.style.display = hasDashboardPermission("notify") ? "inline-flex" : "none";
+  }
+  const activeSecEl = document.querySelector("#pg-dashboard .sec.active");
+  const activeSecId = activeSecEl ? activeSecEl.id.replace(/^sec-/, "") : "";
+  const activePerm = activeSecId ? getSectionPermissionKey(activeSecId) : "";
+  if (activeSecId && activePerm && !hasDashboardPermission(activePerm)) {
     const firstSec = getFirstAllowedSection();
     if (firstSec) {
-      showSec(firstSec, document.querySelector(`#pg-dashboard .sidebar .nav-item[data-sec="${firstSec}"]`));
+      showSec(firstSec, null);
     } else {
       showToast("当前账号尚未分配任何模块权限，请联系管理员授权");
     }
+  } else if (activeSecId) {
+    renderWorkspaceSubtabs(activeSecId);
   }
 }
 
@@ -2964,7 +2991,7 @@ function buildNotifyItems() {
       time: item.updatedAt || item.createdAt || "",
       tone,
       actionLabel: "查看条目",
-      action: `showSec('compliance',null);openComplianceEntry('${encodeURIComponent(item.id)}');showToast('已跳到合规库')`
+      action: `showSec('compliance-library',null);openComplianceEntry('${encodeURIComponent(item.id)}');showToast('已跳到合规库')`
     });
   });
   (Array.isArray(state.anchorProfiles) ? state.anchorProfiles : []).slice(0, 12).forEach((item) => {
@@ -3463,26 +3490,24 @@ function goAdmin() {
 }
 
 function toggleNavGroup(btn) {
-  const group = btn.dataset.group;
-  const sub = document.querySelector(`.nav-sub[data-group="${group}"]`);
-  if (!sub) return;
-  const isOpen = sub.classList.toggle('open');
-  btn.classList.toggle('open', isOpen);
+  // 方案 A 已将侧边栏精简为扁平一级导航，保留空函数兼容旧调用
 }
 
 function showSec(id, btn) {
-  const targetBtn = btn || document.querySelector(`#pg-dashboard .sidebar .nav-item[data-sec="${id}"]`);
-  // Auto-open parent nav group when a sub-item is clicked
-  if (targetBtn) {
-    const parentSub = targetBtn.closest('.nav-sub');
-    if (parentSub) {
-      parentSub.classList.add('open');
-      const groupName = parentSub.dataset.group;
-      const groupBtn = document.querySelector(`.nav-group[data-group="${groupName}"]`);
-      if (groupBtn) groupBtn.classList.add('open');
-    }
+  if (LEGACY_SECTION_REDIRECTS[id]) {
+    id = LEGACY_SECTION_REDIRECTS[id];
+    btn = null;
   }
-  const permissionKey = targetBtn?.dataset?.permission || "";
+  if (id === "operation-import") {
+    if (canAccessAdmin()) {
+      goAdmin();
+      showAdminSec("operation-import", null);
+    } else {
+      showToast("需要管理员权限才能导入数据");
+    }
+    return;
+  }
+  const permissionKey = getSectionPermissionKey(id);
   if (permissionKey && !hasDashboardPermission(permissionKey)) {
     showToast("当前账号没有访问该模块的权限");
     return;
@@ -3491,15 +3516,23 @@ function showSec(id, btn) {
   if (!targetSec) return;
   document.querySelectorAll("#pg-dashboard .sec").forEach((s) => s.classList.remove("active"));
   targetSec.classList.add("active");
-  if (targetBtn) {
-    document.querySelectorAll("#pg-dashboard .sidebar .nav-item").forEach((n) => n.classList.remove("active"));
-    targetBtn.classList.add("active");
-  }
+
+  // 高亮对应的 7 项精简侧栏入口
+  const groupMatch = findWorkspaceGroupBySec(id);
+  const sidebarTarget = btn
+    || (groupMatch ? document.querySelector(`#pg-dashboard .sidebar .nav-item[data-group-nav="${groupMatch.key}"]`) : null)
+    || document.querySelector(`#pg-dashboard .sidebar .nav-item[data-sec="${id}"]`);
+  document.querySelectorAll("#pg-dashboard .sidebar .nav-item").forEach((n) => n.classList.remove("active"));
+  if (sidebarTarget) sidebarTarget.classList.add("active");
+
+  renderWorkspaceSubtabs(id);
+  const crumbEl = document.getElementById("topnavCurrentTitle");
+  if (crumbEl) crumbEl.textContent = SECTION_TITLES[id] || "工作台";
+
   if (id === "home") drawSpark("homeChart");
   if (id === "live" && ["done", "error"].includes(state.liveAnalysisNavStatus)) {
     updateLiveAnalysisNavBadge("");
   }
-  if (id === "portrait") window.AnchorPortraitPage?.ensureRendered();
   if (id === "market") window.FinVueMarket?.load?.();
   if (id === "daily-review") window.FinVueDailyReview?.load?.();
   if (id === "backtest") window.FinVueBacktest?.load?.();
@@ -3508,27 +3541,25 @@ function showSec(id, btn) {
   if (id === "ai-chat") initAiChat();
   if (id === "export") renderExportCenter();
   if (id === "notify") renderNotifyCenter();
-  // v5: hash 路由同步 — 浏览器后退前进 / 外部链接 / 收藏 都用
+  // hash 路由同步
   if (typeof history !== "undefined" && history.replaceState) {
     try { history.replaceState(null, "", "#sec-" + id); } catch (e) {}
   }
 }
 
-// v5: hash 路由 — 启动时读 #sec-xxx 切换到对应页面
+// hash 路由 — 启动时读 #sec-xxx 切换到对应页面
 function _fvApplyHashRoute() {
   var h = (location.hash || "").replace(/^#/, "");
   if (!h) return;
   var id = h.indexOf("sec-") === 0 ? h.slice(4) : h;
   if (!id) return;
+  if (LEGACY_SECTION_REDIRECTS[id]) id = LEGACY_SECTION_REDIRECTS[id];
   if (typeof window.showSec !== "function") return;
-  // 登录态尚未初始化时先等待，避免权限判断出错
   if (!state.authUser) {
     setTimeout(_fvApplyHashRoute, 150);
     return;
   }
-  // 目标模块无权限时，自动 fallback 到第一个有权限模块，不再弹错误
-  var targetBtn = document.querySelector(`#pg-dashboard .sidebar .nav-item[data-sec="${id}"]`);
-  var permissionKey = targetBtn?.dataset?.permission || "";
+  var permissionKey = getSectionPermissionKey(id);
   if (permissionKey && typeof hasDashboardPermission === "function" && !hasDashboardPermission(permissionKey)) {
     var firstSec = typeof getFirstAllowedSection === "function" ? getFirstAllowedSection() : "";
     if (firstSec && firstSec !== id) {

@@ -1,21 +1,21 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   FinVue Design System v4.0
-   Professional fintech aesthetic — deep slate, vibrant emerald, clean hierarchy.
+   FinVue Design System v6.0 — 专业投研终端风 (Scheme A)
+   深炭灰底 + 投研靛蓝主色 + 纯净红绿数据语义，去噪克制、层次清晰。
    ═══════════════════════════════════════════════════════════════════════════ */
 
 /* ── Design Tokens ─────────────────────────────────────────────────────── */
 
 :root {
-  /* ── Color Palette: Deep Slate + Emerald ── */
-  --color-bg-0:        #080C14;
-  --color-bg-1:        #0F1520;
-  --color-bg-2:        #161E2A;
-  --color-bg-3:        #1E2738;
-  --color-border:      rgba(255,255,255,0.05);
-  --color-border-strong: rgba(255,255,255,0.09);
-  --color-accent:      #10B981;
-  --color-accent-2:    #34D399;
-  --color-accent-dim:  rgba(16,185,129,0.10);
+  /* ── Color Palette: Research Terminal (Charcoal + Indigo) ── */
+  --color-bg-0:        #0B0E14;
+  --color-bg-1:        #111621;
+  --color-bg-2:        #171E2C;
+  --color-bg-3:        #20293B;
+  --color-border:      rgba(148,163,184,0.09);
+  --color-border-strong: rgba(148,163,184,0.17);
+  --color-accent:      #3B82F6;
+  --color-accent-2:    #60A5FA;
+  --color-accent-dim:  rgba(59,130,246,0.12);
   --color-text-0:      #F1F5F9;
   --color-text-1:      #94A3B8;
   --color-text-2:      #64748B;
@@ -23,16 +23,16 @@
   --color-red:         #EF4444;
   --color-blue:        #60A5FA;
   --color-purple:      #A78BFA;
-  --color-gold:        #F59E0B;
-  --color-amber:       #F59E0B;
-  --color-surface:     #0F1520;
-  --color-surface-alt: #161E2A;
+  --color-gold:        #D99B26;
+  --color-amber:       #D99B26;
+  --color-surface:     #111621;
+  --color-surface-alt: #171E2C;
 
   /* ── Shadows ── */
-  --shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
-  --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
-  --shadow-lg: 0 8px 24px rgba(0,0,0,0.5);
-  --shadow-glow: 0 0 20px rgba(16,185,129,0.12);
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.28);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.36);
+  --shadow-lg: 0 10px 28px rgba(0,0,0,0.48);
+  --shadow-glow: 0 0 18px rgba(59,130,246,0.14);
 
   /* ── Type Scale ── */
   --text-xs:   11px;
@@ -41,8 +41,8 @@
   --text-md:   15px;
   --text-lg:   17px;
   --text-xl:   22px;
-  --text-2xl:  26px;
-  --text-3xl:  32px;
+  --text-2xl:  24px;
+  --text-3xl:  30px;
 
   /* ── Spacing Scale ── */
   --space-xs:  4px;
@@ -64,37 +64,37 @@
   --font-mono:    'JetBrains Mono', 'SF Mono', 'Consolas', 'Monaco', monospace;
 
   /* ── Layout ── */
-  --sidebar-width: 200px;
-  --topnav-height: 48px;
+  --sidebar-width: 204px;
+  --topnav-height: 52px;
 }
 
 /* ── Light Theme ───────────────────────────────────────────────────────── */
 
 [data-theme="light"] {
-  --color-bg-0:        #F8FAFC;
+  --color-bg-0:        #F6F8FB;
   --color-bg-1:        #FFFFFF;
-  --color-bg-2:        #F1F5F9;
+  --color-bg-2:        #EEF2F7;
   --color-bg-3:        #E2E8F0;
-  --color-border:      rgba(0,0,0,0.06);
-  --color-border-strong: rgba(0,0,0,0.10);
-  --color-accent:      #10B981;
-  --color-accent-2:    #059669;
-  --color-accent-dim:  rgba(16,185,129,0.08);
+  --color-border:      rgba(15,23,42,0.08);
+  --color-border-strong: rgba(15,23,42,0.14);
+  --color-accent:      #2563EB;
+  --color-accent-2:    #1D4ED8;
+  --color-accent-dim:  rgba(37,99,235,0.09);
   --color-text-0:      #0F172A;
   --color-text-1:      #475569;
-  --color-text-2:      #94A3B8;
-  --color-green:       #10B981;
-  --color-red:         #EF4444;
-  --color-blue:        #3B82F6;
-  --color-purple:      #8B5CF6;
-  --color-gold:        #F59E0B;
-  --color-amber:       #D97706;
+  --color-text-2:      #64748B;
+  --color-green:       #059669;
+  --color-red:         #DC2626;
+  --color-blue:        #2563EB;
+  --color-purple:      #7C3AED;
+  --color-gold:        #B45309;
+  --color-amber:       #B45309;
   --color-surface:     #FFFFFF;
-  --color-surface-alt: #F1F5F9;
-  --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
-  --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
-  --shadow-lg: 0 8px 24px rgba(0,0,0,0.12);
-  --shadow-glow: 0 0 20px rgba(16,185,129,0.08);
+  --color-surface-alt: #EEF2F7;
+  --shadow-sm: 0 1px 2px rgba(15,23,42,0.04);
+  --shadow-md: 0 4px 12px rgba(15,23,42,0.07);
+  --shadow-lg: 0 10px 26px rgba(15,23,42,0.10);
+  --shadow-glow: 0 0 16px rgba(37,99,235,0.10);
 }
 
 /* ── Reset & Base ──────────────────────────────────────────────────────── */
@@ -113,8 +113,7 @@ html, body {
 }
 
 body {
-  background-image: radial-gradient(circle, var(--color-border) 1px, transparent 1px);
-  background-size: 20px 20px;
+  background-image: none;
 }
 
 a { color: inherit; text-decoration: none; }
@@ -2734,3 +2733,268 @@ button, a, input, select, textarea,
   animation: finvueSpin .8s linear infinite;
 }
 @keyframes finvueSpin { to { transform: rotate(360deg); } }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   FinVue v6.0 专业投研终端风 — 壳层收敛、线性图标与二级页签
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+::selection { background: rgba(59,130,246,0.28); color: var(--color-text-0); }
+
+/* 取消大卡片 hover 跳动，改为克制边框高亮 */
+.panel:hover, .kpi:hover, .card-inset:hover, .home-market-item:hover {
+  transform: none;
+  box-shadow: var(--shadow-sm);
+  border-color: var(--color-border-strong);
+}
+.btn-gold {
+  box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+.btn-gold:hover {
+  transform: none;
+  box-shadow: 0 2px 8px rgba(59,130,246,0.28);
+}
+.logo-mark {
+  background: linear-gradient(135deg, #2563EB, #3B82F6);
+  box-shadow: 0 2px 8px rgba(37,99,235,0.28);
+}
+
+/* 顶栏面包屑与精简操作区 */
+.topnav {
+  background: rgba(17,22,33,0.92);
+  padding: 0 20px;
+}
+[data-theme="light"] .topnav {
+  background: rgba(255,255,255,0.92);
+}
+.topnav-crumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-1);
+  padding-left: 12px;
+  border-left: 1px solid var(--color-border-strong);
+}
+.topnav-crumb strong {
+  color: var(--color-text-0);
+  font-weight: 600;
+}
+.topnav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.icon-btn {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-bg-2);
+  color: var(--color-text-1);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.icon-btn:hover {
+  background: var(--color-bg-3);
+  border-color: var(--color-accent);
+  color: var(--color-text-0);
+}
+.icon-btn .icon-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--color-red);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+/* 账号下拉菜单 */
+.account-menu {
+  position: relative;
+}
+.account-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px 0 5px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-2);
+  color: var(--color-text-0);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.account-trigger:hover {
+  background: var(--color-bg-3);
+  border-color: var(--color-accent);
+}
+.account-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--color-accent-dim);
+  border: 1px solid rgba(59,130,246,0.35);
+  color: var(--color-accent-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.account-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 168px;
+  padding: 6px;
+  background: var(--color-bg-1);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 500;
+}
+.account-menu.open .account-dropdown {
+  display: flex;
+}
+.account-dd-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-1);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.account-dd-item:hover {
+  background: var(--color-bg-2);
+  color: var(--color-text-0);
+}
+.account-dd-item.danger {
+  color: var(--color-red);
+}
+.account-dd-item.danger:hover {
+  background: rgba(239,68,68,0.10);
+}
+.account-dd-sep {
+  height: 1px;
+  background: var(--color-border);
+  margin: 4px 2px;
+}
+
+/* 侧边栏线性图标重构 */
+.sidebar {
+  padding: 14px 10px;
+  gap: 3px;
+}
+.nav-item {
+  padding: 8px 10px;
+  min-height: 36px;
+  font-size: 13px;
+  gap: 10px;
+}
+.nav-item .ni {
+  width: 18px;
+  min-width: 18px;
+  height: 18px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-2);
+  box-shadow: none;
+}
+.nav-item:hover .ni {
+  color: var(--color-text-0);
+}
+.nav-item.active {
+  background: var(--color-accent-dim);
+  border-color: rgba(59,130,246,0.28);
+  color: var(--color-accent-2);
+  box-shadow: none;
+}
+[data-theme="light"] .nav-item.active {
+  color: var(--color-accent);
+}
+.nav-item.active .ni {
+  background: transparent;
+  border: none;
+  color: var(--color-accent-2);
+  box-shadow: none;
+}
+[data-theme="light"] .nav-item.active .ni {
+  color: var(--color-accent);
+}
+
+/* 工作区二级页签条（聚合子模块） */
+.workspace-subtabs {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 18px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--color-border);
+  flex-wrap: wrap;
+}
+.workspace-subtabs.active {
+  display: flex;
+}
+.ws-subtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-text-1);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.ws-subtab:hover {
+  background: var(--color-bg-2);
+  color: var(--color-text-0);
+}
+.ws-subtab.active {
+  background: var(--color-accent-dim);
+  border-color: rgba(59,130,246,0.28);
+  color: var(--color-accent-2);
+}
+[data-theme="light"] .ws-subtab.active {
+  color: var(--color-accent);
+}
+.ws-subtab .ws-ext {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+/* 登录页去点阵，更聚焦 */
+.login-grid { display: none; }
+.login-card {
+  width: 390px;
+  padding: 36px 34px 32px;
+}
