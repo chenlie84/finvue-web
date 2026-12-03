@@ -40,60 +40,95 @@
 <!-- ══════════════ LOGIN ══════════════ -->
 <div id="pg-login" class="app-page active">
   <div class="lg-wrap">
-    <!-- 左：品牌宣言 -->
+    <!-- 左：品牌 + 时间线 + 四步 -->
     <section class="lg-left">
       <div class="lg-brand">
-        <svg class="fv-mark" viewBox="0 0 100 100" aria-hidden="true">
-          <g class="st"><path d="M8 92 H25 V82 H42 V72 H59 V62 H76 V52 H93"/></g>
-          <g class="fg"><path d="M7 23L9.8 8.9L8 9.6V13H6V8.3l5.05-2.15q.35-.15.738-.175t.737.1t.663.35T13.7 7l1 1.6q.65 1.05 1.763 1.725T19 11v2q-1.75 0-3.125-.725t-2.35-1.85L12.9 13.5l2.1 2V23h-2v-6.5l-2.1-1.6L9.1 23zm5.088-18.088Q11.5 4.325 11.5 3.5t.588-1.412T13.5 1.5t1.413.588T15.5 3.5t-.587 1.413T13.5 5.5t-1.412-.587" transform="translate(14.6 45.7) scale(1.58) rotate(-5 9.1 23)"/></g>
+        <svg class="lg-mark" viewBox="0 0 100 100" aria-hidden="true">
+          <path d="M8 92 H25 V82 H42 V72 H59 V62 H76 V52 H93"/>
         </svg>
         <b>FinVue</b>
         <em>Research Desk</em>
       </div>
 
+      <div class="lg-body">
       <div class="lg-manifest">
-        <h1><span>先看清</span><span>再下注</span></h1>
-        <p>直播、热点、行情、创投与客户数据收进同一条时间线。机构在押什么，产业链走到哪一步，谁在说、谁在买，一个屏看完。</p>
+        <h1><span>先看清</span><span>再判断</span></h1>
+        <p>直播、热点、行情、创投与客户数据收进同一条时间线。机构在关注什么，产业链走到哪一步，谁在说、谁在买，一个屏看完。</p>
       </div>
 
-      <ul class="lg-steps">
-        <li><i>01</i><b>采集</b><span>直播 / 热点 / 行情自动入库</span></li>
-        <li><i>02</i><b>分析</b><span>AI 提炼观点与产业链位置</span></li>
-        <li><i>03</i><b>合规</b><span>话术与结论过风控口径</span></li>
-        <li><i>04</i><b>输出</b><span>日报 / 研报 / 客户触达</span></li>
-      </ul>
+      <div class="lg-timeline" aria-label="今日时间线示例">
+        <div class="lg-tl-head"><span>今日时间线</span><span>示例数据</span></div>
+        <div class="lg-tl-row" data-step="0">
+          <time>09:32</time><i></i><b>热点异动</b><span>板块 A 热度上升，已自动入库</span>
+        </div>
+        <div class="lg-tl-row" data-step="1">
+          <time>10:15</time><i></i><b>观点提炼</b><span>主播甲提及产业链上游环节</span>
+        </div>
+        <div class="lg-tl-row" data-step="2">
+          <time>11:00</time><i></i><b>合规校验</b><span>1 条话术待人工复核</span>
+        </div>
+        <div class="lg-tl-row" data-step="3">
+          <time>15:30</time><i></i><b>日报生成</b><span>当日复盘草稿已就绪</span>
+        </div>
+      </div>
+
+      <div class="lg-steps" role="tablist" aria-label="工作流四步">
+        <button type="button" data-step="0" aria-pressed="true"><i>01</i><b>采集</b><span>直播 / 热点 / 行情自动入库</span></button>
+        <button type="button" data-step="1" aria-pressed="false"><i>02</i><b>分析</b><span>AI 提炼观点与产业链位置</span></button>
+        <button type="button" data-step="2" aria-pressed="false"><i>03</i><b>合规</b><span>话术与结论过风控口径</span></button>
+        <button type="button" data-step="3" aria-pressed="false"><i>04</i><b>输出</b><span>日报 / 研报 / 客户触达</span></button>
+      </div>
+
+      </div>
 
       <div class="lg-foot">
         <span>© 2026 FinVue</span>
-        <span id="lgVersion">Build 0.1.100</span>
+        <span id="lgVersion">Build 0.1.101</span>
       </div>
     </section>
 
-    <!-- 右：登录表单 -->
+    <!-- 右：登录 / 注册 -->
     <section class="lg-right">
-      <form class="lg-form" onsubmit="event.preventDefault();doLogin();">
-        <div class="lg-eyebrow">Sign in</div>
-        <h2>登录投研工作台</h2>
-        <p class="lg-hint">使用分配的账号登录系统</p>
+      <form class="lg-form" onsubmit="event.preventDefault();lgSubmit();">
+        <div class="lg-head">
+          <span class="lg-eyebrow" id="lgEyebrow">Sign in</span>
+          <h2 id="lgHeading">登录投研工作台</h2>
+          <span class="lg-hint" id="lgHint">使用已有账号登录系统</span>
+        </div>
 
         <label class="lg-field">
           <span>账号</span>
-          <input id="inp-u" type="text" placeholder="输入账号" value="admin" autocomplete="off" autocapitalize="none" spellcheck="false"/>
+          <div class="lg-input">
+            <input id="inp-u" type="text" placeholder="输入账号" value="admin" autocomplete="off" autocapitalize="none" spellcheck="false"/>
+          </div>
         </label>
+
         <label class="lg-field">
           <span>密码</span>
-          <input id="inp-p" type="password" placeholder="输入密码" value="" autocomplete="new-password"/>
+          <div class="lg-input">
+            <input id="inp-p" type="password" placeholder="输入密码" value="" autocomplete="new-password"/>
+            <button class="lg-eye" id="lgEye" type="button" onclick="lgTogglePwd()" aria-label="显示密码">显示</button>
+          </div>
         </label>
 
-        <div class="lg-actions">
-          <button class="lg-submit" id="loginBtn" type="button" onclick="doLogin()">
-            <span>登 录</span>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          </button>
-          <button class="lg-ghost" id="registerBtn" type="button" onclick="doRegister()">注 册</button>
-        </div>
+        <label class="lg-field" id="lgConfirm" hidden>
+          <span>确认密码</span>
+          <div class="lg-input">
+            <input id="inp-p2" type="password" placeholder="再次输入密码" value="" autocomplete="new-password"/>
+          </div>
+        </label>
 
-        <div id="loginStatus" class="lg-status">输入已有账号登录，或注册新账号。</div>
+        <div id="loginStatus" class="lg-status" role="status">输入已有账号登录，或注册新账号。</div>
+
+        <button class="lg-submit" id="loginBtn" type="submit">
+          <span id="lgBtnText">登录</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+
+        <div class="lg-switch" id="lgSwitch">
+          <span id="lgSwitchHint">还没有账号？</span>
+          <button type="button" id="registerBtn" onclick="lgToggleMode()">注册新账号</button>
+        </div>
       </form>
     </section>
   </div>
@@ -6401,6 +6436,86 @@ async function apiFetch(url, options = {}) {
   return response;
 }
 
+/* ── 登录页交互（原型：四步联动时间线 + 密码显隐 + 登录/注册切换） ── */
+const lgState = { mode: "login", step: 0 };
+
+function lgStatus(text, tone) {
+  if (!els.loginStatus) return;
+  els.loginStatus.textContent = text || "";
+  if (tone) els.loginStatus.dataset.state = tone;
+  else delete els.loginStatus.dataset.state;
+}
+
+function lgSelectStep(index) {
+  lgState.step = index;
+  document.querySelectorAll("#pg-login .lg-steps button").forEach((btn) => {
+    const on = Number(btn.dataset.step) === index;
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  document.querySelectorAll("#pg-login .lg-tl-row").forEach((row) => {
+    row.classList.toggle("on", Number(row.dataset.step) === index);
+  });
+}
+
+function lgTogglePwd() {
+  const eye = document.getElementById("lgEye");
+  const inputs = [els.password, document.getElementById("inp-p2")].filter(Boolean);
+  const show = inputs[0] && inputs[0].type === "password";
+  inputs.forEach((input) => { input.type = show ? "text" : "password"; });
+  if (eye) {
+    eye.textContent = show ? "隐藏" : "显示";
+    eye.setAttribute("aria-label", show ? "隐藏密码" : "显示密码");
+  }
+}
+
+function lgSetMode(mode) {
+  lgState.mode = mode === "register" ? "register" : "login";
+  const reg = lgState.mode === "register";
+  const map = {
+    lgEyebrow: reg ? "Sign up" : "Sign in",
+    lgHeading: reg ? "注册投研账号" : "登录投研工作台",
+    lgHint: reg ? "创建账号后进入投研工作台" : "使用已有账号登录系统",
+    lgBtnText: reg ? "注册" : "登录",
+    lgSwitchHint: reg ? "已有账号？" : "还没有账号？"
+  };
+  Object.entries(map).forEach(([id, text]) => {
+    const node = document.getElementById(id);
+    if (node) node.textContent = text;
+  });
+  const confirmWrap = document.getElementById("lgConfirm");
+  if (confirmWrap) confirmWrap.hidden = !reg;
+  const regBtn = document.getElementById("registerBtn");
+  if (regBtn) regBtn.textContent = reg ? "去登录" : "注册新账号";
+  const pwd2 = document.getElementById("inp-p2");
+  if (pwd2) pwd2.value = "";
+  lgStatus(reg ? "注册后由管理员分配权限。" : "输入已有账号登录，或注册新账号。");
+}
+
+function lgToggleMode() {
+  lgSetMode(lgState.mode === "register" ? "login" : "register");
+  if (lgState.mode === "register") document.getElementById("inp-p2")?.focus();
+}
+
+function lgSubmit() {
+  if (lgState.mode === "register") {
+    const pwd = els.password ? els.password.value : "";
+    const pwd2 = document.getElementById("inp-p2");
+    if (!pwd2 || pwd !== pwd2.value) {
+      lgStatus("两次输入的密码不一致", "error");
+      return;
+    }
+    doRegister();
+    return;
+  }
+  doLogin();
+}
+
+document.querySelectorAll("#pg-login .lg-steps button").forEach((btn) => {
+  btn.addEventListener("click", () => lgSelectStep(Number(btn.dataset.step)));
+});
+lgSelectStep(0);
+
 async function doLogin() {
   try {
     if (!els.loginBtn || !els.loginStatus || !els.username || !els.password) {
@@ -6408,8 +6523,8 @@ async function doLogin() {
       return;
     }
     els.loginBtn.disabled = true;
-    els.registerBtn.disabled = true;
-    els.loginStatus.textContent = "正在登录…";
+    if (els.registerBtn) els.registerBtn.disabled = true;
+    lgStatus("正在登录…");
     const username = els.username.value.trim();
     const password = els.password.value;
     if (!username || !password) {
@@ -6424,15 +6539,15 @@ async function doLogin() {
     if (!response.ok) throw new Error(payload.error || payload.detail || "登录失败");
     applyAuthUser(payload.user);
     await afterAuth();
-    els.loginStatus.textContent = "登录成功，正在进入…";
+    lgStatus("登录成功，正在进入…", "ok");
     showToast("登录成功");
   } catch (error) {
-    if (els.loginStatus) els.loginStatus.textContent = `登录失败：${error.message}`;
+    lgStatus(`登录失败：${error.message}`, "error");
     showToast(error.message);
     console.error("doLogin error:", error);
   } finally {
     if (els.loginBtn) els.loginBtn.disabled = false;
-    if (els.registerBtn) els.registerBtn.disabled = false;
+    if (els.registerBtn) if (els.registerBtn) els.registerBtn.disabled = false;
   }
 }
 
@@ -6442,8 +6557,8 @@ async function doRegister() {
       throw new Error("公开注册已关闭，请联系管理员开通账号");
     }
     els.loginBtn.disabled = true;
-    els.registerBtn.disabled = true;
-    els.loginStatus.textContent = "正在注册…";
+    if (els.registerBtn) els.registerBtn.disabled = true;
+    lgStatus("正在注册…");
     const response = await fetch("/api/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -6458,11 +6573,11 @@ async function doRegister() {
     await afterAuth();
     showToast("注册成功");
   } catch (error) {
-    els.loginStatus.textContent = error.message;
+    lgStatus(error.message, "error");
     showToast(error.message);
   } finally {
     els.loginBtn.disabled = false;
-    els.registerBtn.disabled = false;
+    if (els.registerBtn) els.registerBtn.disabled = false;
   }
 }
 
@@ -6546,7 +6661,10 @@ function applyAuthUser(user) {
 }
 
 function syncRegistrationUi() {
-  els.registerBtn.style.display = state.registrationEnabled ? "inline-flex" : "none";
+  const wrap = document.getElementById("lgSwitch");
+  if (wrap) wrap.style.display = state.registrationEnabled ? "flex" : "none";
+  if (els.registerBtn) els.registerBtn.style.display = state.registrationEnabled ? "inline-flex" : "none";
+  if (!state.registrationEnabled) lgSetMode("login");
 }
 
 els.passwordSaveBtn?.addEventListener("click", changeOwnPassword);

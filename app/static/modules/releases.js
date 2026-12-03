@@ -1,8 +1,24 @@
 // FinVue release metadata.
 // Keep version history here instead of app/index.html so UI shell changes and release-note updates do not fight each other.
 (function () {
-  const APP_VERSION = "0.1.100";
+  const APP_VERSION = "0.1.101";
   const APP_RELEASES = [
+  {
+    version: "0.1.101",
+    date: "2026-12-03",
+    title: "登录页按设计原型重做（可交互）",
+    permissions: ["home"],
+    summary: "按交互原型 1:1 重做登录页：左栏品牌 + 今日时间线 + 四步流程联动，右栏登录/注册双模式表单，密码可显隐。",
+    items: [
+      "左栏结构改为「品牌行 / 宣言 / 今日时间线 / 四步 / 页脚」，整页用 flex 分栏，窄屏自动堆叠。",
+      "新增今日时间线示例卡片：四行数据与下方四步一一对应，点选步骤会高亮对应行（暖金色圆点）。",
+      "四步改为可点按钮：2px 上边线，选中态暖金色并同步序号颜色，支持键盘焦点。",
+      "右栏表单：账号 / 密码（显示·隐藏）/ 确认密码（注册态），字段改 44px 高、8px 圆角、细边框，聚焦时暖金描边。",
+      "登录与注册合并为单表单：标题、说明、按钮文字、底部切换链接随模式切换，注册前校验两次密码一致。",
+      "状态提示改为 13px 单行，错误红、成功绿，与原型一致。",
+      "登录页保留全站唯一的暖金色（#D9A441）作为「当前步骤」标记，其余仍为纯黑白灰。"
+    ]
+  },
   {
     version: "0.1.100",
     date: "2026-12-03",
