@@ -31,27 +31,71 @@
 <link rel="stylesheet" href="/static/modules/feishu.css?v=20260914a" />
 <link rel="stylesheet" href="/static/modules/data-collection.css?v=20260828g" />
 <link rel="stylesheet" href="/static/modules/anchor-dashboard.css?v=20260914a">
+<!-- v7 设计系统：必须排在所有模块样式之后，纯黑白灰 + 发丝线 + 零阴影 -->
+<link rel="stylesheet" href="/static/modules/fv-design.css?v=20261203a">
 <!-- 预取「运营数据」独立页：它是左侧唯一整页跳转的入口，提前取好点起来更跟手 -->
 <link rel="prefetch" href="/operation-dashboard.html" />
 </head>
 <body>
 <!-- ══════════════ LOGIN ══════════════ -->
 <div id="pg-login" class="app-page active">
-  <div class="login-card">
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:26px;">
-      <div class="logo-mark">F</div>
-      <div class="logo-name">Fin<span>Vue</span></div>
-    </div>
-    <div style="font-family:var(--font-display);font-size:21px;font-weight:600;margin-bottom:4px;">登录投研工作台</div>
-    <div style="color:var(--color-text-2);font-size:12.5px;margin-bottom:24px;">使用分配的账号登录系统</div>
+  <div class="lg-wrap">
+    <!-- 左：品牌宣言 -->
+    <section class="lg-left">
+      <div class="lg-brand">
+        <svg class="fv-mark" viewBox="0 0 100 100" aria-hidden="true">
+          <g class="st"><path d="M8 92 H25 V82 H42 V72 H59 V62 H76 V52 H93"/></g>
+          <g class="fg"><path d="M7 23L9.8 8.9L8 9.6V13H6V8.3l5.05-2.15q.35-.15.738-.175t.737.1t.663.35T13.7 7l1 1.6q.65 1.05 1.763 1.725T19 11v2q-1.75 0-3.125-.725t-2.35-1.85L12.9 13.5l2.1 2V23h-2v-6.5l-2.1-1.6L9.1 23zm5.088-18.088Q11.5 4.325 11.5 3.5t.588-1.412T13.5 1.5t1.413.588T15.5 3.5t-.587 1.413T13.5 5.5t-1.412-.587" transform="translate(14.6 45.7) scale(1.58) rotate(-5 9.1 23)"/></g>
+        </svg>
+        <b>FinVue</b>
+        <em>Research Desk</em>
+      </div>
 
-    <div class="mb-14"><div class="form-label">账号</div><input class="form-input" id="inp-u" type="text" placeholder="输入账号" value="admin" autocomplete="off" autocapitalize="none" spellcheck="false"/></div>
-    <div class="mb-14" style="margin-bottom:22px;"><div class="form-label">密码</div><input class="form-input" id="inp-p" type="password" placeholder="输入密码" value="" autocomplete="new-password"/></div>
-    <div class="login-actions">
-      <button class="btn-primary" id="loginBtn" onclick="doLogin()">登 录</button>
-      <button class="btn-primary btn-secondary" id="registerBtn" onclick="doRegister()">注 册</button>
-    </div>
-    <div id="loginStatus" style="margin-top:14px;font-size:12px;color:var(--color-text-2);">输入已有账号登录，或注册新账号。</div>
+      <div class="lg-manifest">
+        <h1><span>先看清</span><span>再下注</span></h1>
+        <p>直播、热点、行情、创投与客户数据收进同一条时间线。机构在押什么，产业链走到哪一步，谁在说、谁在买，一个屏看完。</p>
+      </div>
+
+      <ul class="lg-steps">
+        <li><i>01</i><b>采集</b><span>直播 / 热点 / 行情自动入库</span></li>
+        <li><i>02</i><b>分析</b><span>AI 提炼观点与产业链位置</span></li>
+        <li><i>03</i><b>合规</b><span>话术与结论过风控口径</span></li>
+        <li><i>04</i><b>输出</b><span>日报 / 研报 / 客户触达</span></li>
+      </ul>
+
+      <div class="lg-foot">
+        <span>© 2026 FinVue</span>
+        <span id="lgVersion">Build 0.1.100</span>
+      </div>
+    </section>
+
+    <!-- 右：登录表单 -->
+    <section class="lg-right">
+      <form class="lg-form" onsubmit="event.preventDefault();doLogin();">
+        <div class="lg-eyebrow">Sign in</div>
+        <h2>登录投研工作台</h2>
+        <p class="lg-hint">使用分配的账号登录系统</p>
+
+        <label class="lg-field">
+          <span>账号</span>
+          <input id="inp-u" type="text" placeholder="输入账号" value="admin" autocomplete="off" autocapitalize="none" spellcheck="false"/>
+        </label>
+        <label class="lg-field">
+          <span>密码</span>
+          <input id="inp-p" type="password" placeholder="输入密码" value="" autocomplete="new-password"/>
+        </label>
+
+        <div class="lg-actions">
+          <button class="lg-submit" id="loginBtn" type="button" onclick="doLogin()">
+            <span>登 录</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+          <button class="lg-ghost" id="registerBtn" type="button" onclick="doRegister()">注 册</button>
+        </div>
+
+        <div id="loginStatus" class="lg-status">输入已有账号登录，或注册新账号。</div>
+      </form>
+    </section>
   </div>
 </div>
 
@@ -60,8 +104,10 @@
   <!-- TOPNAV -->
   <div class="topnav">
     <div class="topnav-brand">
-      <div class="logo-mark" style="width:26px;height:26px;font-size:13px;">F</div>
-      <span>Fin<b>Vue</b></span>
+      <svg class="fv-mark fv-mark--compact" viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M6 92 H30 V68 H56 V44 H92 V92 Z"/>
+      </svg>
+      <span>FinVue</span>
     </div>
     <div class="topnav-crumb"><strong id="topnavCurrentTitle">工作台概览</strong></div>
     <div class="topnav-sep"></div>
@@ -1294,8 +1340,10 @@
 <div id="pg-admin" class="app-page">
   <div class="topnav">
     <div class="topnav-brand">
-      <div class="logo-mark" style="width:26px;height:26px;font-size:13px;">F</div>
-      <span>Fin<b>Vue</b></span>
+      <svg class="fv-mark fv-mark--compact" viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M6 92 H30 V68 H56 V44 H92 V92 Z"/>
+      </svg>
+      <span>FinVue</span>
     </div>
     <div class="topnav-crumb"><strong>管理后台</strong><span class="badge gold" id="appVersionBadge">v0.1.32</span></div>
     <div class="topnav-sep"></div>

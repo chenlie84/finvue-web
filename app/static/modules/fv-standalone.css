@@ -1,0 +1,171 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   FinVue v7 — 独立页适配层
+   给 customer-list / customer-profile / customer-trends 这类「自带一套
+   css 变量和金色主题」的单页用：把它们的私有 token 映射到 v7 的纯黑白灰，
+   再把 block 级容器压成发丝线分节。
+   必须排在这三个页面各自的 <style> 之后。
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --bg0: #0A0A0A; --bg1: #0D0D0D; --bg2: #141414; --bg3: #1C1C1B;
+  --border: #232322; --border2: #333331;
+  --gold: #F3F3EF; --gold2: #F3F3EF; --gold-dim: #1A1A19;
+  --text0: #F3F3EF; --text1: #A2A29B; --text2: #6E6E67;
+  --green: #3E9C74; --red: #C9564A; --blue: #7C97BC; --purple: #9A8FC0;
+}
+
+[data-theme="light"] {
+  --bg0: #FFFFFF; --bg1: #FFFFFF; --bg2: #F7F7F5; --bg3: #EFEFEC;
+  --border: #E7E7E2; --border2: #D3D3CD;
+  --gold: #111110; --gold2: #111110; --gold-dim: #F0F0ED;
+  --text0: #111110; --text1: #63635D; --text2: #97978F;
+  --green: #17724B; --red: #C03A2B; --blue: #2A5A8F; --purple: #5F4B8B;
+}
+
+body {
+  background: var(--bg0) !important;
+  background-image: none !important;
+  color: var(--text0) !important;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif !important;
+  font-size: 13px !important;
+  padding: 34px 40px !important;
+  line-height: 1.65 !important;
+}
+
+.container { max-width: 1320px !important; }
+
+h1 {
+  font-family: inherit !important;
+  font-size: 42px !important;
+  font-weight: 500 !important;
+  letter-spacing: -.035em !important;
+  line-height: 1.05 !important;
+}
+
+h2, h3 { font-weight: 500 !important; letter-spacing: -.012em !important; }
+
+header {
+  align-items: flex-end !important;
+  padding-bottom: 22px !important;
+  margin-bottom: 24px !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+.subtitle { color: var(--text2) !important; font-size: 12.5px !important; }
+
+.topbar { margin-bottom: 26px !important; }
+.back {
+  border-radius: 999px !important;
+  border: 1px solid var(--border2) !important;
+  background: transparent !important;
+  color: var(--text1) !important;
+  font-size: 11.5px !important;
+  padding: 6px 14px !important;
+}
+.back:hover { color: var(--text0) !important; border-color: var(--text0) !important; }
+
+.theme-btn {
+  border-radius: 999px !important;
+  border: 1px solid var(--border2) !important;
+  background: transparent !important;
+  color: var(--text1) !important;
+  font-family: 'JetBrains Mono', monospace !important;
+  font-size: 10px !important;
+}
+.theme-btn.active { background: var(--text0) !important; color: var(--bg0) !important; border-color: var(--text0) !important; }
+
+.select, .search {
+  background: transparent !important;
+  border: 1px solid var(--border2) !important;
+  border-radius: 3px !important;
+  color: var(--text0) !important;
+  font-size: 12.5px !important;
+}
+
+/* 统计块 → 四栏数字 */
+.dashboard { gap: 22px !important; }
+.stat {
+  background: transparent !important;
+  border: 0 !important;
+  border-top: 1px solid var(--border) !important;
+  border-radius: 0 !important;
+  padding: 14px 0 16px !important;
+}
+.stat-label {
+  color: var(--text2) !important;
+  font-family: 'JetBrains Mono', monospace !important;
+  font-size: 9.5px !important;
+  letter-spacing: .16em !important;
+  text-transform: uppercase !important;
+}
+.stat-value {
+  color: var(--text0) !important;
+  font-family: 'JetBrains Mono', monospace !important;
+  font-size: 34px !important;
+  font-weight: 400 !important;
+  letter-spacing: -.035em !important;
+}
+
+section {
+  background: transparent !important;
+  border: 0 !important;
+  border-top: 1px solid var(--border) !important;
+  border-radius: 0 !important;
+  padding: 18px 0 6px !important;
+  margin-bottom: 26px !important;
+}
+
+.fan-card {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--border) !important;
+  border-radius: 0 !important;
+  padding: 14px 0 !important;
+}
+.fan-card:hover { background: var(--bg2) !important; border-color: var(--border) !important; }
+
+.avatar {
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: 1px solid var(--border2) !important;
+  color: var(--text1) !important;
+  font-family: 'JetBrains Mono', monospace !important;
+  font-size: 11px !important;
+  font-weight: 400 !important;
+}
+
+.name { font-size: 15px !important; font-weight: 500 !important; }
+.gold { color: var(--text0) !important; }
+
+.pill {
+  border-radius: 999px !important;
+  background: transparent !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text1) !important;
+  font-size: 10.5px !important;
+}
+.pill.green { color: var(--green) !important; border-color: color-mix(in srgb, var(--green) 45%, transparent) !important; }
+
+.empty {
+  background: transparent !important;
+  border: 0 !important;
+  border-top: 1px solid var(--border) !important;
+  border-radius: 0 !important;
+  color: var(--text2) !important;
+  padding: 48px 0 !important;
+}
+
+table { border-collapse: collapse !important; width: 100% !important; }
+table th {
+  font-family: 'JetBrains Mono', monospace !important;
+  font-size: 9.5px !important;
+  letter-spacing: .14em !important;
+  text-transform: uppercase !important;
+  color: var(--text2) !important;
+  font-weight: 400 !important;
+  border-bottom: 1px solid var(--border2) !important;
+  padding: 9px 10px !important;
+}
+table td { border-bottom: 1px solid var(--border) !important; padding: 11px 10px !important; }
+
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-thumb { background: var(--border2); }

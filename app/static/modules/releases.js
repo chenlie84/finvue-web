@@ -1,8 +1,26 @@
 // FinVue release metadata.
 // Keep version history here instead of app/index.html so UI shell changes and release-note updates do not fight each other.
 (function () {
-  const APP_VERSION = "0.1.99";
+  const APP_VERSION = "0.1.100";
   const APP_RELEASES = [
+  {
+    version: "0.1.100",
+    date: "2026-12-03",
+    title: "全站重构：编辑式极简（v7 设计系统）",
+    permissions: ["home"],
+    summary: "把工作台、市场热点、直播分析、主播中心、资产库、客户库、AI 对话、管理后台、运营数据中心和登录页统一到同一套版式：纯黑白灰、1px 发丝线、零阴影、大字标题。彩色只保留涨跌与状态语义。",
+    items: [
+      "设计 token：新增 --color 全套中性色，明暗两套同时替换；圆角收到 3–6px，阴影全部置零。",
+      "排版：页标题 42px / 字重 500 / 字距 -.035em；正文 12.5–13px；数字统一 JetBrains Mono 等宽。",
+      "容器：panel / card / box / hero 一律退化为「一条细线 + 留白」，不再有盒子与底色。",
+      "表格：去掉斑马纹与外框，表头改 9.5px 等宽大写，行间仅一条发丝线。",
+      "组件：按钮、标签、页签统一胶囊；输入框改细线直角；徽标改描边胶囊。",
+      "顶栏：品牌标识换成实心台阶字形（26px 以下细节会糊），面包屑前置斜线，健康状态与账号收成同一行。",
+      "侧栏：去掉分组噪音，导航项 36px 高，激活态为反色实心块。",
+      "登录页：整页重做，左侧「先看清 / 再下注」宣言 + 四步流程，右侧细线下划线表单，单按钮主操作。",
+      "独立页：运营数据中心、客户列表/画像/趋势、SOP 同步接入 v7 适配层，token 与组件全部对齐。"
+    ]
+  },
   {
     version: "0.1.99",
     date: "2026-12-03",
