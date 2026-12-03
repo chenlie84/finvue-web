@@ -1261,7 +1261,7 @@
       <!-- ══ 通知中心 ══ -->
       <!-- ══ 创投雷达 ══ -->
       <div class="sec" id="sec-venture">
-        <iframe id="ventureFrame" src="/venture.html" title="创投雷达" onload="window.pushVentureData&&pushVentureData()" style="display:block;width:100%;height:calc(100vh - 132px);min-height:680px;border:0;background:#08090A;"></iframe>
+        <iframe id="ventureFrame" src="/venture.html" title="创投雷达" onload="window.pushVentureData&&pushVentureData()" style="display:block;width:100%;height:calc(100vh - 132px);min-height:680px;border:0;background:transparent;"></iframe>
       </div>
 
       <div class="sec" id="sec-notify">
@@ -1858,6 +1858,7 @@
 <script>
 // 主题切换（统一交由 theme-controller.js 管理，避免双 key 冲突）
 function setTheme(theme) {
+  setTimeout(function () { try { window.pushVentureTheme && window.pushVentureTheme(); } catch (err) {} }, 60);
   if (window.FinVueTheme && typeof window.FinVueTheme.apply === 'function') {
     window.FinVueTheme.apply(theme);
     return;
@@ -3505,9 +3506,18 @@ function toggleNavGroup(btn) {
 
 /* 创投雷达：父页面先取数，再 postMessage 注入 iframe，
    避免 iframe 内的请求因浏览器第三方存储策略拿不到会话凭证。 */
+function pushVentureTheme() {
+  const frame = document.getElementById("ventureFrame");
+  if (!frame || !frame.contentWindow) return;
+  const t = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+  try { frame.contentWindow.postMessage({ type: "venture:theme", theme: t }, location.origin); } catch (err) {}
+}
+window.pushVentureTheme = pushVentureTheme;
+
 async function pushVentureData() {
   const frame = document.getElementById("ventureFrame");
   if (!frame || !frame.contentWindow) return;
+  pushVentureTheme();
   try {
     const res = await fetch("/api/venture/overview", { credentials: "include" });
     if (!res.ok) return;

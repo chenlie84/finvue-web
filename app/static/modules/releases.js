@@ -1,8 +1,26 @@
 // FinVue release metadata.
 // Keep version history here instead of app/index.html so UI shell changes and release-note updates do not fight each other.
 (function () {
-  const APP_VERSION = "0.1.95";
+  const APP_VERSION = "0.1.96";
   const APP_RELEASES = [
+  {
+    version: "0.1.96",
+    date: "2026-12-03",
+    title: "创投雷达：整体重构为白底极简排版",
+    permissions: ["home"],
+    summary: "放弃后台看板式布局，改成排版驱动的极简页面：纯黑白灰、超大标题、无卡片无圆角底色，只用 1px 细线与留白分层；页面跟随工作台主题自动切换明暗。",
+    items: [
+      "版式：首屏三栏（大标题 / 几何图形 / 阅读顺序），标题 58px、字距收紧，全站禁用阴影与彩色块。",
+      "色彩：只保留黑、白、中性灰；强调靠字重与尺度，不靠颜色。明暗两套变量，跟随 data-theme 切换。",
+      "表格：去掉斑马纹与边框，仅保留行底线；热度用 1.5px 细条表示，替代原来的进度条与色块。",
+      "机构图谱：左列名录 + 右侧详情 + 264px 侧栏「顺着找」，分栏改用细竖线，不再用卡片包裹。",
+      "产业链：目标公司改为顶部文字导航带下划线；壁垒改用 6 格信号刻度，替代彩色徽章。",
+      "新增页脚机构墙：9 家机构以灰度字标排列，点击直达对应详情。",
+      "嵌入适配：背景改为透明、隐藏自身品牌标识避免与外层面包屑重复，工具栏改用半透明毛玻璃与外壳融合。",
+      "主题同步：父页面通过 postMessage 下发主题，切换明暗时模块实时跟随；也可用 ?theme=light|dark 强制。",
+      "响应式：三级断点，窄屏下三栏折叠为单列，名录改为横向滑动。"
+    ]
+  },
   {
     version: "0.1.95",
     date: "2026-12-03",

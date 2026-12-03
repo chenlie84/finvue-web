@@ -1,319 +1,337 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>创投雷达 · 一级市场情报地图</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>创投雷达 · FinVue</title>
 <style>
-  :root{
-    --bg:#08090A;
-    --panel:#0D0E10;
-    --elev:#15161A;
-    --line:rgba(255,255,255,.065);
-    --line2:rgba(255,255,255,.115);
-    --t1:#ECEDEF;
-    --t2:#9C9EA5;
-    --t3:#61636A;
-    --ac:#3ECF8E;
-    --warn:#C8A050;
-    --danger:#C9564F;
-    --mono:ui-monospace,'SF Mono','JetBrains Mono','Consolas',monospace;
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%}
-  body{
-    background:var(--bg);
-    color:var(--t1);
-    font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
-    font-size:12.5px;line-height:1.6;
-    -webkit-font-smoothing:antialiased;
-  }
-  .app{max-width:1180px;margin:0 auto;padding:0 22px 44px}
+*{box-sizing:border-box}
+:root{
+  --bg:#FFFFFF;--bg2:#FAFAFA;--fg:#0A0A0A;--fg2:#5F5F5F;--fg3:#9B9B9B;
+  --line:rgba(10,10,10,.11);--line2:rgba(10,10,10,.055);--hover:#F7F7F7;
+  --solid:#0A0A0A;--solid-fg:#FFFFFF;--sel-fg:#FFFFFF;--bar-bg:rgba(255,255,255,.82);
+  --font:"Inter","Helvetica Neue",Helvetica,Arial,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+}
+html[data-theme="dark"]{
+  --bg:#08090A;--bg2:#0E0F10;--fg:#F4F4F4;--fg2:#9B9B9B;--fg3:#656565;
+  --line:rgba(255,255,255,.14);--line2:rgba(255,255,255,.06);--hover:#111213;
+  --solid:#F4F4F4;--solid-fg:#08090A;--sel-fg:#08090A;--bar-bg:rgba(8,9,10,.78);
+}
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);
+  font-size:13px;line-height:1.6;letter-spacing:-.006em;font-variant-numeric:tabular-nums}
+button{font-family:inherit}
+::selection{background:var(--fg);color:var(--sel-fg)}
 
-  /* ============ 顶栏 ============ */
-  .sticky{
-    position:sticky;top:0;z-index:20;
-    background:rgba(8,9,10,.92);
-    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-    border-bottom:1px solid var(--line);
-  }
-  .hd{display:flex;align-items:center;gap:12px;height:50px}
-  .logo{
-    width:17px;height:17px;border-radius:5px;flex:0 0 auto;
-    border:1px solid var(--line2);
-    background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.02));
-    display:grid;place-items:center;
-  }
-  .logo i{width:4px;height:4px;border-radius:50%;background:var(--ac);display:block;box-shadow:0 0 6px rgba(62,207,142,.7)}
-  .brand{display:flex;align-items:baseline;gap:8px;min-width:0}
-  .brand h1{font-size:13px;font-weight:600;letter-spacing:.01em;white-space:nowrap}
-  .brand span{font-family:var(--mono);font-size:8.5px;color:var(--t3);letter-spacing:.17em;text-transform:uppercase}
-  .hd-r{margin-left:auto;display:flex;align-items:center;gap:6px}
-  .find{position:relative;display:flex;align-items:center}
-  .find input{
-    width:190px;background:none;border:none;border-bottom:1px solid transparent;
-    color:var(--t1);font:inherit;font-size:11.5px;padding:4px 4px 4px 22px;outline:none;transition:.2s;
-  }
-  .find input::placeholder{color:var(--t3)}
-  .find input:focus{border-bottom-color:var(--line2);width:230px}
-  .find svg{position:absolute;left:2px;color:var(--t3);pointer-events:none}
-  .gbtn{
-    display:flex;align-items:center;gap:5px;
-    background:none;border:1px solid var(--line);border-radius:6px;
-    color:var(--t2);font:inherit;font-size:11px;padding:4.5px 9px;cursor:pointer;transition:.16s;
-  }
-  .gbtn:hover{border-color:var(--line2);color:var(--t1)}
-  .gbtn.on{background:var(--t1);border-color:var(--t1);color:#0A0B0C;font-weight:500}
-  .gbtn b{font-family:var(--mono);font-size:10px;font-weight:500;opacity:.75}
+.wrap{max-width:1180px;margin:0 auto;padding:0 32px}
 
-  /* 被 iframe 嵌入时收起自身标题，避免与外层面包屑重复 */
-  .embedded .logo,.embedded .brand{display:none}
-  .embedded .sticky{display:flex;align-items:center;height:44px}
-  .embedded .hd{height:44px;order:2;margin-left:auto}
-  .embedded .tabs{height:44px;order:1}
-  .embedded .tabs button{padding:0 12px}
-  .embedded .find input{width:150px}
-  .embedded .find input:focus{width:190px}
+/* ══════════ 顶栏 ══════════ */
+.bar{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line2)}
+.bar-in{height:72px;display:flex;align-items:center;gap:36px}
+.brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--fg);
+  font-size:13px;font-weight:500;letter-spacing:-.012em;cursor:pointer}
+.brand svg{width:10px;height:9px;fill:currentColor;display:block;flex:none}
+.brand .dv{width:1px;height:14px;background:var(--line);margin:0 4px 0 0}
+.nav{display:flex;gap:28px;align-items:center}
+.nav button{background:none;border:0;padding:0;font-size:12.5px;color:var(--fg2);cursor:pointer;
+  letter-spacing:-.01em;transition:color .15s}
+.nav button:hover{color:var(--fg)}
+.nav button.on{color:var(--fg)}
+.bar-r{margin-left:auto;display:flex;align-items:center;gap:9px}
+.search{display:flex;align-items:center;gap:7px;height:32px;padding:0 13px;
+  border:1px solid var(--line);border-radius:999px;color:var(--fg3);transition:border-color .18s}
+.search:focus-within{border-color:var(--fg)}
+.search svg{flex:none}
+.search input{border:0;background:none;outline:none;font:inherit;font-size:12px;color:var(--fg);width:136px}
+.search input::placeholder{color:var(--fg3)}
+.search input::-webkit-search-cancel-button{display:none}
 
-  /* ============ Tabs ============ */
-  .tabs{display:flex;gap:0;height:35px;align-items:stretch}
-  .tabs button{
-    position:relative;background:none;border:none;cursor:pointer;
-    color:var(--t3);font:inherit;font-size:11.5px;padding:0 13px;transition:.16s;
-  }
-  .tabs button:hover{color:var(--t2)}
-  .tabs button.on{color:var(--t1)}
-  .tabs button.on::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1.5px;background:var(--t1)}
-  .tabs .n{font-family:var(--mono);font-size:9.5px;color:var(--t3);margin-left:5px}
-  .tabs button.on .n{color:var(--t2)}
+.pill{height:32px;padding:0 15px;border-radius:999px;border:1px solid var(--line);
+  background:transparent;color:var(--fg);font-size:12px;letter-spacing:-.01em;cursor:pointer;
+  display:inline-flex;align-items:center;gap:7px;white-space:nowrap;
+  transition:background .16s,color .16s,border-color .16s,opacity .16s}
+.pill:hover{border-color:var(--fg)}
+.pill.solid{background:var(--solid);color:var(--solid-fg);border-color:var(--solid)}
+.pill.solid:hover{opacity:.86}
+.pill.on{background:var(--solid);color:var(--solid-fg);border-color:var(--solid)}
+.pill.lg{height:38px;padding:0 21px;font-size:13px}
+.pill b{font-weight:500;font-variant-numeric:tabular-nums}
 
-  /* ============ 统计 ============ */
-  .stats{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line);margin-bottom:4px}
-  .stat{padding:15px 0 14px 18px;border-left:1px solid var(--line)}
-  .stat:first-child{border-left:none;padding-left:0}
-  .stat b{display:block;font-family:var(--mono);font-size:23px;font-weight:300;letter-spacing:-.04em;line-height:1}
-  .stat span{display:block;font-size:9.5px;color:var(--t3);letter-spacing:.13em;margin-top:7px;text-transform:uppercase}
-  .stat.now b{color:var(--ac)}
+/* ══════════ 页头 ══════════ */
+.head{padding:86px 0 62px}
+.head.slim{padding:56px 0 42px}
+.head-grid{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.82fr) minmax(0,.74fr);
+  align-items:center;gap:40px}
+h1.big{margin:0;font-size:clamp(38px,4.7vw,58px);line-height:.98;letter-spacing:-.022em;font-weight:400}
+h1.big span{display:block}
+.sub{margin:24px 0 0;font-size:13.5px;color:var(--fg2);line-height:1.82;max-width:380px;letter-spacing:-.002em}
+.sub span{display:block}
+.acts{display:flex;gap:10px;margin-top:30px;flex-wrap:wrap}
+.head-c{display:flex;justify-content:center}
+.tri{width:100%;max-width:178px;height:auto;fill:var(--fg);display:block}
+.mtx{width:100%;max-width:150px;height:auto;display:block}
+.mtx rect{fill:var(--fg)}
+.stp{width:100%;max-width:196px;height:auto;display:block}
+.stp rect{fill:var(--fg)}
+.head-r p{margin:0 0 4px;font-size:11.5px;color:var(--fg2);letter-spacing:.002em}
+.head-r p:last-child{margin-bottom:0}
+.head-r .lb{display:block;margin-bottom:11px;font-size:9.5px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--fg3)}
 
-  /* ============ 分区标题 ============ */
-  .sh{display:flex;align-items:center;gap:10px;margin:26px 0 11px}
-  .sh h2{font-size:9.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--t2);white-space:nowrap}
-  .sh em{font-style:normal;font-family:var(--mono);font-size:9px;color:var(--t3);letter-spacing:.08em}
-  .sh::after{content:'';flex:1;height:1px;background:var(--line)}
+/* ══════════ KPI ══════════ */
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);
+  border-bottom:1px solid var(--line2);margin-bottom:4px}
+.kpi div{padding:26px 0 24px 26px;border-left:1px solid var(--line2)}
+.kpi div:first-child{border-left:0;padding-left:0}
+.kpi b{display:block;font-size:31px;font-weight:400;letter-spacing:-.035em;line-height:1}
+.kpi span{display:block;margin-top:10px;font-size:9.5px;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--fg3)}
 
-  /* ============ 表格 ============ */
-  .tb{width:100%;border-collapse:collapse;font-size:11.5px}
-  .tb th{
-    font-size:9px;font-weight:500;letter-spacing:.11em;text-transform:uppercase;
-    color:var(--t3);text-align:left;padding:0 10px 7px;border-bottom:1px solid var(--line2);white-space:nowrap;
-  }
-  .tb th:first-child,.tb td:first-child{padding-left:0}
-  .tb th:last-child,.tb td:last-child{padding-right:0}
-  .tb td{padding:0 10px;height:41px;border-bottom:1px solid var(--line);vertical-align:middle}
-  .tb tbody tr.mrow{cursor:pointer;transition:background .14s}
-  .tb tbody tr.mrow:hover{background:rgba(255,255,255,.024)}
-  .tb tbody tr.mrow.open{background:rgba(255,255,255,.024)}
-  .nm{color:var(--t1);font-size:12px;white-space:nowrap}
-  .mono{font-family:var(--mono);font-size:10.5px;color:var(--t2);white-space:nowrap}
-  .dim{color:var(--t3)}
-  .cut{font-size:10.5px;color:var(--t2);white-space:nowrap}
+/* ══════════ 分区标题 ══════════ */
+.sh{display:flex;align-items:baseline;gap:14px;margin:62px 0 20px;padding-bottom:13px;
+  border-bottom:1px solid var(--line)}
+.sh i{font-style:normal;font-family:var(--mono);font-size:10px;color:var(--fg3);letter-spacing:.06em}
+.sh h2{margin:0;font-size:14px;font-weight:500;letter-spacing:-.012em}
+.sh em{margin-left:auto;font-style:normal;font-size:10px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--fg3)}
 
-  .meter{display:inline-block;width:78px;height:3px;border-radius:2px;background:rgba(255,255,255,.085);vertical-align:middle;margin-right:10px;overflow:hidden}
-  .meter i{display:block;height:100%;border-radius:2px;background:rgba(255,255,255,.42);width:0;transition:width .9s cubic-bezier(.2,.8,.2,1),background .2s}
-  tr.mrow:hover .meter i{background:var(--ac)}
+/* ══════════ 表格 ══════════ */
+.tb{width:100%;border-collapse:collapse}
+.tb th{padding:0 16px 11px 0;text-align:left;font-size:10.5px;font-weight:500;
+  letter-spacing:.13em;text-transform:uppercase;color:var(--fg3);
+  border-bottom:1px solid var(--line);white-space:nowrap}
+.tb td{padding:16px 16px 16px 0;border-bottom:1px solid var(--line2);
+  font-size:12.5px;color:var(--fg2);vertical-align:middle}
+.tb td.nm{color:var(--fg);font-size:13px;font-weight:500;letter-spacing:-.012em}
+.tb tr.mrow{cursor:pointer}
+.tb tr.mrow:hover td.nm{color:var(--fg);text-decoration:underline;
+  text-underline-offset:3px;text-decoration-thickness:1px}
+.tb tr.mrow td:last-child,.tb tr.xp td:last-child{padding-right:0}
+.map-tb th:nth-child(1){width:25%}.map-tb th:nth-child(2){width:15%}
+.map-tb th:nth-child(3){width:14%}.map-tb th:nth-child(4){width:13%}
+.map-tb th:nth-child(5){width:9%}.map-tb th:nth-child(6){width:24%}
+.chain-tb th:nth-child(1){width:18%}.chain-tb th:nth-child(2){width:22%}
+.chain-tb th:nth-child(3){width:14%}.chain-tb th:nth-child(4){width:25%}
+.chain-tb th:nth-child(5){width:21%}
+td.cut{color:var(--fg2);font-size:12px}
+.mono{font-family:var(--mono);font-size:11.5px;letter-spacing:0}
+.dim{color:var(--fg3)}
 
-  .map-tb{table-layout:fixed}
-  .map-tb th:nth-child(1){width:24%}
-  .map-tb th:nth-child(2){width:16%}
-  .map-tb th:nth-child(3){width:18%}
-  .map-tb th:nth-child(4){width:15%}
-  .map-tb th:nth-child(5){width:8%}
-  .map-tb th:nth-child(6){width:19%}
+.meter{display:inline-block;width:76px;height:1.5px;background:var(--line);
+  vertical-align:middle;margin-right:11px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--fg);width:0;
+  transition:width .85s cubic-bezier(.2,.8,.2,1)}
 
-  .chain-tb{table-layout:fixed}
-  .chain-tb th:nth-child(1){width:17%}
-  .chain-tb th:nth-child(2){width:26%}
-  .chain-tb th:nth-child(3){width:9%}
-  .chain-tb th:nth-child(4){width:30%}
-  .chain-tb th:nth-child(5){width:18%}
+tr.xp{display:none}
+tr.xp.show{display:table-row}
+.xp td{border-bottom:1px solid var(--line2);padding:0}
+.xp-in{padding:4px 0 24px;max-width:66ch}
+.xp-in p{margin:0;font-size:12.5px;color:var(--fg2);line-height:1.8}
+.xp-in .e{margin-top:12px;font-size:9.5px;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--fg3)}
+.xp-in .e b{margin-left:6px;font-weight:500;font-size:11.5px;letter-spacing:0;color:var(--fg)}
 
-  .xp{display:none}
-  .xp.show{display:table-row}
-  .xp td{height:auto;padding:0 10px 14px;border-bottom:1px solid var(--line)}
-  .xp-in{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:start;padding-top:2px}
-  .xp-in p{font-size:11px;color:var(--t2);line-height:1.7;max-width:640px}
-  .xp-in .e{font-size:10px;color:var(--t3);font-family:var(--mono);white-space:nowrap;padding-top:2px}
-  .xp-in .e b{color:var(--ac);font-weight:400}
+/* ══════════ 推断链 ══════════ */
+.logic{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line2)}
+.lg{padding:24px 20px 6px 0;border-right:1px solid var(--line2)}
+.lg:last-child{border-right:0;padding-right:0}
+.lg b{display:block;font-family:var(--mono);font-size:10px;color:var(--fg3);letter-spacing:.06em}
+.lg h4{margin:13px 0 9px;font-size:12.5px;font-weight:500;line-height:1.45;letter-spacing:-.012em;
+  color:var(--fg)}
+.lg p{margin:0;font-size:11.5px;color:var(--fg2);line-height:1.75}
+.lg.hot b{color:var(--fg)}
+.lg.hot h4::after{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;
+  background:var(--fg);margin-left:7px;vertical-align:2px}
 
-  /* ============ 逻辑链 ============ */
-  .logic{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--panel)}
-  .lg{padding:13px 14px 15px;border-left:1px solid var(--line);position:relative}
-  .lg:first-child{border-left:none}
-  .lg.hot::before{content:'';position:absolute;left:14px;top:0;width:20px;height:2px;background:var(--danger)}
-  .lg b{font-family:var(--mono);font-size:9px;color:var(--t3);letter-spacing:.14em}
-  .lg h4{font-size:11.5px;font-weight:600;margin:5px 0 5px;line-height:1.5;color:var(--t1)}
-  .lg p{font-size:10.5px;color:var(--t3);line-height:1.68}
+/* ══════════ 风险 ══════════ */
+.rk{display:grid;grid-template-columns:repeat(3,1fr);gap:44px}
+.rk b{display:block;font-size:12.5px;font-weight:500;letter-spacing:-.012em}
+.rk p{margin:9px 0 0;font-size:11.5px;color:var(--fg2);line-height:1.8}
 
-  /* ============ 风险 ============ */
-  .rk{border-top:1px solid var(--line)}
-  .rk div{display:grid;grid-template-columns:118px 1fr;gap:18px;padding:10px 0;border-bottom:1px solid var(--line);align-items:baseline}
-  .rk b{font-size:11px;font-weight:500;color:var(--danger)}
-  .rk p{font-size:10.5px;color:var(--t3);line-height:1.7}
+/* ══════════ 主从分栏 ══════════ */
+.split{display:grid;grid-template-columns:196px minmax(0,1fr);border-top:1px solid var(--line)}
+.list{border-right:1px solid var(--line2);padding:18px 22px 48px 0}
+.li{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 0 9px 13px;
+  font:inherit;cursor:pointer;color:var(--fg2);position:relative;transition:color .14s}
+.li:hover{color:var(--fg)}
+.li .li-n{display:block;font-size:12.5px;letter-spacing:-.012em;line-height:1.45}
+.li .li-m{display:block;font-size:9.5px;color:var(--fg3);margin-top:3px;letter-spacing:.02em}
+.li.on{color:var(--fg)}
+.li.on .li-n{font-weight:500}
+.li.on::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:1.5px;background:var(--fg)}
+.li .st{margin-left:5px;font-size:9px;vertical-align:1px;color:var(--fg)}
 
-  /* ============ 主从布局 ============ */
-  .split{display:grid;grid-template-columns:212px minmax(0,1fr);border-top:1px solid var(--line);margin-top:14px;min-height:430px}
-  .list{border-right:1px solid var(--line);padding:6px 0 20px}
-  .li{
-    display:block;width:100%;text-align:left;background:none;border:none;cursor:pointer;
-    padding:8px 14px 8px 12px;border-left:2px solid transparent;transition:.15s;
-  }
-  .li:hover{background:rgba(255,255,255,.022)}
-  .li.on{background:rgba(255,255,255,.042);border-left-color:var(--t1)}
-  .li-n{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--t2);font-weight:500;line-height:1.4}
-  .li.on .li-n,.li:hover .li-n{color:var(--t1)}
-  .li-n .st{font-size:8px;color:var(--warn);line-height:1;font-style:normal}
-  .li-m{display:block;font-family:var(--mono);font-size:9px;color:var(--t3);margin-top:2px;letter-spacing:.02em}
+.detail{padding:26px 0 56px 44px;min-width:0}
+.dh{display:flex;align-items:flex-start;gap:16px}
+.dh h2{margin:0;font-size:27px;font-weight:400;letter-spacing:-.022em;line-height:1.16}
+.dh h2 em{display:block;margin-top:7px;font-style:normal;font-size:10.5px;
+  color:var(--fg3);letter-spacing:.09em;font-weight:400;text-transform:none}
+.star{background:none;border:0;padding:4px;margin-left:auto;cursor:pointer;
+  color:var(--fg3);font-size:13px;line-height:1;transition:color .14s}
+.star:hover{color:var(--fg)}
+.star.on{color:var(--fg)}
+.lede{margin:17px 0 0;font-size:13px;color:var(--fg2);line-height:1.82;max-width:52ch}
 
-  .detail{padding:18px 0 20px 24px;min-width:0}
-  .dh{display:flex;align-items:flex-start;gap:14px}
-  .dh h2{font-size:19px;font-weight:600;letter-spacing:-.015em;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;line-height:1.3}
-  .dh h2 em{font-style:normal;font-family:var(--mono);font-size:9.5px;color:var(--t3);letter-spacing:.05em;font-weight:400}
-  .dh .tag{
-    font-family:var(--mono);font-size:9px;letter-spacing:.06em;color:var(--t2);
-    border:1px solid var(--line2);border-radius:4px;padding:1.5px 6px;white-space:nowrap;
-  }
-  .star{
-    margin-left:auto;flex:0 0 auto;background:none;border:none;cursor:pointer;
-    color:var(--t3);font-size:14px;line-height:1;padding:2px;transition:.16s;
-  }
-  .star:hover{color:var(--t2)}
-  .star.on{color:var(--warn)}
+.dcols{display:grid;grid-template-columns:minmax(0,1fr) 258px;gap:58px}
+.sec{margin-top:34px}
+.sec h3{display:flex;align-items:baseline;gap:11px;margin:0 0 15px;padding-bottom:10px;
+  border-bottom:1px solid var(--line);font-size:9.5px;font-weight:500;
+  letter-spacing:.13em;text-transform:uppercase;color:var(--fg3)}
+.sec h3 span{margin-left:auto;font-size:9px;letter-spacing:.1em;color:var(--fg3);opacity:.85}
+.tags{display:flex;flex-wrap:wrap;gap:7px}
+.tags span{padding:4px 12px;border:1px solid var(--line);border-radius:999px;
+  font-size:11px;color:var(--fg2);letter-spacing:-.005em}
 
-  .lede{font-size:11.5px;color:var(--t2);line-height:1.8;margin-top:9px;max-width:600px}
-  .sec{margin-top:20px}
-  .sec>h3{
-    font-size:9px;font-weight:500;letter-spacing:.15em;text-transform:uppercase;
-    color:var(--t3);margin-bottom:8px;display:flex;align-items:center;gap:7px;
-  }
-  .sec>h3 span{font-family:var(--mono);font-size:9px;color:var(--t3);letter-spacing:0}
+.pk2{display:grid;grid-template-columns:1fr 1fr;gap:0 44px}
+.pi{display:flex;align-items:baseline;justify-content:space-between;gap:14px;
+  padding:11px 0;border-bottom:1px solid var(--line2)}
+.pi .pn{font-size:12.5px;color:var(--fg2);letter-spacing:-.008em}
+.pi .pn.hi{color:var(--fg);font-weight:500}
+.pi .pn.hi::before{content:"";display:inline-block;width:4px;height:4px;border-radius:50%;
+  background:var(--fg);margin-right:8px;vertical-align:2px}
+.pi .rd{font-size:10px;color:var(--fg3);white-space:nowrap;letter-spacing:.01em}
 
-  .tags{display:flex;flex-wrap:wrap;gap:5px}
-  .tags span{font-size:10px;color:var(--t2);border:1px solid var(--line);border-radius:4px;padding:1.5px 7px}
+.dside{border-left:1px solid var(--line);padding-left:26px;align-self:start;min-width:0}
+.dside h3{margin:0 0 14px;font-size:9.5px;font-weight:500;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--fg3)}
+.note{margin:0;font-size:12px;color:var(--fg2);line-height:1.88;
+  border-left:1px solid var(--line);padding-left:15px}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px 0;margin-top:22px;
+  padding-top:20px;border-top:1px solid var(--line2)}
+.mgrid b{display:block;font-size:19px;font-weight:400;letter-spacing:-.035em;line-height:1.15}
+.mgrid span{display:block;margin-top:6px;font-size:9px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--fg3)}
 
-  .pk{width:100%;border-collapse:collapse;font-size:11px}
-  .pk td{padding:6.5px 0;border-bottom:1px solid var(--line);vertical-align:middle}
-  .pk tr:last-child td{border-bottom:none}
-  .pk td:first-child{color:var(--t2);width:56%}
-  .pk td:last-child{font-family:var(--mono);font-size:9.5px;color:var(--t3);text-align:right;white-space:nowrap}
-  .pk td.hi{color:var(--t1)}
-  .pk td.hi::before{content:'';display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--ac);margin-right:7px;vertical-align:1.5px}
-  .pk tr:hover td:first-child{color:var(--t1)}
+/* ══════════ 产业链 ══════════ */
+.chipline{display:flex;gap:26px;flex-wrap:wrap;border-bottom:1px solid var(--line2)}
+.chipline button{background:none;border:0;padding:0 0 13px;font-size:12.5px;
+  color:var(--fg2);cursor:pointer;position:relative;letter-spacing:-.01em;transition:color .14s}
+.chipline button:hover{color:var(--fg)}
+.chipline button.on{color:var(--fg)}
+.chipline button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;
+  height:1.5px;background:var(--fg)}
+.bars{display:inline-flex;gap:2px;vertical-align:middle;margin-right:9px}
+.bars i{display:block;width:3px;height:9px;background:var(--fg);opacity:.14}
+.bars i.f{opacity:.92}
 
-  .sig{border-left:2px solid var(--warn);padding:1px 0 1px 11px;font-size:11px;color:var(--t2);line-height:1.8;max-width:620px}
+.q3{display:grid;grid-template-columns:repeat(3,1fr);gap:44px;margin-top:60px;
+  padding-top:26px;border-top:1px solid var(--line)}
+.q3 h4{margin:0 0 9px;font-size:11.5px;font-weight:500;letter-spacing:-.01em}
+.q3 h4 i{font-style:normal;font-family:var(--mono);font-size:9.5px;color:var(--fg3);
+  margin-right:8px;letter-spacing:.06em}
+.q3 p{margin:0;font-size:11.5px;color:var(--fg2);line-height:1.82}
 
-  /* ============ 详情两栏 ============ */
-  .dcols{display:grid;grid-template-columns:minmax(0,1fr) 264px;gap:38px}
-  .dside{border-left:1px solid var(--line);padding-left:24px;min-width:0;align-self:start}
-  .sc{margin-bottom:24px}
-  .sc h3{font-size:9px;font-weight:500;letter-spacing:.15em;text-transform:uppercase;color:var(--t3);margin-bottom:9px}
-  .sc .note{font-size:11px;line-height:1.85;color:var(--t2);border-left:2px solid var(--warn);padding-left:10px}
-  .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden}
-  .mgrid div{background:var(--bg);padding:9px 11px}
-  .mgrid b{display:block;font-family:var(--mono);font-size:15px;font-weight:400;line-height:1.2}
-  .mgrid span{font-size:8.5px;color:var(--t3);letter-spacing:.1em;text-transform:uppercase}
+/* ══════════ 页脚／机构墙 ══════════ */
+.foot{margin-top:92px;border-top:1px solid var(--line2);padding:48px 0 44px}
+.wall{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px 20px;align-items:baseline}
+.wall button{background:none;border:0;padding:0;cursor:pointer;color:var(--fg3);
+  transition:color .2s;display:inline-flex;align-items:baseline;gap:5px}
+.wall button:hover{color:var(--fg)}
+.wall button .cn{font-size:13.5px;font-weight:600;letter-spacing:-.028em}
+.wall button .en{font-size:9px;letter-spacing:.1em;text-transform:uppercase;opacity:.72}
+.meta{margin-top:38px;font-size:10.5px;color:var(--fg3);line-height:1.9;max-width:94ch}
+.meta b{font-weight:500;color:var(--fg2);margin-right:7px}
 
-  .pk2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:34px}
-  .pi{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
-  .pi>span:first-child{font-size:11.5px;color:var(--t2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .pi>span.hi{color:var(--t1)}
-  .pi>span.hi::before{content:'';display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--ac);margin-right:7px;vertical-align:1.5px}
-  .pi .rd{font-family:var(--mono);font-size:9px;color:var(--t3);white-space:nowrap;flex:0 0 auto}
+/* ══════════ 状态 ══════════ */
+.emptybox{padding:132px 0;max-width:46ch}
+.emptybox h3{margin:0 0 12px;font-size:23px;font-weight:500;letter-spacing:-.03em}
+.emptybox p{margin:0;font-size:12.5px;color:var(--fg2);line-height:1.8}
+.emptybox .acts{margin-top:24px}
+.sk{padding:132px 0;max-width:46ch}
+.sk h3{margin:0 0 12px;font-size:23px;font-weight:500;letter-spacing:-.03em;color:var(--fg3)}
 
-  /* ============ 分段控件 ============ */
-  .segrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:2px}
-  .seg{display:flex;gap:1px;padding:2px;background:rgba(255,255,255,.032);border:1px solid var(--line);border-radius:7px}
-  .seg button{background:none;border:none;color:var(--t3);font:inherit;font-size:10.5px;padding:3.5px 10px;border-radius:5px;cursor:pointer;transition:.15s;white-space:nowrap}
-  .seg button:hover{color:var(--t2)}
-  .seg button.on{background:var(--elev);color:var(--t1);box-shadow:0 1px 3px rgba(0,0,0,.4)}
-  .segrow .hint{margin-left:auto;font-family:var(--mono);font-size:9.5px;color:var(--t3)}
+/* ══════════ 嵌入态 ══════════ */
+.embedded{--bg:transparent}
+.embedded .brand{display:none}
+.embedded .bar{background:var(--bar-bg);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
+.embedded .bar-in{height:56px;gap:26px}
+.embedded .head{padding:48px 0 38px}
+.embedded .head.slim{padding:34px 0 26px}
+.embedded h1.big{font-size:clamp(31px,3.4vw,42px)}
+.embedded .sub{font-size:12.5px}
+.embedded .foot{margin-top:68px;padding:38px 0 30px}
+.embedded .tri{max-width:140px}
 
-  /* ============ 三问 ============ */
-  .q3{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:22px;border-top:1px solid var(--line)}
-  .q3 div{padding:12px 16px 0 0;border-right:1px solid var(--line)}
-  .q3 div:last-child{border-right:none;padding-right:0}
-  .q3 h4{font-family:var(--mono);font-size:9px;font-weight:400;color:var(--warn);letter-spacing:.1em;margin-bottom:5px}
-  .q3 p{font-size:10.5px;color:var(--t3);line-height:1.72;padding-right:6px}
-
-  /* ============ 页脚 ============ */
-  .ft{margin-top:34px;padding-top:13px;border-top:1px solid var(--line);font-size:9.5px;color:var(--t3);line-height:1.85}
-  .ft b{color:var(--t2);font-weight:500}
-
-  .empty{padding:56px 0;text-align:center;color:var(--t3);font-size:11.5px;line-height:1.9}
-  .empty b{display:block;color:var(--t2);font-weight:500;margin-bottom:4px}
-  .empty button{
-    margin:12px 4px 0;background:none;border:1px solid var(--line2);border-radius:6px;
-    color:var(--t2);font:inherit;font-size:11px;padding:5px 12px;cursor:pointer;
-  }
-  .empty button:hover{color:var(--t1);border-color:var(--t3)}
-
-  .bar{font-family:var(--mono);font-size:9.5px;color:var(--t2);white-space:nowrap}
-  .bar::before{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;margin-right:6px;background:var(--t3);vertical-align:1px}
-  .bar[data-b="极高"]::before,.bar[data-b="高"]::before{background:var(--t1)}
-  .bar[data-b="极高"]{color:var(--t1)}
-
-  @media (max-width:900px){
-    .app{padding:0 14px 36px}
-    .logic{grid-template-columns:1fr;border-radius:8px}
-    .lg{border-left:none;border-top:1px solid var(--line)}
-    .lg:first-child{border-top:none}
-    .stats{grid-template-columns:repeat(2,1fr)}
-    .stat:nth-child(3){border-left:none;padding-left:0}
-    .split{grid-template-columns:1fr;min-height:0}
-    .list{display:flex;overflow-x:auto;border-right:none;border-bottom:1px solid var(--line);padding:0}
-    .li{flex:0 0 auto;border-left:none;border-bottom:2px solid transparent;padding:8px 12px}
-    .li.on{border-left:none;border-bottom-color:var(--t1);background:none}
-    .detail{padding:16px 0 0}
-    .dcols{grid-template-columns:1fr;gap:22px}
-    .dside{border-left:none;border-top:1px solid var(--line);padding-left:0;padding-top:16px}
-    .pk2{grid-template-columns:1fr}
-    .q3{grid-template-columns:1fr}
-    .q3 div{border-right:none;border-bottom:1px solid var(--line);padding:10px 0}
-    .q3 div:last-child{border-bottom:none}
-    .rk div{grid-template-columns:1fr;gap:3px}
-    .tb .cut,.tb th.cut{display:none}
-    .find input{width:130px}
-  }
+/* ══════════ 响应式 ══════════ */
+@media (max-width:1080px){
+  .head-grid{grid-template-columns:1fr;gap:36px}
+  .head-c{justify-content:flex-start}
+  .tri{max-width:150px}
+  .head-r{display:grid;grid-template-columns:repeat(3,auto);gap:10px 24px;justify-content:start}
+  .head-r .lb{grid-column:1/-1;margin-bottom:0}
+  .logic{grid-template-columns:repeat(3,1fr)}
+  .lg{border-right:0;border-bottom:1px solid var(--line2);padding:20px 20px 18px 0}
+  .dcols{grid-template-columns:1fr;gap:40px}
+  .dside{border-left:0;border-top:1px solid var(--line);padding:24px 0 0}
+  .note{border-left:0;padding-left:0}
+  .rk{gap:32px}
+}
+@media (max-width:820px){
+  .wrap{padding:0 20px}
+  .bar-in{gap:18px}
+  .brand span{display:none}
+  .nav{gap:18px}
+  .search{display:none}
+  .head{padding:56px 0 40px}
+  h1.big{font-size:clamp(34px,9vw,44px)}
+  .kpi{grid-template-columns:1fr 1fr}
+  .kpi div{padding:18px 0;border-left:0;border-bottom:1px solid var(--line2)}
+  .kpi div:nth-child(even){padding-left:20px;border-left:1px solid var(--line2)}
+  .logic{grid-template-columns:1fr}
+  .rk{grid-template-columns:1fr;gap:26px}
+  .q3{grid-template-columns:1fr;gap:28px;margin-top:44px}
+  .split{grid-template-columns:1fr}
+  .list{border-right:0;border-bottom:1px solid var(--line2);display:flex;gap:6px;
+    overflow-x:auto;padding:12px 0}
+  .li{width:auto;flex:none;padding:8px 12px 8px 0}
+  .li.on::before{display:none}
+  .li.on .li-n{text-decoration:underline;text-underline-offset:4px}
+  .li .li-m{display:none}
+  .detail{padding:22px 0 40px}
+  .pk2{grid-template-columns:1fr}
+  .wall{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
 </style>
 </head>
 <body>
-<div class="app">
 
-  <div class="sticky">
-    <div class="hd">
-      <div class="logo"><i></i></div>
-      <div class="brand"><h1>创投雷达</h1><span>Venture Radar</span></div>
-      <div class="hd-r">
-        <div class="find">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input id="q" type="search" placeholder="搜索机构 / 赛道 / 项目" autocomplete="off">
-        </div>
-        <button class="gbtn" id="watchBtn">★ 关注 <b id="watchCnt">0</b></button>
-      </div>
-    </div>
-    <div class="tabs">
-      <button data-tab="map" class="on">产业地图 <span class="n" id="nMap">8</span></button>
-      <button data-tab="funds">机构图谱 <span class="n" id="nFunds">9</span></button>
-      <button data-tab="chain">产业链溯源 <span class="n" id="nChain">5</span></button>
+<header class="bar">
+  <div class="wrap bar-in">
+    <a class="brand" data-tab="map">
+      <svg viewBox="0 0 100 88" aria-hidden="true"><polygon points="50,3 97,85 3,85"/></svg>
+      <i class="dv"></i>
+      <span>创投雷达</span>
+    </a>
+    <nav class="nav">
+      <button data-tab="map" class="on">产业地图</button>
+      <button data-tab="funds">机构图谱</button>
+      <button data-tab="chain">产业链溯源</button>
+    </nav>
+    <div class="bar-r">
+      <label class="search">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="q" type="search" placeholder="搜索机构 / 赛道 / 环节" autocomplete="off">
+      </label>
+      <button class="pill" id="watchBtn">关注<b id="watchCnt">0</b></button>
     </div>
   </div>
+</header>
 
-  <div id="view"><div class="empty">读取数据…</div></div>
+<main id="view"><div class="wrap"><div class="sk"><h3>读取数据…</h3></div></div></main>
 
-  <div class="ft">
-    <b>数据说明</b>　<span id="note">公开信息整理</span><br>
-    <b>口径</b>　赛道热度为公开融资事件密度与金额的定性排序，非精确统计；机构代表案例取其早期阶段出手，用于观察方向，不代表当前持仓。
+<footer class="foot">
+  <div class="wrap">
+    <div class="wall" id="wall"></div>
+    <div class="meta">
+      <b>数据说明</b><span id="note">公开信息整理</span><br>
+      <b>口径</b>赛道热度为公开融资事件密度与金额的定性排序，非精确统计；机构代表案例取其早期阶段出手，用于观察方向，不代表当前持仓。
+    </div>
   </div>
-</div>
+</footer>
 
 <script>
 const API = '/api/venture/overview';
@@ -336,42 +354,39 @@ function saveWatch() { try { localStorage.setItem(WKEY, JSON.stringify(watch)); 
 
 function syncChrome() {
   $('#watchCnt').textContent = watch.length;
-  $('#watchBtn').classList.toggle('on', state.onlyWatch);
+  $('#watchBtn').classList.toggle('on', !!state.onlyWatch);
+  document.querySelectorAll('.nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === state.tab));
 }
 
-/* ══════════════ 产业地图 ══════════════ */
+/* 产业地图 */
 function renderMap() {
   const d = state.data;
   let trends = (d.trends || []).slice();
-  if (state.q) {
-    trends = trends.filter((t) => (t.name + t.comment + t.entry).toLowerCase().includes(state.q));
-  }
-  const all = (d.trends || []).slice().sort((a, b) => b.heat - a.heat);
+  if (state.q) trends = trends.filter((t) => (t.name + t.comment + t.entry).toLowerCase().includes(state.q));
+  const top = (d.trends || []).slice().sort((a, b) => b.heat - a.heat)[0];
 
   const rows = trends.map((t, i) => {
-    const open = state.openRow === i ? ' open' : '';
+    const open = state.openRow === i;
     return `
-      <tr class="mrow${open}" data-row="${i}">
+      <tr class="mrow${open ? ' open' : ''}" data-row="${i}">
         <td class="nm">${esc(t.name)}</td>
-        <td><span class="meter"><i data-w="${t.heat}"></i></span><span class="mono">${t.heat}</span></td>
+        <td><span class="meter"><i style="width:${t.heat}%"></i></span><span class="mono dim">${t.heat}</span></td>
         <td class="mono dim">${esc(t.funding)}</td>
         <td class="mono dim">${esc(t.deals)}</td>
         <td class="mono dim">${t.competition}</td>
         <td class="cut">${esc(t.entry)}</td>
       </tr>
       <tr class="xp${open ? ' show' : ''}" data-x="${i}">
-        <td colspan="6">
-          <div class="xp-in">
-            <p>${esc(t.comment)}</p>
-            <div class="e">入场切口 <b>${esc(t.entry)}</b></div>
-          </div>
-        </td>
+        <td colspan="6"><div class="xp-in">
+          <p>${esc(t.comment)}</p>
+          <div class="e">入场切口<b>${esc(t.entry)}</b></div>
+        </div></td>
       </tr>`;
   }).join('');
 
   const logic = (d.logic || []).map((l) => `
     <div class="lg${l.hot ? ' hot' : ''}">
-      <b>${String(l.step).padStart(2, '0')}${l.tag ? ' · ' + esc(l.tag) : ''}</b>
+      <b>${String(l.step).padStart(2, '0')}${l.tag ? ' / ' + esc(l.tag) : ''}</b>
       <h4>${esc(l.title)}</h4>
       <p>${esc(l.body)}</p>
     </div>`).join('');
@@ -380,38 +395,55 @@ function renderMap() {
     <div><b>${esc(r.title)}</b><p>${esc(r.body)}</p></div>`).join('');
 
   $('#view').innerHTML = `
-    <div class="stats">
-      <div class="stat"><b>${trends.length}</b><span>追踪赛道</span></div>
-      <div class="stat"><b>${(d.funds || []).length}</b><span>覆盖机构</span></div>
-      <div class="stat now"><b>${all[0] ? all[0].heat : 0}</b><span>最高热度</span></div>
-      <div class="stat"><b>${(d.chains || []).length}</b><span>产业链条</span></div>
-    </div>
+    <section class="head">
+      <div class="wrap head-grid">
+        <div>
+          <h1 class="big"><span>早期资金</span><span>流向哪里</span></h1>
+          <p class="sub"><span>一线机构的出手名单，就是一份公开的行业预判报告。</span><span>看它们押什么，再顺着产业链找进去。</span></p>
+          <div class="acts">
+            <button class="pill solid lg" data-tab="funds">看机构名单</button>
+            <button class="pill lg" data-tab="chain">找上游环节</button>
+          </div>
+        </div>
+        <div class="head-c">
+          <svg class="tri" viewBox="0 0 100 88" aria-hidden="true"><polygon points="50,3 97,85 3,85"/></svg>
+        </div>
+        <div class="head-r">
+          <span class="lb">Reading order</span>
+          <p>机构先看方向</p>
+          <p>你再看它的上游</p>
+          <p>剩下的交给时间</p>
+        </div>
+      </div>
+    </section>
 
-    <div class="sh"><h2>资金流向</h2><em>FUNDING MOMENTUM</em></div>
-    <table class="tb map-tb">
-      <thead><tr>
-        <th>赛道</th><th>热度</th><th>融资规模</th><th>事件密度</th><th>竞争</th><th class="cut">入场切口</th>
-      </tr></thead>
-      <tbody>${rows || '<tr><td colspan="6" class="dim" style="height:60px">没有匹配的赛道</td></tr>'}</tbody>
-    </table>
+    <div class="wrap">
+      <div class="kpi">
+        <div><b>${trends.length}</b><span>追踪赛道</span></div>
+        <div><b>${(d.funds || []).length}</b><span>覆盖机构</span></div>
+        <div><b>${top ? top.heat : 0}</b><span>最高热度</span></div>
+        <div><b>${(d.chains || []).length}</b><span>产业链条</span></div>
+      </div>
 
-    <div class="sh"><h2>推断链</h2><em>WHY THIS WORKS</em></div>
-    <div class="logic">${logic}</div>
+      <div class="sh"><i>01</i><h2>资金流向</h2><em>Funding momentum</em></div>
+      <table class="tb map-tb">
+        <thead><tr><th>赛道</th><th>热度</th><th>融资规模</th><th>事件密度</th><th>竞争</th><th>入场切口</th></tr></thead>
+        <tbody>${rows || '<tr><td colspan="6" class="dim" style="height:64px">没有匹配的赛道</td></tr>'}</tbody>
+      </table>
 
-    <div class="sh"><h2>这条链的三个漏洞</h2><em>COUNTERARGUMENT</em></div>
-    <div class="rk">${risks}</div>`;
+      <div class="sh"><i>02</i><h2>推断链</h2><em>Why this works</em></div>
+      <div class="logic">${logic}</div>
 
-  requestAnimationFrame(() => {
-    document.querySelectorAll('.meter i').forEach((el, i) => {
-      setTimeout(() => { el.style.width = el.dataset.w + '%'; }, i * 40);
-    });
-  });
+      <div class="sh"><i>03</i><h2>这条链的三个漏洞</h2><em>Counterargument</em></div>
+      <div class="rk">${risks}</div>
+    </div>`;
+
 }
 
-/* ══════════════ 机构图谱 ══════════════ */
+/* 机构图谱 */
 const CATS = [
-  { k: 'all', n: '全部' }, { k: 'ai', n: 'AI · 机器人' },
-  { k: 'hard', n: '半导体 · 硬科技' }, { k: 'med', n: '医疗' }, { k: 'cons', n: '消费 · 企服' }
+  { k: 'all', n: '全部' }, { k: 'ai', n: 'AI / 机器人' },
+  { k: 'hard', n: '半导体' }, { k: 'med', n: '医疗' }, { k: 'cons', n: '消费 / 企服' }
 ];
 
 function fundList() {
@@ -428,14 +460,14 @@ function fundList() {
 function renderFunds() {
   const list = fundList();
   if (!list.length) {
-    $('#view').innerHTML = `<div class="empty"><b>没有匹配的机构</b>换个关键词，或取消「只看关注」<br>
-      <button onclick="document.getElementById('q').value='';window.__resetQ&&window.__resetQ()">清空搜索</button></div>`;
+    $('#view').innerHTML = emptyBox('没有匹配的机构', '换个关键词，或取消「关注」筛选。',
+      '<button class="pill solid lg" onclick="window.__resetQ&&window.__resetQ()">清空筛选</button>');
     return;
   }
   if (!list.some((f) => f.id === state.fundId)) state.fundId = list[0].id;
   const cur = list.find((f) => f.id === state.fundId);
 
-  const segs = CATS.map((c) => `<button class="${state.cat === c.k ? 'on' : ''}" data-cat="${c.k}">${c.n}</button>`).join('');
+  const segs = CATS.map((c) => `<button class="pill${state.cat === c.k ? ' on' : ''}" data-cat="${c.k}">${c.n}</button>`).join('');
 
   const items = list.map((f) => `
     <button class="li${f.id === state.fundId ? ' on' : ''}" data-fid="${esc(f.id)}">
@@ -444,16 +476,38 @@ function renderFunds() {
     </button>`).join('');
 
   $('#view').innerHTML = `
-    <div class="segrow" style="margin-top:14px">
-      <div class="seg">${segs}</div>
-      <div class="hint">${list.length} / ${(state.data.funds || []).length}</div>
-    </div>
-    <div class="split">
-      <aside class="list">${items}</aside>
-      <section class="detail">${fundDetail(cur)}</section>
-    </div>`;
+    <section class="head slim">
+      <div class="wrap head-grid">
+        <div>
+          <h1 class="big"><span>谁在</span><span>下注</span></h1>
+          <p class="sub">越靠前的机构（种子、天使）越接近「幼年体」。看它的出手名单，比看它的行业报告准。</p>
+        </div>
+        <div class="head-c">
+          <svg class="mtx" viewBox="0 0 120 96" aria-hidden="true">
+            ${[0,1,2,3].map((r) => [0,1,2,3].map((c) =>
+              `<rect x="${c * 30}" y="${r * 26}" width="13" height="13" opacity="${(r + c) % 4 === 3 ? '.18' : '1'}"/>`).join('')).join('')}
+          </svg>
+        </div>
+        <div class="head-r">
+          <span class="lb">Selection</span>
+          <p>${(state.data.funds || []).length} 家机构</p>
+          <p>${CATS.length - 1} 类方向</p>
+          <p>${watch.length} 家已关注</p>
+        </div>
+      </div>
+    </section>
 
-  $('#nFunds').textContent = (state.data.funds || []).length;
+    <div class="wrap">
+      <div class="sh" style="margin-top:0">
+        <i>01</i><h2>机构名录</h2>
+        <em>${list.length} / ${(state.data.funds || []).length}</em>
+      </div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap;margin:-4px 0 26px">${segs}</div>
+      <div class="split">
+        <aside class="list">${items}</aside>
+        <section class="detail">${fundDetail(cur)}</section>
+      </div>
+    </div>`;
 }
 
 function fundDetail(f) {
@@ -461,95 +515,134 @@ function fundDetail(f) {
   const picks = f.picks || [];
   const hi = picks.filter((p) => p.hi).length;
   const cells = picks.map((p) => `
-    <div class="pi"><span class="${p.hi ? 'hi' : ''}">${esc(p.n)}</span><span class="rd">${esc(p.round || '')}</span></div>`).join('');
+    <div class="pi"><span class="pn${p.hi ? ' hi' : ''}">${esc(p.n)}</span><span class="rd">${esc(p.round || '')}</span></div>`).join('');
 
   return `
     <div class="dcols">
       <div>
         <div class="dh">
-          <h2>${esc(f.name)} <em>${esc(f.en)}</em> <span class="tag">${esc(f.stage)}</span></h2>
+          <h2>${esc(f.name)}<em>${esc(f.en)} · ${esc(f.stage)}</em></h2>
           <button class="star${watch.includes(f.id) ? ' on' : ''}" data-star="${esc(f.id)}" title="加入关注">★</button>
         </div>
         <p class="lede">${esc(f.style)}</p>
 
         <div class="sec">
-          <h3>主投方向 <span>DIRECTIONS</span></h3>
+          <h3>主投方向<span>Directions</span></h3>
           <div class="tags">${(f.dirs || []).map((x) => `<span>${esc(x)}</span>`).join('')}</div>
         </div>
 
         <div class="sec">
-          <h3>早期代表案例 <span>${picks.length} 个 · ${hi} 个重点</span></h3>
+          <h3>早期代表案例<span>${picks.length} 个 · ${hi} 个重点</span></h3>
           <div class="pk2">${cells}</div>
         </div>
       </div>
 
       <aside class="dside">
-        <div class="sc">
-          <h3>顺着找 · WHERE TO LOOK</h3>
-          <p class="note">${esc(f.signal)}</p>
-        </div>
-        <div class="sc">
-          <h3>结构</h3>
-          <div class="mgrid">
-            <div><b>${picks.length}</b><span>案例</span></div>
-            <div><b>${hi}</b><span>重点</span></div>
-            <div><b>${(f.dirs || []).length}</b><span>方向</span></div>
-            <div><b style="font-size:12px">${esc(['', '最早', '早期', '中早期'][f.stage_rank] || '—')}</b><span>出手阶段</span></div>
-          </div>
+        <h3>顺着找 Where to look</h3>
+        <p class="note">${esc(f.signal)}</p>
+        <div class="mgrid">
+          <div><b>${picks.length}</b><span>案例</span></div>
+          <div><b>${hi}</b><span>重点</span></div>
+          <div><b>${(f.dirs || []).length}</b><span>方向</span></div>
+          <div><b style="font-size:14px;letter-spacing:-.01em;padding-top:4px">${esc(['', '最早', '早期', '中早期'][f.stage_rank] || '—')}</b><span>出手阶段</span></div>
         </div>
       </aside>
     </div>`;
 }
 
-/* ══════════════ 产业链 ══════════════ */
+/* 产业链 */
 function renderChain() {
   const chains = state.data.chains || [];
-  if (!chains.length) { $('#view').innerHTML = '<div class="empty">暂无产业链数据</div>'; return; }
+  if (!chains.length) { $('#view').innerHTML = emptyBox('暂无产业链数据', '数据文件里还没有配置链条。'); return; }
   if (!state.chainId || !chains.some((c) => c.id === state.chainId)) state.chainId = chains[0].id;
 
   const cur = chains.find((c) => c.id === state.chainId);
   let links = (cur.links || []).slice();
   if (state.q) links = links.filter((l) => (l.name + l.role + (l.jobs || []).join(' ') + l.majors).toLowerCase().includes(state.q));
 
-  const items = chains.map((c) => `
-    <button class="li${c.id === state.chainId ? ' on' : ''}" data-cid="${esc(c.id)}">
-      <span class="li-n">${esc(c.target)}</span>
-      <span class="li-m">${esc(c.sector)} · ${(c.links || []).length}</span>
-    </button>`).join('');
+  const picks = chains.map((c) => `
+    <button class="${c.id === state.chainId ? 'on' : ''}" data-cid="${esc(c.id)}">${esc(c.target)}</button>`).join('');
+
+  const LV = { '低': 1, '中低': 2, '中': 3, '中高': 4, '高': 5, '极高': 6 };
+  const bars = (b) => {
+    const n = LV[b] || 3;
+    let h = '';
+    for (let i = 0; i < 6; i++) h += `<i class="${i < n ? 'f' : ''}"></i>`;
+    return `<span class="bars">${h}</span>`;
+  };
 
   const rows = links.map((l) => `
     <tr>
       <td class="nm">${esc(l.name)}</td>
-      <td class="cut" style="white-space:normal;color:var(--t2)">${esc(l.role)}</td>
-      <td><span class="bar" data-b="${esc(l.barrier)}">${esc(l.barrier)}</span></td>
-      <td class="cut" style="white-space:normal;color:var(--t2)">${(l.jobs || []).map(esc).join(' · ')}</td>
+      <td class="cut">${esc(l.role)}</td>
+      <td>${bars(l.barrier)}<span class="mono dim" style="font-size:10.5px">${esc(l.barrier)}</span></td>
+      <td class="cut">${(l.jobs || []).map(esc).join(' · ')}</td>
       <td class="mono dim">${esc(l.majors)}</td>
     </tr>`).join('');
 
   $('#view').innerHTML = `
-    <div class="split" style="margin-top:14px">
-      <aside class="list">${items}</aside>
-      <section class="detail">
-        <div class="dh"><h2>${esc(cur.target)} <span class="tag">${esc(cur.sector)}</span></h2></div>
-        <p class="lede">${esc(cur.note)}</p>
-        <div class="sec" style="margin-top:16px">
-          <table class="tb chain-tb">
-            <thead><tr><th>上游环节</th><th>作用</th><th>壁垒</th><th>对口岗位</th><th>专业</th></tr></thead>
-            <tbody>${rows || '<tr><td colspan="5" class="dim" style="height:56px">没有匹配的环节</td></tr>'}</tbody>
-          </table>
+    <section class="head slim">
+      <div class="wrap head-grid">
+        <div>
+          <h1 class="big"><span>从大厂</span><span>找到上游</span></h1>
+          <p class="sub">再牛的公司都离不开供应商。先进上游积累三年，再跳进整机厂，比直接挤校招稳。</p>
         </div>
-        <div class="q3">
-          <div><h4>Q1 客户集中度</h4><p>前三大客户占营收 70% 以上，它是配套车间；同时供 5 家头部，才是真环节。</p></div>
-          <div><h4>Q2 标准件或定制件</h4><p>结构件、线束随时可换；芯片、算法、精密传动换一次要停机半年。</p></div>
-          <div><h4>Q3 有没有往整机走</h4><p>只做零件的会长成隐形冠军；做方案、做整机的才有机会成为下一个大厂。</p></div>
+        <div class="head-c">
+          <svg class="stp" viewBox="0 0 140 96" aria-hidden="true">
+            <rect x="0" y="76" width="30" height="20"/><rect x="44" y="48" width="30" height="48"/>
+            <rect x="88" y="18" width="30" height="78"/>
+          </svg>
         </div>
-      </section>
-    </div>`;
+        <div class="head-r">
+          <span class="lb">Upstream</span>
+          <p>${chains.length} 条链条</p>
+          <p>${chains.reduce((a, c) => a + (c.links || []).length, 0)} 个环节</p>
+          <p>按环节给岗位与专业</p>
+        </div>
+      </div>
+    </section>
 
-  $('#nChain').textContent = chains.length;
+    <div class="wrap">
+      <div class="sh" style="margin-top:0"><i>01</i><h2>选择目标公司</h2><em>Pick a target</em></div>
+      <div class="chipline">${picks}</div>
+
+      <div class="sec" style="margin-top:34px">
+        <div class="dh" style="align-items:baseline">
+          <h2 style="font-size:22px">${esc(cur.target)}<em>${esc(cur.sector)}</em></h2>
+        </div>
+        <p class="lede">${esc(cur.note)}</p>
+      </div>
+
+      <div class="sec">
+        <table class="tb chain-tb">
+          <thead><tr><th>上游环节</th><th>作用</th><th>壁垒</th><th>对口岗位</th><th>专业</th></tr></thead>
+          <tbody>${rows || '<tr><td colspan="5" class="dim" style="height:60px">没有匹配的环节</td></tr>'}</tbody>
+        </table>
+      </div>
+
+      <div class="q3">
+        <div><h4><i>Q1</i>客户集中度</h4><p>前三大客户占营收七成以上，它是配套车间；同时供五家头部，才是真环节。</p></div>
+        <div><h4><i>Q2</i>标准件或定制件</h4><p>结构件、线束随时可换；芯片、算法、精密传动换一次要停机半年。</p></div>
+        <div><h4><i>Q3</i>有没有往整机走</h4><p>只做零件的会长成隐形冠军；做方案、做整机的才有机会成为下一个大厂。</p></div>
+      </div>
+    </div>`;
 }
 
-/* ══════════════ 调度 ══════════════ */
+/* 机构墙 */
+function renderWall() {
+  const funds = (state.data && state.data.funds) || [];
+  $('#wall').innerHTML = funds.map((f) => `
+    <button data-gofund="${esc(f.id)}"><span class="cn">${esc(f.name)}</span><span class="en">${esc(f.en)}</span></button>`).join('');
+}
+
+function emptyBox(title, desc, acts) {
+  return `<div class="wrap"><div class="emptybox">
+    <h3>${esc(title)}</h3><p>${esc(desc)}</p>
+    ${acts ? `<div class="acts">${acts}</div>` : ''}
+  </div></div>`;
+}
+
+/* 调度 */
 function render() {
   if (!state.data) return;
   if (state.tab === 'map') renderMap();
@@ -558,19 +651,16 @@ function render() {
   syncChrome();
 }
 
-/* ══════════════ 事件 ══════════════ */
-$('.tabs').addEventListener('click', (e) => {
-  const b = e.target.closest('button[data-tab]');
-  if (!b) return;
-  document.querySelectorAll('.tabs button').forEach((x) => x.classList.remove('on'));
-  b.classList.add('on');
-  state.tab = b.dataset.tab;
-  state.openRow = -1;
-  try { history.replaceState(null, '', '#' + state.tab); } catch (err) {}
-  render();
-});
-
-$('#view').addEventListener('click', (e) => {
+/* 事件 */
+document.addEventListener('click', (e) => {
+  const tb = e.target.closest('[data-tab]');
+  if (tb) {
+    state.tab = tb.dataset.tab;
+    state.openRow = -1;
+    try { history.replaceState(null, '', '#' + state.tab); } catch (err) {}
+    render(); window.scrollTo(0, 0);
+    return;
+  }
   const star = e.target.closest('[data-star]');
   if (star) {
     const id = star.dataset.star;
@@ -579,6 +669,9 @@ $('#view').addEventListener('click', (e) => {
   }
   const cat = e.target.closest('[data-cat]');
   if (cat) { state.cat = cat.dataset.cat; render(); return; }
+
+  const gof = e.target.closest('[data-gofund]');
+  if (gof) { state.tab = 'funds'; state.fundId = gof.dataset.gofund; render(); window.scrollTo(0, 0); return; }
 
   const fid = e.target.closest('[data-fid]');
   if (fid) { state.fundId = fid.dataset.fid; render(); return; }
@@ -599,10 +692,7 @@ $('#view').addEventListener('click', (e) => {
 
 $('#watchBtn').addEventListener('click', () => {
   state.onlyWatch = !state.onlyWatch;
-  if (state.onlyWatch && state.tab !== 'funds') {
-    state.tab = 'funds';
-    document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x.dataset.tab === 'funds'));
-  }
+  if (state.onlyWatch && state.tab !== 'funds') state.tab = 'funds';
   render();
 });
 
@@ -613,38 +703,42 @@ $('#q').addEventListener('input', (e) => {
   qt = setTimeout(() => { state.q = v; state.openRow = -1; render(); }, 150);
 });
 
-window.__resetQ = function () { state.q = ''; render(); };
+window.__resetQ = function () {
+  state.q = ''; state.cat = 'all'; state.onlyWatch = false;
+  const q = $('#q'); if (q) q.value = '';
+  render();
+};
 
-/* ══════════════ 启动 ══════════════ */
+/* 启动 */
 function hydrate(data) {
   if (!data || !data.ok) return false;
   state.data = data;
-  $('#note').textContent = data.source_note || '';
-  $('#nMap').textContent = (data.trends || []).length;
-  $('#nFunds').textContent = (data.funds || []).length;
-  $('#nChain').textContent = (data.chains || []).length;
+  const note = $('#note'); if (note && data.source_note) note.textContent = data.source_note;
+  renderWall();
   render();
-  syncChrome();
   return true;
 }
 
-/* 父页面（index.html）会把数据直接推进来，规避 iframe 内的会话凭证差异 */
 window.addEventListener('message', (e) => {
   if (e.origin !== location.origin) return;
   const m = e.data;
-  if (m && m.type === 'venture:data') hydrate(m.data);
+  if (!m) return;
+  if (m.type === 'venture:data') hydrate(m.data);
+  if (m.type === 'venture:theme') applyTheme(m.theme);
 });
+
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+}
 
 async function boot() {
   try {
     const res = await fetch(API, { credentials: 'include' });
     if (res.status === 401) {
-      $('#view').innerHTML = `<div class="empty">
-        <b>登录态没有带过来</b>
-        这个页面嵌在工作台里，请求缺少会话凭证。<br>
-        <button onclick="location.reload()">重新加载</button>
-        <button onclick="location.href='/index.html'">回到工作台</button>
-      </div>`;
+      $('#view').innerHTML = emptyBox('登录态没有带过来',
+        '这个页面嵌在工作台里，请求缺少会话凭证。重新加载一次通常就好。',
+        '<button class="pill solid lg" onclick="location.reload()">重新加载</button>' +
+        '<button class="pill lg" onclick="location.href=\'/index.html\'">回到工作台</button>');
       return;
     }
     if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -652,21 +746,23 @@ async function boot() {
     if (!data.ok) throw new Error(data.message || '接口异常');
     hydrate(data);
   } catch (err) {
-    $('#view').innerHTML = `<div class="empty"><b>数据加载失败</b>${esc(err.message)}
-      <br><button onclick="location.reload()">重试</button></div>`;
+    $('#view').innerHTML = emptyBox('数据加载失败', err.message,
+      '<button class="pill solid lg" onclick="location.reload()">重试</button>');
   }
 }
 
-/* 被工作台 iframe 嵌入时，隐藏页面自身的标题区 */
+/* 嵌入态：收起自身标识，与外层面包屑并成一条工具栏 */
 if (window.self !== window.top) document.documentElement.classList.add('embedded');
 
-/* 支持 /venture.html#funds 直接落到某个页签 */
+/* 支持 /venture.html#funds 直接落到某个页签；?theme=light|dark 强制主题 */
 const initTab = (location.hash || '').replace('#', '');
-if (['map', 'funds', 'chain'].includes(initTab)) {
-  state.tab = initTab;
-  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === initTab));
-}
+if (['map', 'funds', 'chain'].includes(initTab)) state.tab = initTab;
 
+const qTheme = new URLSearchParams(location.search).get('theme');
+if (qTheme === 'light' || qTheme === 'dark') applyTheme(qTheme);
+else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches && window.self === window.top) applyTheme('dark');
+
+syncChrome();
 boot();
 </script>
 </body>
