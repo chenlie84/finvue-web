@@ -99,6 +99,10 @@
         <span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span>
         市场与热点
       </button>
+      <button class="nav-item" data-sec="venture" onclick="showSec('venture',this)">
+        <span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.6"/><line x1="12" y1="3" x2="12" y2="7"/></svg></span>
+        创投雷达
+      </button>
       <button class="nav-item" data-sec="live" data-group-nav="live" data-permission="live" onclick="openWorkspaceGroup('live',this)">
         <span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg></span>
         直播分析 <span class="nav-badge live-status" id="liveAnalysisNavBadge"></span>
@@ -1255,6 +1259,13 @@
       </div>
 
       <!-- ══ 通知中心 ══ -->
+      <!-- ══ 创投雷达 ══ -->
+      <div class="sec" id="sec-venture">
+        <div class="panel" style="padding:0;overflow:hidden;height:calc(100vh - 190px);min-height:720px;">
+          <iframe src="/venture.html" title="创投雷达" style="width:100%;height:100%;border:0;background:var(--color-bg-0);"></iframe>
+        </div>
+      </div>
+
       <div class="sec" id="sec-notify">
         <div class="page-title">通知中心</div>
         <div class="page-sub">把排队结果、合规沉淀、资料库更新和系统状态统一汇总，减少来回切页面找问题。</div>
@@ -2694,6 +2705,7 @@ const SECTION_TITLES = {
   "customer-library": "客户与运营 / 客户库",
   sop: "客户与运营 / 带新 SOP",
   "ai-chat": "AI 对话",
+  venture: "创投雷达",
   notify: "通知中心"
 };
 

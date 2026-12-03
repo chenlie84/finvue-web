@@ -1,8 +1,23 @@
 // FinVue release metadata.
 // Keep version history here instead of app/index.html so UI shell changes and release-note updates do not fight each other.
 (function () {
-  const APP_VERSION = "0.1.93";
+  const APP_VERSION = "0.1.94";
   const APP_RELEASES = [
+  {
+    version: "0.1.94",
+    date: "2026-12-03",
+    title: "创投雷达：一级市场情报地图",
+    permissions: ["home"],
+    summary: "新增独立模块「创投雷达」，把一线 VC 的出手方向、赛道热度与产业链上游环节做成可交互地图，用于选题素材与职业机会判断。",
+    items: [
+      "新增侧栏入口「创投雷达」，工作台内以 iframe 嵌入独立页 /venture.html，也可直接访问。",
+      "产业地图：8 条赛道的热度、融资额、事件数与竞争度对比，附推断链五步与三个风险提示。",
+      "机构图谱：9 家一线机构按方向筛选，标注擅长阶段与早期代表案例，支持展开查看「顺着找」产业线索。",
+      "产业链溯源：字节 / 大疆 / 宇树 / 理想小鹏 / 影石 五条链，逐环节标注壁垒强度、对口岗位与专业。",
+      "关注列表存 localStorage（finvue.venture.watch），可只看已关注机构。",
+      "新增只读接口 /api/venture/overview、/funds/{id}、/chain/{id}、/meta，数据源为 app/static/data/venture.json。"
+    ]
+  },
   {
     version: "0.1.93",
     date: "2026-08-26",

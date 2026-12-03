@@ -17,7 +17,7 @@ import uvicorn
 
 import config
 import migrate
-from api import admin, ai, auth, customers, daily_review, data_collection, files, jobs, libraries, reports, settings, sop, system, logs, ai_chat, hotspot, market, backtest, feishu
+from api import admin, ai, auth, customers, daily_review, data_collection, files, jobs, libraries, reports, settings, sop, system, logs, ai_chat, hotspot, market, backtest, feishu, venture
 from api import operation as api_operation
 
 
@@ -128,6 +128,7 @@ app.include_router(hotspot.router)
 app.include_router(market.router)
 app.include_router(backtest.router)
 app.include_router(feishu.router)
+app.include_router(venture.router)
 
 
 @app.exception_handler(HTTPException)
@@ -223,6 +224,12 @@ def operation_dashboard(request: Request) -> HTMLResponse:
 @app.get("/hotspot.html")
 def hotspot_page() -> RedirectResponse:
     return RedirectResponse(url="/index.html#sec-hotspot", status_code=302)
+
+
+# 创投雷达独立页：供工作台内 iframe 嵌入，也可直接访问 /venture.html
+@app.get("/venture.html")
+def venture_page(request: Request) -> HTMLResponse:
+    return _page(request, "venture.html")
 
 
 @app.get("/favicon.ico")
