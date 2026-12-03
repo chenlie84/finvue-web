@@ -69,9 +69,14 @@ h1.big span{display:block}
 .sub span{display:block}
 .acts{display:flex;gap:10px;margin-top:30px;flex-wrap:wrap}
 .head-c{display:flex;justify-content:center}
-.mark{width:100%;max-width:118px;height:auto;fill:var(--fg);display:block}
-.mark path{transform-box:fill-box;transform-origin:center;
-  animation:mkIn .78s cubic-bezier(.22,.8,.24,1) backwards}
+.mark{width:100%;max-width:172px;height:auto;display:block}
+.mark .st path{fill:none;stroke:var(--fg);stroke-width:5.1;stroke-linejoin:miter;stroke-linecap:square}
+.mark .bd{fill:none;stroke:var(--fg);stroke-width:4.4;stroke-linecap:round}
+.mark .bd2{fill:none;stroke:var(--fg);stroke-width:3.8;stroke-linecap:round}
+.mark .hd{fill:var(--fg)}
+.mark g{transform-box:fill-box;transform-origin:center;
+  animation:mkIn .8s cubic-bezier(.22,.8,.24,1) backwards}
+.mark .fg{animation-delay:.12s}
 @keyframes mkIn{from{opacity:0;transform:translateY(8%) scale(.94)}to{opacity:1;transform:none}}
 .mtx{width:100%;max-width:150px;height:auto;display:block}
 .mtx rect{fill:var(--fg)}
@@ -254,13 +259,13 @@ tr.xp.show{display:table-row}
 .embedded h1.big{font-size:clamp(31px,3.4vw,42px)}
 .embedded .sub{font-size:12.5px}
 .embedded .foot{margin-top:68px;padding:38px 0 30px}
-.embedded .mark{max-width:102px}
+.embedded .mark{max-width:148px}
 
 /* ══════════ 响应式 ══════════ */
 @media (max-width:1080px){
   .head-grid{grid-template-columns:1fr;gap:36px}
   .head-c{justify-content:flex-start}
-  .mark{max-width:100px}
+  .mark{max-width:146px}
   .head-r{display:grid;grid-template-columns:repeat(3,auto);gap:10px 24px;justify-content:start}
   .head-r .lb{grid-column:1/-1;margin-bottom:0}
   .logic{grid-template-columns:repeat(3,1fr)}
@@ -305,7 +310,7 @@ tr.xp.show{display:table-row}
 <header class="bar">
   <div class="wrap bar-in">
     <a class="brand" data-tab="map">
-      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M2 2 H42 L98 58 V98 H2 Z"/></svg>
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M4 92 H30 V64 H58 V36 H92 V98 H4 Z"/></svg>
       <i class="dv"></i>
       <span>创投雷达</span>
     </a>
@@ -409,7 +414,15 @@ function renderMap() {
           </div>
         </div>
         <div class="head-c">
-          <svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><path d="M2 2 H56 L98 44 V98 H2 Z"/></svg>
+          <svg class="mark" viewBox="0 0 100 100" aria-hidden="true">
+            <g class="st"><path d="M2 94 H34 V72 H66 V50 H93"/></g>
+            <g class="fg">
+              <circle class="hd" cx="48" cy="42" r="4"/>
+              <path class="bd" d="M48.3 46.4 L47.6 54.4"/>
+              <path class="bd" d="M47.6 54.4 L42 69.4 M47.6 54.4 L53.8 69.4"/>
+              <path class="bd2" d="M48 48.8 L55.4 54.4"/>
+            </g>
+          </svg>
         </div>
         <div class="head-r">
           <span class="lb">Reading order</span>

@@ -1,8 +1,22 @@
 // FinVue release metadata.
 // Keep version history here instead of app/index.html so UI shell changes and release-note updates do not fight each other.
 (function () {
-  const APP_VERSION = "0.1.97";
+  const APP_VERSION = "0.1.98";
   const APP_RELEASES = [
+  {
+    version: "0.1.98",
+    date: "2026-12-03",
+    title: "重设创投雷达标识：小人迈步登台阶",
+    permissions: ["home"],
+    summary: "把抽象的缺角方块换成一个正在上楼的小人：三级台阶，人走到第二级，头顶还留着一级。图形语义直接对应「大厂幼年体」——还没到顶，但向上走。",
+    items: [
+      "主标：三级台阶 + 迈步人形，单侧手臂前摆，脚准确落在踏面上。",
+      "人体比例修正：头身比约 1:4，腿长占身高一半，避免「头大腿短」的玩具感。",
+      "线宽分级：台阶 5.1、躯干与腿 4.4、手臂 3.8，避免手臂与台阶竖线粘连。",
+      "小尺寸：顶栏 13px 品牌位改用同一轮廓的实心台阶，保证在极小尺寸仍可辨。",
+      "明暗主题自动反色（stroke / fill 均取 var(--fg)），动效分两段入场。"
+    ]
+  },
   {
     version: "0.1.97",
     date: "2026-12-03",
