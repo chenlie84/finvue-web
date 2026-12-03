@@ -69,11 +69,9 @@ h1.big span{display:block}
 .sub span{display:block}
 .acts{display:flex;gap:10px;margin-top:30px;flex-wrap:wrap}
 .head-c{display:flex;justify-content:center}
-.mark{width:100%;max-width:172px;height:auto;display:block}
-.mark .st path{fill:none;stroke:var(--fg);stroke-width:5.1;stroke-linejoin:miter;stroke-linecap:square}
-.mark .bd{fill:none;stroke:var(--fg);stroke-width:4.4;stroke-linecap:round}
-.mark .bd2{fill:none;stroke:var(--fg);stroke-width:3.8;stroke-linecap:round}
-.mark .hd{fill:var(--fg)}
+.mark{width:100%;max-width:180px;height:auto;display:block}
+.mark .st path{fill:none;stroke:var(--fg);stroke-width:5;stroke-linejoin:miter;stroke-linecap:butt}
+.mark .fg{fill:var(--fg)}
 .mark g{transform-box:fill-box;transform-origin:center;
   animation:mkIn .8s cubic-bezier(.22,.8,.24,1) backwards}
 .mark .fg{animation-delay:.12s}
@@ -259,13 +257,13 @@ tr.xp.show{display:table-row}
 .embedded h1.big{font-size:clamp(31px,3.4vw,42px)}
 .embedded .sub{font-size:12.5px}
 .embedded .foot{margin-top:68px;padding:38px 0 30px}
-.embedded .mark{max-width:148px}
+.embedded .mark{max-width:154px}
 
 /* ══════════ 响应式 ══════════ */
 @media (max-width:1080px){
   .head-grid{grid-template-columns:1fr;gap:36px}
   .head-c{justify-content:flex-start}
-  .mark{max-width:146px}
+  .mark{max-width:150px}
   .head-r{display:grid;grid-template-columns:repeat(3,auto);gap:10px 24px;justify-content:start}
   .head-r .lb{grid-column:1/-1;margin-bottom:0}
   .logic{grid-template-columns:repeat(3,1fr)}
@@ -310,7 +308,7 @@ tr.xp.show{display:table-row}
 <header class="bar">
   <div class="wrap bar-in">
     <a class="brand" data-tab="map">
-      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M4 92 H30 V64 H58 V36 H92 V98 H4 Z"/></svg>
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M4 94 H28 V70 H54 V46 H88 V94 Z"/></svg>
       <i class="dv"></i>
       <span>创投雷达</span>
     </a>
@@ -415,13 +413,8 @@ function renderMap() {
         </div>
         <div class="head-c">
           <svg class="mark" viewBox="0 0 100 100" aria-hidden="true">
-            <g class="st"><path d="M2 94 H34 V72 H66 V50 H93"/></g>
-            <g class="fg">
-              <circle class="hd" cx="48" cy="42" r="4"/>
-              <path class="bd" d="M48.3 46.4 L47.6 54.4"/>
-              <path class="bd" d="M47.6 54.4 L42 69.4 M47.6 54.4 L53.8 69.4"/>
-              <path class="bd2" d="M48 48.8 L55.4 54.4"/>
-            </g>
+            <g class="st"><path d="M8 92 H25 V82 H42 V72 H59 V62 H76 V52 H93"/></g>
+            <g class="fg"><path d="M7 23L9.8 8.9L8 9.6V13H6V8.3l5.05-2.15q.35-.15.738-.175t.737.1t.663.35T13.7 7l1 1.6q.65 1.05 1.763 1.725T19 11v2q-1.75 0-3.125-.725t-2.35-1.85L12.9 13.5l2.1 2V23h-2v-6.5l-2.1-1.6L9.1 23zm5.088-18.088Q11.5 4.325 11.5 3.5t.588-1.412T13.5 1.5t1.413.588T15.5 3.5t-.587 1.413T13.5 5.5t-1.412-.587" transform="translate(14.6 45.7) scale(1.58) rotate(-5 9.1 23)"/></g>
           </svg>
         </div>
         <div class="head-r">

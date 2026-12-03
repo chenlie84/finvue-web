@@ -1,8 +1,23 @@
 // FinVue release metadata.
 // Keep version history here instead of app/index.html so UI shell changes and release-note updates do not fight each other.
 (function () {
-  const APP_VERSION = "0.1.98";
+  const APP_VERSION = "0.1.99";
   const APP_RELEASES = [
+  {
+    version: "0.1.99",
+    date: "2026-12-03",
+    title: "重画创投雷达标识：改用标准图标几何",
+    permissions: ["home"],
+    summary: "上一版人形是手绘的线条小人，比例失衡、笔画粘连，看着随意。这一版按开源图标集（Material Symbols、Tabler、Lucide）的几何规范重做：实心人形剪影 + 连续折线台阶。",
+    items: [
+      "人形：改用实心剪影（头、躯干、四肢为完整块面），不再用描边线条，小尺寸下不会糊成一团。",
+      "台阶：由堆叠方块改为一条连续折线，踏宽 17 / 升 10，坡度接近真实楼梯，也更接近 Tabler 的楼梯画法。",
+      "姿态：保留行走的迈步动作，整体前倾 5°，符合人走上坡的身体姿态；双脚落在踏面，不悬空不穿模。",
+      "比例：人高约为台阶总高的 0.85，头部落在最高一级之下，读得出「还没到顶」。",
+      "小尺寸：顶栏 13px 品牌位仍用实心台阶块（放大到 4 级踏面），极小尺寸下只有实心块还能辨认。",
+      "明暗自动反色，入场动效保留。"
+    ]
+  },
   {
     version: "0.1.98",
     date: "2026-12-03",
