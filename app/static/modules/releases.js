@@ -1,8 +1,24 @@
 // FinVue release metadata.
 // Keep version history here instead of app/index.html so UI shell changes and release-note updates do not fight each other.
 (function () {
-  const APP_VERSION = "0.1.94";
+  const APP_VERSION = "0.1.95";
   const APP_RELEASES = [
+  {
+    version: "0.1.95",
+    date: "2026-12-03",
+    title: "创投雷达：界面重做为密集型数据布局",
+    permissions: ["home"],
+    summary: "把卡片堆叠改成主从分栏 + 表格，去掉满屏圆角与彩色块，向 Linear / Attio 的密度与克制靠拢；同时修复嵌入 iframe 时接口 401。",
+    items: [
+      "产业地图：赛道改为表格（热度条 / 融资 / 事件 / 竞争 / 切口），行内展开说明；统计区用竖线分隔，不再用卡片。",
+      "机构图谱：左侧机构列表 + 右侧详情两栏，代表案例改双列，右侧固定「顺着找」与结构指标。",
+      "产业链：环节表列宽固定，壁垒用色点而非彩色徽章。",
+      "去掉外层 panel 边框，iframe 铺满内容区，消除框中框。",
+      "嵌入态自动隐藏页面自身标题，与外层面包屑合并为单行工具栏。",
+      "修复接口 401：请求凭证由 same-origin 改为 include；父页面额外通过 postMessage 注入数据兜底。",
+      "支持 /venture.html#funds 直接落到指定页签。"
+    ]
+  },
   {
     version: "0.1.94",
     date: "2026-12-03",
