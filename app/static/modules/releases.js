@@ -1,8 +1,21 @@
 // FinVue release metadata.
 // Keep version history here instead of app/index.html so UI shell changes and release-note updates do not fight each other.
 (function () {
-  const APP_VERSION = "0.1.96";
+  const APP_VERSION = "0.1.97";
   const APP_RELEASES = [
+  {
+    version: "0.1.97",
+    date: "2026-12-03",
+    title: "重设创投雷达标识",
+    permissions: ["home"],
+    summary: "弃用与参考站雷同的三角形，改为自研「未完成的方块」：一个右上缺角的方形，缺的那块代表还没长出来的部分。",
+    items: [
+      "主标：右上角 45° 缺角的实心方块，118px，用于首屏视觉锚点。",
+      "小标：同形但切角更大（54%），保证 13px 下仍能看出缺口；用于顶栏品牌位。",
+      "入场动效：0.78s 淡入 + 轻微上移缩放，遵循 prefers-reduced-motion。",
+      "标识填充统一走 currentColor / var(--fg)，明暗两套主题自动反色。"
+    ]
+  },
   {
     version: "0.1.96",
     date: "2026-12-03",

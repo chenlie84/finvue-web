@@ -31,7 +31,7 @@ button{font-family:inherit}
 .bar-in{height:72px;display:flex;align-items:center;gap:36px}
 .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--fg);
   font-size:13px;font-weight:500;letter-spacing:-.012em;cursor:pointer}
-.brand svg{width:10px;height:9px;fill:currentColor;display:block;flex:none}
+.brand svg{width:13px;height:13px;fill:currentColor;display:block;flex:none}
 .brand .dv{width:1px;height:14px;background:var(--line);margin:0 4px 0 0}
 .nav{display:flex;gap:28px;align-items:center}
 .nav button{background:none;border:0;padding:0;font-size:12.5px;color:var(--fg2);cursor:pointer;
@@ -69,7 +69,10 @@ h1.big span{display:block}
 .sub span{display:block}
 .acts{display:flex;gap:10px;margin-top:30px;flex-wrap:wrap}
 .head-c{display:flex;justify-content:center}
-.tri{width:100%;max-width:178px;height:auto;fill:var(--fg);display:block}
+.mark{width:100%;max-width:118px;height:auto;fill:var(--fg);display:block}
+.mark path{transform-box:fill-box;transform-origin:center;
+  animation:mkIn .78s cubic-bezier(.22,.8,.24,1) backwards}
+@keyframes mkIn{from{opacity:0;transform:translateY(8%) scale(.94)}to{opacity:1;transform:none}}
 .mtx{width:100%;max-width:150px;height:auto;display:block}
 .mtx rect{fill:var(--fg)}
 .stp{width:100%;max-width:196px;height:auto;display:block}
@@ -251,13 +254,13 @@ tr.xp.show{display:table-row}
 .embedded h1.big{font-size:clamp(31px,3.4vw,42px)}
 .embedded .sub{font-size:12.5px}
 .embedded .foot{margin-top:68px;padding:38px 0 30px}
-.embedded .tri{max-width:140px}
+.embedded .mark{max-width:102px}
 
 /* ══════════ 响应式 ══════════ */
 @media (max-width:1080px){
   .head-grid{grid-template-columns:1fr;gap:36px}
   .head-c{justify-content:flex-start}
-  .tri{max-width:150px}
+  .mark{max-width:100px}
   .head-r{display:grid;grid-template-columns:repeat(3,auto);gap:10px 24px;justify-content:start}
   .head-r .lb{grid-column:1/-1;margin-bottom:0}
   .logic{grid-template-columns:repeat(3,1fr)}
@@ -302,7 +305,7 @@ tr.xp.show{display:table-row}
 <header class="bar">
   <div class="wrap bar-in">
     <a class="brand" data-tab="map">
-      <svg viewBox="0 0 100 88" aria-hidden="true"><polygon points="50,3 97,85 3,85"/></svg>
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M2 2 H42 L98 58 V98 H2 Z"/></svg>
       <i class="dv"></i>
       <span>创投雷达</span>
     </a>
@@ -406,7 +409,7 @@ function renderMap() {
           </div>
         </div>
         <div class="head-c">
-          <svg class="tri" viewBox="0 0 100 88" aria-hidden="true"><polygon points="50,3 97,85 3,85"/></svg>
+          <svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><path d="M2 2 H56 L98 44 V98 H2 Z"/></svg>
         </div>
         <div class="head-r">
           <span class="lb">Reading order</span>
