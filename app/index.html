@@ -6,8 +6,8 @@
 <title>FinVue · 投顾分析平台</title>
 <link rel="stylesheet" href="/static/vendor/fonts/google-fonts.css?v=20260915b" />
 <script src="/static/modules/report-export.js?v=20260824a"></script>
-<script src="/static/modules/releases.js?v=20261222c"></script>
-<script src="/static/modules/theme-controller.js?v=20260916a"></script>
+<script src="/static/modules/releases.js?v=104"></script>
+<script src="/static/modules/theme-controller.js?v=104"></script>
 
 <link rel="stylesheet" href="/static/modules/theme-system.css?v=20260916a" />
 <link rel="stylesheet" href="/static/modules/report-shell.css?v=20260826b" />
@@ -18,9 +18,10 @@
 <link rel="stylesheet" href="/static/modules/feishu.css?v=20260914a" />
 <link rel="stylesheet" href="/static/modules/data-collection.css?v=20260828g" />
 <link rel="stylesheet" href="/static/modules/anchor-dashboard.css?v=20260914a">
-<!-- v7 设计系统：必须排在所有模块样式之后，纯黑白灰 + 发丝线 + 零阴影 -->
-<link rel="stylesheet" href="/static/modules/fv-design.css?v=20261203a">
-<link rel="stylesheet" href="/static/modules/operations.css?v=20261222c">
+<!-- 共享设计系统 -->
+<link rel="stylesheet" href="/static/modules/fv-design.css?v=104">
+<link rel="stylesheet" href="/static/modules/operations.css?v=104">
+<link rel="stylesheet" href="/static/modules/indigo.css?v=104">
 </head>
 <body>
 <!-- ══════════════ LOGIN ══════════════ -->
@@ -69,7 +70,7 @@
 
       <div class="lg-foot">
         <span>© 2026 FinVue</span>
-        <span id="lgVersion">Build 0.1.101</span>
+        <span id="lgVersion">Build 0.1.104</span>
       </div>
     </section>
 
@@ -211,6 +212,32 @@
           <button class="ops-btn" data-view="topics" hidden>智能选题</button>
         </div>
         <section id="insightView" class="ops-box" hidden></section>
+        <div id="deskMetrics"></div>
+        <div class="desk-main">
+          <section class="ops-box" id="teamPanel">
+            <div class="ops-head"><h3>团队趋势</h3>
+              <div id="trendModes" role="group" aria-label="趋势指标">
+                <button type="button" data-metric="watch" aria-pressed="true">观看</button>
+                <button type="button" data-metric="rate" aria-pressed="false">涨粉率</button>
+              </div>
+            </div>
+            <div id="teamGraph" aria-live="polite"></div>
+          </section>
+            <!-- AI 摘要 -->
+            <div class="panel mb" id="homeAiPanel">
+              <div class="panel-hd">
+                <div class="panel-title"><span aria-hidden="true">✦</span> 运营简报</div>
+                <button class="ops-btn" id="opsBrief" hidden>AI 解读</button>
+              </div>
+              <strong id="deskHeadline" hidden></strong>
+              <div id="homeAiSummary" class="home-ai-summary">
+                <div class="muted text-13">正在读取运营数据…</div>
+              </div>
+              <details id="briefEvidence" hidden><summary>查看计算依据</summary><p></p></details>
+            </div>
+
+        </div>
+        <section class="ops-box" id="teamRoster" hidden></section>
         <div id="opsBoard" aria-live="polite"></div>
         <!-- 两栏布局 -->
         <div class="home-dashboard stagger">
@@ -219,7 +246,7 @@
             <!-- 市场快照 -->
             <div class="panel mb" id="homeMarketPanel">
               <div class="panel-hd">
-                <div class="panel-title">◆ 市场快照</div>
+                <div class="panel-title">市场快照</div>
                 <span class="panel-act" id="homeMarketTime">加载中...</span>
               </div>
               <div class="home-market-grid" id="homeMarketGrid">
@@ -237,28 +264,17 @@
 
             <!-- 主播列表 -->
             <div class="panel mb">
-              <div class="panel-hd"><div class="panel-title">● 主播概览</div><span class="panel-act" id="homeAnchorMeta">从运营数据中心加载</span></div>
+              <div class="panel-hd"><div class="panel-title">主播概览</div><span class="panel-act" id="homeAnchorMeta">从运营数据中心加载</span></div>
               <div id="homeAnchorList" class="muted">正在加载主播数据...</div>
             </div>
           </div>
 
-          <!-- 右栏：热点 + AI摘要 -->
+          <!-- 右栏：热点 -->
           <div class="home-right">
-            <!-- AI 摘要 -->
-            <div class="panel mb" id="homeAiPanel">
-              <div class="panel-hd">
-                <div class="panel-title">运营简报</div>
-                <button class="ops-btn" id="opsBrief" hidden>AI 解读</button>
-              </div>
-              <div id="homeAiSummary" class="home-ai-summary">
-                <div class="muted text-13">正在读取运营数据…</div>
-              </div>
-            </div>
-
             <!-- 热点追踪 -->
             <div class="panel mb" id="homeHotspotPanel">
               <div class="panel-hd">
-                <div class="panel-title">● 热点追踪</div>
+                <div class="panel-title">热点追踪</div>
                 <a href="/hotspot.html" class="panel-act accent">查看全部 →</a>
               </div>
               <div id="homeHotspotList">
@@ -11439,9 +11455,10 @@ window.addEventListener("resize", () => {
   drawSpark("homeChart");
 });
 </script>
-<script src="/static/modules/ops-metrics.js?v=20261222c"></script>
+<script src="/static/modules/ops-metrics.js?v=104"></script>
 <script src="/static/modules/insights.js?v=20261222c"></script>
-<script src="/static/modules/operations.js?v=20261222c"></script>
+<script src="/static/modules/desk.js?v=104"></script>
+<script src="/static/modules/operations.js?v=104"></script>
 <script src="/static/modules/live-analysis.js?v=20261222c"></script>
 <script src="/static/modules/admin-core.js?v=20260729a"></script>
 <script src="/static/modules/admin-config.js?v=20260828c"></script>

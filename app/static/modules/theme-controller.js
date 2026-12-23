@@ -22,6 +22,7 @@
     document.documentElement.setAttribute("data-theme", t);
     try { localStorage.setItem(KEY, t); } catch (e) {}
     syncButtons(t);
+    if (window.pushVentureTheme) window.pushVentureTheme();
   }
 
   function toggle() {
@@ -44,13 +45,18 @@
     });
   }
 
-  function init() {
+  function preferred() {
     var saved;
-    try { saved = localStorage.getItem(KEY); } catch (e) {}
-    if (!saved) {
-      saved = "dark";
-    }
-    apply(saved);
+    try { saved = localStorage.getItem(KEY) || localStorage.getItem("theme"); } catch (e) {}
+    return saved === "dark" ? "dark" : "light";
+  }
+  // Apply before painting without persisting the default as a user choice.
+  document.documentElement.setAttribute("data-theme", preferred());
+  let initialized = false;
+  function init() {
+    if (initialized) return;
+    initialized = true;
+    syncButtons(getCurrent());
     document.querySelectorAll("[data-theme-btn]").forEach(function (b) {
       if (b._fvThemeBound) return;
       b._fvThemeBound = true;

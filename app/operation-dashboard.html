@@ -89,7 +89,8 @@
 .line-chart-title{font-size:12px;fill:var(--color-text-1);font-weight:500;}
 .line-chart-tooltip{position:absolute;background:var(--color-bg-0);border:1px solid var(--color-border);padding:4px 8px;border-radius:var(--radius-sm);font-size:11px;color:var(--color-text-1);pointer-events:none;z-index:10;white-space:nowrap;}
 </style>
-<link rel="stylesheet" href="/static/modules/fv-design.css?v=20261203a">
+<link rel="stylesheet" href="/static/modules/fv-design.css?v=104">
+<link rel="stylesheet" href="/static/modules/indigo.css?v=104">
 </head>
 <body>
 <div class="app-shell">
@@ -319,7 +320,7 @@ function fmt(n) { return Number(n || 0).toLocaleString("zh-CN"); }
 // 主题切换
 function setTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
-  localStorage.setItem('theme', theme);
+  localStorage.setItem('finvue-theme', theme);
   // 更新按钮状态
   $('theme-dark').classList.toggle('active', theme === 'dark');
   $('theme-light').classList.toggle('active', theme === 'light');
@@ -329,7 +330,7 @@ function setTheme(theme) {
 
 // 初始化主题（从localStorage读取）
 function initTheme() {
-  const saved = localStorage.getItem('theme') || 'dark';
+  const saved = localStorage.getItem('finvue-theme') || localStorage.getItem('theme') || 'light';
   setTheme(saved);
 }
 

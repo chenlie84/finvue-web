@@ -62,6 +62,7 @@ const FinOps = (() => {
     topics=[];
     selected=-1;
     menu(false);
+    Desk.clear();
     $("opsAssistant").close();
     $("opsContext").checked=false;
     $("opsQuestion").value="";
@@ -106,6 +107,7 @@ const FinOps = (() => {
     $("opsSend").disabled=false;
     text("homeSubtitle","正在更新…");
     text("opsBoard","");
+    Desk.clear();
     text("homeAiSummary","正在汇总…");
     const jobs=[];
     if (can("home")) jobs.push(overview(signal));
@@ -124,7 +126,10 @@ const FinOps = (() => {
       const data=await request("/api/operation/home-overview",signal);
       const {month_summary:m,anchors,total_info:info}=data;
       report=OpsMetrics.report(data.performance,data.as_of);
-      text("homeSubtitle",data.as_of+"  ·  "+(info.max_time ? "最近开播 "+String(info.max_time).replace("T"," ").slice(0,16) : "暂无直播记录"));
+      const latest=String(info.max_time || "").replace("T"," ").slice(0,16);
+      const last=latest.startsWith(data.as_of) ? latest.slice(11) : latest;
+      text("homeSubtitle",data.as_of+" · "+(report.today.sessions ? "今日 "+num(report.today.sessions)+" 场" : "今日暂无直播")+
+        (last ? " · 最近开播 "+last : ""));
       text("homeAnchorCount",num(anchors.length));
       text("homeLiveCount",num(m.month_live_count));
       text("homeLiveCountDelta",data.current_month);
@@ -134,8 +139,12 @@ const FinOps = (() => {
       $("homeAnchorList").innerHTML=anchors.slice(0,10).map(a=>`
         <div class="ops-row"><strong>${escapeHtml(a.account)}</strong><span>${num(a.live_count)} 场 · ${num(a.total_watch)} 观看 · ${num(a.total_follow)} 涨粉</span></div>`).join("") || "暂无记录，请先导入直播数据";
       const t=report.today,c=report.current;
-      text("homeAiSummary",(t.sessions ? "今日已记录 "+num(t.sessions)+" 场直播，观看 "+num(t.watch)+" 人次，涨粉 "+num(t.follow)+" 人。" : "今日暂无直播记录。")+
-        (c.sessions ? "近 7 个完整自然日共 "+num(c.sessions)+" 场，涨粉率 "+pct(c.rate)+"，较前 7 日"+signed(report.change)+"。" : "近 7 日暂无数据。"));
+      const declining=report.anchors.find(a=>a.change!=null && a.change<=-0.005);
+      const today=t.sessions ? "今日已记录 "+num(t.sessions)+" 场直播，观看 "+num(t.watch)+" 人次，涨粉 "+num(t.follow)+" 人。" : "今日暂无直播记录。";
+      text("homeAiSummary",c.sessions
+        ? "近 7 个完整自然日共 "+num(c.sessions)+" 场直播，涨粉率 "+pct(c.rate)+"。"+
+          (declining ? declining.name+"的涨粉率降幅最大，建议先复核该主播的直播记录。" : today)
+        : today+"近 7 个完整自然日暂无直播记录。");
       render();
     } catch(e) {
       if (signal.aborted) return;
@@ -145,14 +154,18 @@ const FinOps = (() => {
       text("homeAiSummary","数据不可用，暂不生成简报。");
       text("homeAnchorList","暂无可展示的数据");
       text("opsBoard","");
+      Desk.clear();
+      text("teamGraph","数据暂不可用，请刷新重试。");
       console.warn("运营概览",e);
     }
   }
   function render() {
-    const t=report.today;
-    const cards=[["直播场次",num(t.sessions)],["观看人次",num(t.watch)],["进房率",pct(t.entry)],["新增关注",num(t.follow)],["涨粉率",pct(t.rate)]];
+    Desk.render(report,i=>{
+      select(i);
+      $("opsAnchor").focus({preventScroll:true});
+      $("opsAnchor").closest("section").scrollIntoView({block:"center"});
+    });
     $("opsBoard").innerHTML=`
-      <div class="ops-kpis">${cards.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>
       <div class="ops-grid">
         <section class="ops-box"><div class="ops-head"><h3>主播成长</h3>
           <select id="opsAnchor" aria-label="选择主播"><option value="-1">全部主播</option></select></div>
@@ -358,12 +371,13 @@ const FinOps = (() => {
     if (!can("ai-chat") || !report) return;
     const {signal}=controller;
     $("opsBrief").disabled=true;
+    const original=$("homeAiSummary").textContent;
     text("homeAiSummary","正在生成团队解读…");
     const data=context(-1);
     try {
       text("homeAiSummary",await generate("用三句话总结今天、近两周的运营变化和下一步行动。",data,signal));
     } catch(e) {
-      if (!signal.aborted) text("homeAiSummary",e.message+"，请重试");
+      if (!signal.aborted) {text("homeAiSummary",original); showToast(e.message+"，请重试");}
     } finally {
       if (!signal.aborted) $("opsBrief").disabled=false;
     }

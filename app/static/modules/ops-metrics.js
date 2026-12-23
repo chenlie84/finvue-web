@@ -36,7 +36,11 @@ const OpsMetrics = (() => {
     }
     const anchors = Array.from(byName, ([name,list]) => ({name,...series(list,day)}));
     anchors.sort((a,b) => (a.change ?? Infinity) - (b.change ?? Infinity) || b.current.watch - a.current.watch);
-    return {...series(rows,day),anchors,day};
+    const daily = Array.from({length:15}, (_,i)=>{
+      const date=dateAt(day,i-14);
+      return {date,...total(rows.filter(row=>row.day===date))};
+    });
+    return {...series(rows,day),anchors,day,daily};
   }
   // Only associate quotes within the same explicit clock minute in a single report.
   function highlights(rows, transcript) {

@@ -1,8 +1,16 @@
 // FinVue release metadata.
 // Keep version history here instead of app/index.html so UI shell changes and release-note updates do not fight each other.
 (function () {
-  const APP_VERSION = "0.1.103";
+  const APP_VERSION = "0.1.104";
   const APP_RELEASES = [
+  {
+    version: "0.1.104",
+    date: "2026-12-23",
+    title: "靛蓝运营台",
+    permissions: ["home","live","ai-chat"],
+    summary: "首页可对比两周的观看和涨粉趋势，点击主播查看成长记录。",
+    items: ["首次使用默认浅色，保留已有的主题选择。","趋势图中的空缺代表无有效记录。运营简报支持查看统计依据。"]
+  },
   {
     version: "0.1.103",
     date: "2026-12-23",

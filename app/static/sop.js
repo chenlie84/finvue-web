@@ -11,8 +11,8 @@
     function initTheme() {
       // theme-controller 会自动初始化并接管按钮;此处保留以兼容旧调用链
       var saved;
-      try { saved = localStorage.getItem('finvue-theme') || localStorage.getItem('theme'); } catch (e) { saved = 'dark'; }
-      setTheme(saved || 'dark');
+      try { saved = localStorage.getItem('finvue-theme') || localStorage.getItem('theme'); } catch (e) { saved = 'light'; }
+      setTheme(saved || 'light');
     }
 
     const STORE_KEY = "anchor_onboarding_sop_v2";

@@ -6,8 +6,9 @@
 <title>热搜追踪 · FinVue</title>
 <link rel="stylesheet" href="/static/modules/theme-system.css?v=20260915e" />
 <link rel="stylesheet" href="/static/modules/hotspot.css?v=20260915a" />
-  <script src="/static/modules/theme-controller.js?v=20260914a"></script>
-<link rel="stylesheet" href="/static/modules/fv-design.css?v=20261203a">
+  <script src="/static/modules/theme-controller.js?v=104"></script>
+<link rel="stylesheet" href="/static/modules/fv-design.css?v=104">
+<link rel="stylesheet" href="/static/modules/indigo.css?v=104">
 </head>
 <body>
 <div class="container">
@@ -89,11 +90,11 @@ const PLATFORM_META = {
 // 主题
 function setTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
-  localStorage.setItem('theme', theme);
+  localStorage.setItem('finvue-theme', theme);
   $('theme-dark').classList.toggle('active', theme === 'dark');
   $('theme-light').classList.toggle('active', theme === 'light');
 }
-const savedTheme = localStorage.getItem('theme') || 'dark';
+const savedTheme = localStorage.getItem('finvue-theme') || localStorage.getItem('theme') || 'light';
 setTheme(savedTheme);
 
 // 加载平台列表

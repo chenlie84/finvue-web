@@ -52,3 +52,16 @@ test("radar requires three eligible peers and five valid indicators",()=>{
   assert.ok(growth(peers[0],peers)[3].total>0);
   assert.deepEqual(flags("请关注。承诺稳赚！"),["承诺稳赚"]);
 });
+
+test("dashboard keeps two calendar weeks and today separate, with gaps", () => {
+  const data=report([row("2025-12-20",10,1),row("2026-01-01",10,1),row("2026-01-01",90,1,"B"),row(day,0,0)],day);
+  assert.equal(data.daily.length,15);
+  assert.equal(data.daily[0].date,"2025-12-20");
+  assert.equal(data.daily[7].date,"2025-12-27");
+  assert.equal(data.daily[12].watch,100);
+  assert.equal(data.daily[12].rate,2);
+  assert.equal(data.daily[13].sessions,null);
+  assert.equal(data.daily[14].watch,0);
+  assert.equal(data.daily[14].rate,null);
+  assert.equal(data.daily[14].date,day);
+});

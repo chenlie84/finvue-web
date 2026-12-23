@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="fv-client">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -17,7 +17,8 @@
 .export-btn:hover{background:var(--gold2)}
 @media(max-width:900px){body{padding:22px}.dashboard{grid-template-columns:repeat(2,1fr)}h1{font-size:34px}}@media(max-width:620px){.dashboard{grid-template-columns:1fr}.topbar{display:block}.back{display:inline-flex;margin-bottom:14px}}
 </style>
-<link rel="stylesheet" href="/static/modules/fv-standalone.css?v=20261203a">
+<link rel="stylesheet" href="/static/modules/fv-standalone.css?v=104">
+<link rel="stylesheet" href="/static/modules/indigo.css?v=104">
 </head>
 <body>
 <div class="container">
@@ -41,12 +42,12 @@
 // 主题切换
 function setTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
-  localStorage.setItem('theme', theme);
+  localStorage.setItem('finvue-theme', theme);
   document.getElementById('theme-dark').classList.toggle('active', theme === 'dark');
   document.getElementById('theme-light').classList.toggle('active', theme === 'light');
 }
 function initTheme() {
-  const saved = localStorage.getItem('theme') || 'dark';
+  const saved = localStorage.getItem('finvue-theme') || localStorage.getItem('theme') || 'light';
   setTheme(saved);
 }
 

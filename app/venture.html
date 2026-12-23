@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN" class="fv-venture" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -302,6 +302,7 @@ tr.xp.show{display:table-row}
   *{transition:none!important;animation:none!important}
 }
 </style>
+<link rel="stylesheet" href="/static/modules/indigo.css?v=104">
 </head>
 <body>
 
@@ -769,7 +770,7 @@ if (['map', 'funds', 'chain'].includes(initTab)) state.tab = initTab;
 
 const qTheme = new URLSearchParams(location.search).get('theme');
 if (qTheme === 'light' || qTheme === 'dark') applyTheme(qTheme);
-else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches && window.self === window.top) applyTheme('dark');
+else { try { applyTheme(localStorage.getItem('finvue-theme') || 'light'); } catch {} }
 
 syncChrome();
 boot();
