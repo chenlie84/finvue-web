@@ -4,24 +4,11 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>FinVue · 投顾分析平台</title>
-<!-- 第三方库与字体【已自托管到 /static/vendor/】——原先这 5 个都是境外资源
-     （Google Fonts / cdnjs / jsDelivr），国内访问常被墙或超时：实测阻塞渲染 + 冷启动白屏 2.9s、外链合计 2.25MB，
-     且启动挂在 window.load 上（要等这些库全下完）→ 整个工作台白等约 3 秒。
-     现在走同源，跨境依赖清零。加载策略保持「不阻塞首屏」：
-       1) 字体：同源 13KB CSS，直接阻塞加载（同源几乎瞬时），保证 JetBrains Mono 首屏就位、不闪字体。
-          字体文件本体在 /static/vendor/fonts/*.woff2（12 个，共 ~198KB），带 font-display:swap。
-       2) 4 个库仍用 async —— 它们只在「导入 Excel / PDF&OCR 解析 / 图表」这类用户动作里才用到，
-          每个使用点都有 window.X 存在性守卫（见 ensurePdfOcrRuntime / XLSX 检查），
-          因此让它们后台并行下载即可，不参与首屏，也不延迟 DOMContentLoaded。 -->
 <link rel="stylesheet" href="/static/vendor/fonts/google-fonts.css?v=20260915b" />
-<script async src="/static/vendor/pdf-3.11.174.min.js?v=20260915b"></script>
-<script async src="/static/vendor/tesseract/tesseract.min.js?v=20260915b"></script>
-<script async src="/static/vendor/xlsx-0.18.5.full.min.js?v=20260915b"></script>
-<script async src="/static/vendor/echarts-5.5.1.min.js?v=20260915b"></script>
 <script src="/static/modules/report-export.js?v=20260824a"></script>
-<script src="/static/modules/releases.js?v=20260914a"></script>
+<script src="/static/modules/releases.js?v=20261222c"></script>
 <script src="/static/modules/theme-controller.js?v=20260916a"></script>
-<script src="/static/modules/ui-core.js?v=20260826a"></script>
+
 <link rel="stylesheet" href="/static/modules/theme-system.css?v=20260916a" />
 <link rel="stylesheet" href="/static/modules/report-shell.css?v=20260826b" />
 <link rel="stylesheet" href="/static/modules/hotspot.css?v=20260915a" />
@@ -33,8 +20,7 @@
 <link rel="stylesheet" href="/static/modules/anchor-dashboard.css?v=20260914a">
 <!-- v7 设计系统：必须排在所有模块样式之后，纯黑白灰 + 发丝线 + 零阴影 -->
 <link rel="stylesheet" href="/static/modules/fv-design.css?v=20261203a">
-<!-- 预取「运营数据」独立页：它是左侧唯一整页跳转的入口，提前取好点起来更跟手 -->
-<link rel="prefetch" href="/operation-dashboard.html" />
+<link rel="stylesheet" href="/static/modules/operations.css?v=20261222c">
 </head>
 <body>
 <!-- ══════════════ LOGIN ══════════════ -->
@@ -144,7 +130,7 @@
       </svg>
       <span>FinVue</span>
     </div>
-    <div class="topnav-crumb"><strong id="topnavCurrentTitle">工作台概览</strong></div>
+    <div class="topnav-crumb"><strong id="topnavCurrentTitle">今日运营</strong></div>
     <div class="topnav-sep"></div>
     <div class="topnav-actions">
       <span id="dashboardHealth" class="badge green">● 正常</span>
@@ -170,6 +156,8 @@
   </div>
 
   <div class="app-body">
+    <nav id="opsDock" aria-label="移动导航"></nav>
+    <button id="opsShade" aria-label="关闭菜单" onclick="FinOps.menu(false)"></button>
     <!-- SIDEBAR (方案 A 精简为 7 个核心入口) -->
     <nav class="sidebar">
       <button class="nav-item active" data-sec="home" data-permission="home" onclick="showSec('home',this)">
@@ -212,9 +200,18 @@
 
       <!-- ══ 工作台概览 ══ -->
       <div class="sec active" id="sec-home">
-        <div class="page-title">工作台概览</div>
+        <div class="ops-head"><div class="page-title">今日运营</div>
+          <button class="ops-btn" id="opsReload">刷新数据</button></div>
         <div class="page-sub" id="homeSubtitle">正在加载运营数据...</div>
 
+        <div id="insightTools" class="ops-actions">
+          <button class="ops-btn" data-view="history">查历史数据</button>
+          <button class="ops-btn" data-view="growth">能力雷达</button>
+          <button class="ops-btn" data-view="reports">日报与周报</button>
+          <button class="ops-btn" data-view="topics" hidden>智能选题</button>
+        </div>
+        <section id="insightView" class="ops-box" hidden></section>
+        <div id="opsBoard" aria-live="polite"></div>
         <!-- 两栏布局 -->
         <div class="home-dashboard stagger">
           <!-- 左栏：市场快照 + KPI + 主播列表 -->
@@ -250,11 +247,11 @@
             <!-- AI 摘要 -->
             <div class="panel mb" id="homeAiPanel">
               <div class="panel-hd">
-                <div class="panel-title">AI 今日摘要</div>
-                <span class="panel-act" style="cursor:pointer" onclick="refreshHomeAiSummary()" title="刷新">↻</span>
+                <div class="panel-title">运营简报</div>
+                <button class="ops-btn" id="opsBrief" hidden>AI 解读</button>
               </div>
               <div id="homeAiSummary" class="home-ai-summary">
-                <div class="muted text-13">正在生成今日摘要...</div>
+                <div class="muted text-13">正在读取运营数据…</div>
               </div>
             </div>
 
@@ -448,8 +445,15 @@
       <!-- ══ 直播分析 ══ -->
       <div class="sec" id="sec-live">
         <div class="page-title">直播分析</div>
-        <div class="page-sub">上传逐字稿，配置提示词，AI 生成多维度分析报告</div>
+        <div class="page-sub">上传逐字稿即可分析。添加融合报告后，可按时间核对在线变化和主播原话。</div>
 
+        <div class="ops-actions" id="opsLive">
+          <button class="ops-btn" onclick="document.getElementById('tsFileInput').click()">上传逐字稿</button>
+          <button class="ops-btn" id="opsUpload">添加融合报告</button>
+          <button class="ops-btn" id="opsTopic" hidden>用热点写大纲</button>
+        </div>
+        <div id="opsRisk" aria-live="polite"></div>
+        <div id="opsMoments" aria-live="polite"></div>
         <!-- 任务配置：路由 + 提示词下拉常显；分析模式 + 编辑区折叠 -->
         <div class="panel mb" id="advancedPromptPanel">
           <div class="panel-hd">
@@ -465,7 +469,7 @@
             </span>
           </div>
           <!-- 常显区：AI 路由 + 我的提示词下拉 — 用 grid 严格对齐 -->
-          <div class="task-config-row">
+          <div class="task-config-row" hidden>
             <div class="task-config-col">
               <div class="lbl">AI 路由</div>
               <select class="sel full-w" id="live-model-select"  title="选择 AI 模型，空则使用默认路由池">
@@ -558,7 +562,7 @@
           <div style="display:flex;flex-direction:column;gap:14px;">
             <!-- RUN 按钮：移到右栏最顶部，与左侧"逐字稿上传" panel 对齐 -->
             <div class="run-bar">
-              <button class="btn btn-gold" id="runBtn" onclick="runLive()">▶ RUN 开始分析</button>
+              <button class="btn btn-gold" id="runBtn" onclick="runLive()">开始分析</button>
               <div class="progress-card-inline" id="runProgressCard">
                 <div class="progress-head">
                   <span id="runProgressLabel">准备开始分析</span>
@@ -681,7 +685,7 @@
         <div class="page-title">主播带新 SOP</div>
         <div class="page-sub">跟踪主播每周带新动作、卡点、达标状态和运营备注</div>
         <div class="panel" style="padding:0;overflow:hidden;height:calc(100vh - 220px);min-height:680px;">
-          <iframe src="/sop.html" title="主播带新SOP" style="width:100%;height:100%;border:0;background:var(--color-bg-0);"></iframe>
+          <iframe data-src="/sop.html" title="主播带新SOP" style="width:100%;height:100%;border:0;background:var(--color-bg-0);"></iframe>
         </div>
       </div>
 
@@ -1342,7 +1346,7 @@
       <!-- ══ 通知中心 ══ -->
       <!-- ══ 创投雷达 ══ -->
       <div class="sec" id="sec-venture">
-        <iframe id="ventureFrame" src="/venture.html" title="创投雷达" onload="window.pushVentureData&&pushVentureData()" style="display:block;width:100%;height:calc(100vh - 132px);min-height:680px;border:0;background:transparent;"></iframe>
+        <iframe id="ventureFrame" data-src="/venture.html" title="创投雷达" onload="if(this.hasAttribute('src') && window.pushVentureData) pushVentureData()" style="display:block;width:100%;height:calc(100vh - 132px);min-height:680px;border:0;background:transparent;"></iframe>
       </div>
 
       <div class="sec" id="sec-notify">
@@ -1919,6 +1923,16 @@
   </div>
 </div>
 
+<dialog id="opsAssistant" aria-labelledby="opsAssistantTitle">
+  <div class="ops-head"><h2 id="opsAssistantTitle">运营助手</h2><button class="ops-btn" onclick="closeAiDrawer()">关闭</button></div>
+  <div class="ops-actions" id="opsQuestions"></div>
+  <div id="opsAnswers" aria-live="polite"></div>
+  <form id="opsAsk">
+    <label><input type="checkbox" id="opsContext"> 附带运营汇总和热点标题</label>
+    <textarea class="textarea" id="opsQuestion" rows="3" required maxlength="2000" placeholder="输入问题，或选择上面的常用问题"></textarea>
+    <div class="ops-head"><button type="button" class="ops-btn" onclick="openFullAiChat()">完整对话</button><button class="ops-btn ops-primary" id="opsSend">发送</button></div>
+  </form>
+</dialog>
 <div class="modal-backdrop" id="releaseModal">
   <div class="modal-panel release-modal-panel">
     <div class="panel-hd">
@@ -2625,7 +2639,7 @@ const state = {
 };
 
 const DASHBOARD_PERMISSION_LABELS = {
-  home: "工作台概览",
+  home: "今日运营",
   "ai-chat": "AI 对话",
   live: "直播分析",
   "data-collection": "数据采集",
@@ -2771,7 +2785,7 @@ const WORKSPACE_GROUPS = {
 };
 
 const SECTION_TITLES = {
-  home: "工作台概览",
+  home: "今日运营",
   hotspot: "市场与热点 / 热点追踪",
   market: "市场与热点 / 实时行情",
   "daily-review": "市场与热点 / 行情复盘",
@@ -3039,11 +3053,6 @@ function closeReleaseModal(markRead = false) {
   els.releaseModal?.classList.remove("active");
 }
 
-function maybeShowReleaseModal() {
-  const releases = getRelevantReleases(false);
-  if (releases.length) showReleaseModal(releases);
-}
-
 function openReleaseFromNotify(version) {
   const release = APP_RELEASES.find((item) => item.version === decodeURIComponent(version || ""));
   if (release) showReleaseModal([release], { markAsReadOnAck: true });
@@ -3051,7 +3060,7 @@ function openReleaseFromNotify(version) {
 
 function buildNotifyItems() {
   const items = [];
-  getRelevantReleases(true).forEach((release) => {
+  getRelevantReleases(true).slice(0, 1).forEach((release) => {
     items.push({
       id: `release-${release.version}`,
       type: "system",
@@ -3633,8 +3642,12 @@ function showSec(id, btn) {
   }
   const targetSec = document.getElementById("sec-" + id);
   if (!targetSec) return;
+  if (!targetSec.classList.contains("active")) targetSec.closest(".main-content").scrollTop = 0;
   document.querySelectorAll("#pg-dashboard .sec").forEach((s) => s.classList.remove("active"));
   targetSec.classList.add("active");
+  const frame = targetSec.querySelector("iframe[data-src]");
+  if (frame && !frame.hasAttribute("src")) frame.src = frame.dataset.src;
+  FinOps.navigation(id);
 
   // 高亮对应的 7 项精简侧栏入口
   const groupMatch = findWorkspaceGroupBySec(id);
@@ -3649,11 +3662,13 @@ function showSec(id, btn) {
   if (crumbEl) crumbEl.textContent = SECTION_TITLES[id] || "工作台";
 
   if (id === "home") drawSpark("homeChart");
+  if (id === "live") FinOps.moments();
   if (id === "live" && ["done", "error"].includes(state.liveAnalysisNavStatus)) {
     updateLiveAnalysisNavBadge("");
   }
+  if (id === "hotspot") loadHotspotMain();
   if (id === "market") window.FinVueMarket?.load?.();
-  if (id === "venture") pushVentureData();
+  if (id === "venture") pushVentureTheme();
   if (id === "daily-review") window.FinVueDailyReview?.load?.();
   if (id === "backtest") window.FinVueBacktest?.load?.();
   if (id === "data-collection") window.FinVueDataCollection?.ensureLoaded?.();
@@ -4266,6 +4281,7 @@ function toggleAdvancedPromptSettings(forceExpanded) {
   // 当前展开状态：body display !== "none"
   const isExpanded = body.style.display !== "none";
   const nextExpanded = typeof forceExpanded === "boolean" ? forceExpanded : !isExpanded;
+  panel.querySelector(".task-config-row").hidden = !nextExpanded;
   body.style.display = nextExpanded ? "flex" : "none";
   if (toggle) toggle.classList.toggle("collapsed", !nextExpanded);
   if (toggleLabel) toggleLabel.textContent = nextExpanded ? "折叠" : "展开";
@@ -5676,6 +5692,7 @@ function clearUploadedFile(key) {
     state.fileMeta.metricsSupplement = "";
     state.fileData.metricsSupplement = "";
     state.fileData.metricsSupplementRaw = "";
+    FinOps.moments();
     state.fileLoading.metricsSupplement = false;
     if (els.metricsSupplementFileInput) {
       els.metricsSupplementFileInput.value = "";
@@ -5688,6 +5705,7 @@ function clearUploadedFile(key) {
   }
   state.fileMeta[key] = "";
   state.fileData[key] = "";
+  if (key === "ts") Insights.risks();
   state.fileLoading[key] = false;
   if (state.fileChipSizes) delete state.fileChipSizes[key];
   const input = key === "rs"
@@ -5709,6 +5727,7 @@ async function handleMetricsFile(inp) {
   state.fileChipSizes.metrics = file.size || 0;
   updateUploadedFileUi("metrics");
   try {
+    await FinOps.vendor("XLSX");
     if (!window.XLSX) throw new Error("Excel 解析组件加载失败");
     const buffer = await file.arrayBuffer();
     let rows = [];
@@ -5760,8 +5779,10 @@ async function handleMetricsSupplementFile(inp) {
     }
     const parsed = parseSupplementMetricsReport(text);
     state.fileData.metricsSupplementRaw = text;
+    FinOps.moments();
     state.fileData.metricsSupplement = parsed.summary;
     const transcriptImported = importTranscriptFromSupplement(parsed.transcriptText, file.name);
+    Insights.risks();
     const rowText = parsed.stats?.rowCount ? ` · ${parsed.stats.rowCount} 条趋势` : "";
     renderUploadChip("metricsSupplement", { status: "ready", meta: `${formatFileSize(file.size)}${rowText}` });
     rebuildMetricsRawText();
@@ -5774,6 +5795,7 @@ async function handleMetricsSupplementFile(inp) {
     state.fileMeta.metricsSupplement = "";
     state.fileData.metricsSupplement = "";
     state.fileData.metricsSupplementRaw = "";
+    FinOps.moments();
     if (state.fileChipSizes) delete state.fileChipSizes.metricsSupplement;
     renderUploadChip("metricsSupplement", { status: "error", errorMessage: error.message || "读取失败" });
     showToast(error.message || "补充融合报告读取失败");
@@ -6429,6 +6451,7 @@ async function apiFetch(url, options = {}) {
     throw new Error(formatFriendlyFetchError(url, error));
   }
   if (response.status === 401) {
+    FinOps.reset();
     state.authUser = null;
     showPage("login");
     throw new Error("登录已失效，请重新登录");
@@ -6585,6 +6608,7 @@ async function logout() {
   try {
     await fetch("/api/logout", { method: "POST" });
   } finally {
+    FinOps.reset();
     state.authUser = null;
     showPage("login");
     els.loginStatus.textContent = "已退出登录";
@@ -6714,16 +6738,14 @@ async function afterAuth() {
   } else if (!isAdmin()) {
     showToast("当前账号尚未分配模块权限，请联系管理员授权");
   }
-  await loadHealth();
-  await loadSettings();
-  // 加载工作台概览数据
-  loadHomeOverview();
-  // 加载首页市场快照、热点、AI摘要
-  loadHomeMarket();
-  loadHomeHotspots();
-  generateDefaultAiSummary();
-  // 加载热搜
-  loadHotspotMain();
+  const user = state.authUser;
+  state.hotArr = [];
+  renderHot();
+  state.customerLibraryStats = null;
+  FinOps.start();
+  await Promise.all([loadHealth(), loadSettings()]);
+  if (!user || state.authUser !== user) return;
+
   // 各分库之间互不依赖。原先串行 await 会把首屏「忙」的时间拉成全部之和（实测末尾要到 1.8s），
   // 现改成并发发起 + allSettled：单个失败既不中断其余，也不会冒泡成「登录失效」。
   const libraryLoaders = [];
@@ -6740,117 +6762,16 @@ async function afterAuth() {
   await Promise.allSettled(libraryLoaders);
   updateAdminDashboardSummary();
   updateNotifyBadge();
-  window.setTimeout(maybeShowReleaseModal, 600);
-}
-
-async function loadHomeOverview() {
-  try {
-    // 使用新的综合API一次性获取所有数据
-    const res = await fetch('/api/operation/home-overview', { credentials: 'include' });
-    const data = await res.json();
-
-    if (!data.ok) {
-      document.getElementById('homeSubtitle').textContent = '运营数据加载失败';
-      document.getElementById('homeAnchorList').innerHTML = `<div class="muted">${data.error || '请先在运营数据中心导入数据'}</div>`;
-      return;
-    }
-
-    const anchors = data.anchors || [];
-    const monthSummary = data.month_summary || {};
-    const weekSummary = data.week_summary || {};
-    const totalInfo = data.total_info || {};
-    const dailyTrend = data.daily_trend || [];
-    const activeAnchors = data.active_anchors || [];
-    const currentMonth = data.current_month || '';
-
-    // 更新统计卡片
-    document.getElementById('homeAnchorCount').textContent = totalInfo.anchor_count || anchors.length || 0;
-    document.getElementById('homeLiveCount').textContent = monthSummary.month_live_count || 0;
-    document.getElementById('homeWatchCount').textContent = fmt(monthSummary.month_watch || 0);
-    document.getElementById('homeFollowCount').textContent = fmt(monthSummary.month_follow || 0);
-
-    // 更新副标题
-    if (totalInfo.total_count > 0 && totalInfo.min_time && totalInfo.max_time) {
-      const minDate = totalInfo.min_time.split(' ')[0];
-      const maxDate = totalInfo.max_time.split(' ')[0];
-      document.getElementById('homeSubtitle').textContent = `运营数据中心 · ${totalInfo.total_count} 条直播数据 · ${minDate} ~ ${maxDate}`;
-    } else {
-      document.getElementById('homeSubtitle').textContent = '运营数据中心 · 暂无数据，请先导入';
-    }
-
-    document.getElementById('homeLiveCountDelta').textContent = currentMonth;
-    document.getElementById('homeAnchorMeta').textContent = `${anchors.length} 位主播 · 本周 ${weekSummary.week_live_count || 0} 场`;
-
-    // 渲染主播列表（带进度条）
-    if (anchors.length === 0) {
-      document.getElementById('homeAnchorList').innerHTML = `
-        <div style="text-align:center;padding:40px;">
-          <div class="empty-code">DATA</div>
-          <div style="color:var(--color-text-1);margin-bottom:12px;">暂无主播数据</div>
-          <div style="color:var(--color-text-2);font-size:13px;">请在 <a href="/operation-dashboard.html" class="accent">运营数据中心</a> 导入直播数据 CSV</div>
-        </div>`;
-      return;
-    }
-
-    // 计算最大场次（用于进度条）
-    const maxLives = Math.max(...anchors.map(a => a.live_count || 0));
-
-    const anchorHtml = anchors.slice(0, 10).map((a) => {
-      const liveCount = a.live_count || 0;
-      const totalWatch = a.total_watch || 0;
-      const totalFollow = a.total_follow || 0;
-      const totalEarn = a.total_earn || 0;
-      const avgAcu = a.avg_acu || 0;
-      const lastLive = a.last_live_time ? a.last_live_time.split(' ')[0] : '未知';
-      const monthLives = a.month_live_count || 0;
-      const progress = Math.min(100, (liveCount / maxLives) * 100);
-      
-      // 判断活跃状态（7天内）
-      const isActive = activeAnchors.some(aa => aa.account === a.account);
-      const statusBadge = isActive 
-        ? '<span class="badge green" style="font-size:10px;padding:2px 6px;">活跃</span>'
-        : '<span class="badge" style="font-size:10px;padding:2px 6px;background:var(--color-text-2);color:#fff;">待观察</span>';
-
-      return `
-        <div class="anchor-card" style="display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-bg-2);margin-bottom:8px;">
-          <div class="a-avatar" style="width:36px;height:36px;background:var(--color-accent-dim);color:var(--color-accent);font-size:15px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;">${(a.account || '?')[0]}</div>
-          <div style="flex:1;min-width:0;">
-            <div class="row-gap-sm">
-              <span style="font-weight:500;font-size:14px;">${escapeHtml(a.account)}</span>
-              ${statusBadge}
-            </div>
-            <div style="font-size:11px;color:var(--color-text-1);margin-top:4px;">
-              ${liveCount}场 · ${fmt(totalWatch)}观看 · ${fmt(totalFollow)}涨粉 · 最近 ${lastLive}
-            </div>
-            <div class="progress" style="height:4px;background:var(--color-bg-1);border-radius:var(--radius-sm);margin-top:6px;">
-              <div class="fill" style="width:${progress}%;height:100%;background:var(--color-accent);border-radius:var(--radius-sm);"></div>
-            </div>
-          </div>
-          <div style="text-align:right;min-width:80px;">
-            <div class="mono" style="font-size:16px;font-weight:500;color:${monthLives > 0 ? 'var(--color-green)' : 'var(--color-text-2)'};">${monthLives}</div>
-            <div style="font-size:10px;color:var(--color-text-2);">本月场次</div>
-          </div>
-          <div style="text-align:right;min-width:80px;">
-            <div class="mono" style="font-size:16px;font-weight:500;">${Math.round(avgAcu)}</div>
-            <div style="font-size:10px;color:var(--color-text-2);">场均人数</div>
-          </div>
-        </div>`;
-    });
-
-    document.getElementById('homeAnchorList').innerHTML = anchorHtml.join('');
-
-  } catch (e) {
-    document.getElementById('homeSubtitle').textContent = '数据加载失败';
-    document.getElementById('homeAnchorList').innerHTML = `<div class="muted">错误: ${escapeHtml(e.message)}</div>`;
-  }
+  FinOps.tasks();
 }
 
 // Load market snapshot for home dashboard
-async function loadHomeMarket() {
+async function loadHomeMarket(signal) {
   try {
-    const res = await fetch('/api/market/overview', { credentials: 'include' });
+    const res = await fetch('/api/market/overview', { credentials: 'include', signal });
     if (!res.ok) throw new Error('API unavailable');
     const data = await res.json();
+    if (signal?.aborted) return;
     const snapshot = data.snapshot || {};
     const indices = (snapshot.indexes || []).slice(0, 6);
     const grid = document.getElementById('homeMarketGrid');
@@ -6872,82 +6793,9 @@ async function loadHomeMarket() {
       </div>`;
     }).join('');
   } catch (e) {
+    if (signal?.aborted) return;
     document.getElementById('homeMarketGrid').innerHTML = '<div class="home-market-item muted" style="grid-column:1/-1;font-size:12px;">行情数据暂不可用</div>';
   }
-}
-
-// Load hotspot summary for home dashboard
-async function loadHomeHotspots() {
-  try {
-    const res = await fetch('/api/hotspot/current?limit=8', { credentials: 'include' });
-    if (!res.ok) throw new Error('API unavailable');
-    const data = await res.json();
-    const items = (data.items || []).slice(0, 8);
-    const list = document.getElementById('homeHotspotList');
-
-    if (!items.length) {
-      list.innerHTML = '<div class="muted" style="font-size:12px;padding:8px;">暂无热搜数据</div>';
-      return;
-    }
-    const PLATFORM_ICONS = { zhihu:'◈', bilibili:'▶', toutiao:'≡', weibo:'●', baidu:'◉', douyin:'◆', cls:'■', wallstreetcn:'▲' };
-    list.innerHTML = items.map((item, i) => {
-      const rank = i + 1;
-      const rankCls = rank === 1 ? 'top1' : rank === 2 ? 'top2' : rank === 3 ? 'top3' : '';
-      const icon = PLATFORM_ICONS[item.platform] || '●';
-      return `<div class="home-hotspot-item" onclick="window.open('${esc(item.url || '#')}','_blank')" title="${esc(item.title)}">
-        <span class="hh-rank ${rankCls}">#${rank}</span>
-        <span class="hh-title">${esc(item.title)}</span>
-        <span class="hh-platform">${icon} ${esc(item.platform || '')}</span>
-      </div>`;
-    }).join('');
-  } catch (e) {
-    document.getElementById('homeHotspotList').innerHTML = '<div class="muted" style="font-size:12px;padding:8px;">热搜数据暂不可用</div>';
-  }
-}
-
-// Refresh AI summary
-async function refreshHomeAiSummary() {
-  const el = document.getElementById('homeAiSummary');
-  el.innerHTML = '<div class="muted text-13">正在生成...</div>';
-  try {
-    const res = await fetch('/api/ai/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        messages: [{ role: 'user', content: '请用3-5句话简要总结今日A股市场表现和主要热点板块，用中文回答。' }],
-        stream: false
-      })
-    });
-    if (!res.ok) throw new Error('AI unavailable');
-    const data = await res.json();
-    const content = data.content || data.reply || data.message || '';
-    if (content) {
-      el.innerHTML = `<p>${esc(content)}</p>`;
-    } else {
-      el.innerHTML = '<div class="muted text-13">AI 暂未返回内容</div>';
-    }
-  } catch (e) {
-    el.innerHTML = '<div class="muted text-13">AI 摘要暂不可用</div>';
-  }
-}
-
-// Generate a default AI summary based on available data
-function generateDefaultAiSummary() {
-  const el = document.getElementById('homeAiSummary');
-  const anchorCount = document.getElementById('homeAnchorCount')?.textContent || '—';
-  const liveCount = document.getElementById('homeLiveCount')?.textContent || '—';
-  const watchCount = document.getElementById('homeWatchCount')?.textContent || '—';
-  const followCount = document.getElementById('homeFollowCount')?.textContent || '—';
-  const now = new Date();
-  const dateStr = `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日`;
-
-  el.innerHTML = `
-    <p><strong>${dateStr} 运营概览</strong></p>
-    <p>当前平台共有 <strong class="accent">${anchorCount}</strong> 位主播，本月已进行 <strong class="accent">${liveCount}</strong> 场直播。</p>
-    <p>本月累计观看 <strong>${watchCount}</strong> 人次，涨粉 <strong>${followCount}</strong> 人。</p>
-    <p style="font-size:11px;color:var(--color-text-2);margin-top:8px;">点击右上角刷新按钮获取 AI 生成的深度分析</p>
-  `;
 }
 
 async function bootstrap() {
@@ -7017,10 +6865,12 @@ async function loadSettings() {
     renderTaskPresetButtons();
     refreshPromptSourcePanels();
     renderAdminAiProviders();
+    const enteredTopics = state.hotArr;
     state.hotArr = String(settings.externalHotTopics || "")
       .split(/\r?\n/)
       .map((item) => item.trim())
       .filter(Boolean);
+    state.hotArr = [...new Set([...state.hotArr, ...enteredTopics])];
     renderHot();
     updateAdminDashboardSummary();
     if (isAdmin()) {
@@ -7227,6 +7077,7 @@ function ensurePdfOcrRuntime() {
 }
 
 async function extractPdfWithBrowserOcr(buffer, fileName, key) {
+  await Promise.all([FinOps.vendor("pdfjsLib"), FinOps.vendor("Tesseract")]);
   ensurePdfOcrRuntime();
   const loadingTask = window.pdfjsLib.getDocument({ data: buffer });
   const pdf = await loadingTask.promise;
@@ -7269,6 +7120,7 @@ async function handleFile(key, inp) {
   state.fileLoading[key] = true;
   state.fileMeta[key] = file.name;
   state.fileData[key] = "";
+  if (key === "ts") Insights.risks();
   state.fileChipSizes = state.fileChipSizes || {};
   state.fileChipSizes[key] = file.size || 0;
   updateUploadedFileUi(key);
@@ -7282,6 +7134,7 @@ async function handleFile(key, inp) {
       return;
     }
     state.fileData[key] = text;
+    if (key === "ts") Insights.risks();
     renderUploadChip(key, { status: "ready", meta: `${text.length} 字 · ${formatFileSize(file.size)}` });
     showToast(`${file.name} 已读取`);
   } catch (error) {
@@ -11586,22 +11439,25 @@ window.addEventListener("resize", () => {
   drawSpark("homeChart");
 });
 </script>
-<script src="/static/modules/live-analysis.js?v=20260915d"></script>
+<script src="/static/modules/ops-metrics.js?v=20261222c"></script>
+<script src="/static/modules/insights.js?v=20261222c"></script>
+<script src="/static/modules/operations.js?v=20261222c"></script>
+<script src="/static/modules/live-analysis.js?v=20261222c"></script>
 <script src="/static/modules/admin-core.js?v=20260729a"></script>
 <script src="/static/modules/admin-config.js?v=20260828c"></script>
 <script src="/static/modules/live-report-export.js?v=20260731a"></script>
 <script src="/static/modules/export-center.js?v=20260731a"></script>
-<script src="/static/modules/ai-chat.js?v=20260914a"></script>
+<script src="/static/modules/ai-chat.js?v=20261222c"></script>
 <script src="/static/modules/hotspot.js?v=20260915a"></script>
 <script src="/static/modules/market.js?v=20260721b"></script>
-<script src="/static/modules/daily-review.js?v=20260813r"></script>
+<script src="/static/modules/daily-review.js?v=20261222c"></script>
 <script src="/static/modules/backtest.js"></script>
 <script src="/static/modules/feishu.js?v=20260721b"></script>
 <script src="/static/modules/data-collection.js?v=20260714c"></script>
 <script src="/static/modules/anchor-dashboard-api.js"></script>
 <script src="/static/modules/roi-calculator.js"></script>
 <script src="/static/modules/anchor-portrait.js"></script>
-<script src="/static/modules/anchor-dashboard-init.js"></script>
+<script src="/static/modules/anchor-dashboard-init.js?v=20261222c"></script>
 <script>
 /* v5: 全局 count-up + stagger 注入(在所有模块渲染完后兜底) */
 (function () {

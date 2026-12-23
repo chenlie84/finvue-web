@@ -185,9 +185,16 @@
     mount.querySelectorAll("[data-sector-id]").forEach((button) => button.addEventListener("click", () => { state.sectorId = button.dataset.sectorId; renderSectorDetail(); }));
   }
 
-  function renderChart() {
+  async function renderChart() {
     const chartEl = $("dailyReviewSankey");
-    if (!chartEl || !state.data || typeof window.echarts === "undefined") return;
+    if (!chartEl || !state.data) return;
+    try {
+      await FinOps.vendor("echarts");
+    } catch {
+      chartEl.textContent = "图表加载失败，请刷新重试";
+      return;
+    }
+    if (!state.data) return;
     state.chart?.dispose();
     state.chart = window.echarts.init(chartEl);
     const raw = state.data.sankey || { nodes: [], links: [] };

@@ -1106,7 +1106,8 @@ def get_anchor_summary(
 def get_home_overview(_: dict = Depends(security.require_any_permission("home", "operation"))) -> dict:
     """获取工作台概览数据（一次性获取所有数据，减少前端请求次数）."""
     try:
-        now = datetime.now()
+        from services.operations_insights import CST
+        now = datetime.now(CST)
         current_month = now.strftime("%Y-%m")
         current_week_start = (now - timedelta(days=now.weekday())).strftime("%Y-%m-%d")
 
@@ -1196,6 +1197,21 @@ def get_home_overview(_: dict = Depends(security.require_any_permission("home", 
             """
         )
 
+        # 按自然日和主播预聚合。今天单列，周比较只统计完整日期。
+        performance = db.fetch_all(
+            """
+            SELECT account, DATE(start_time) AS day, COUNT(*) AS sessions,
+                   SUM(watch_ucnt) AS watch, SUM(follow_ucnt) AS follow,
+                   SUM(show_ucnt) AS impressions, SUM(comment_ucnt) AS commenters,
+                   SUM(join_fansclub_ucnt) AS joins, SUM(watch_ucnt * avg_watch_duration) AS minutes
+            FROM finvue_operation_live_stats
+            WHERE start_time >= %s AND start_time < %s
+            GROUP BY account, DATE(start_time)
+            ORDER BY day, account
+            """,
+            (now.date() - timedelta(days=28), now.date() + timedelta(days=1)),
+        )
+
         # 6. 最近活跃主播（7天内直播过的）
         active_anchors = db.fetch_all(
             """
@@ -1214,6 +1230,8 @@ def get_home_overview(_: dict = Depends(security.require_any_permission("home", 
             "week_summary": week_summary or {},
             "total_info": total_info or {},
             "daily_trend": daily_trend or [],
+            "as_of": now.date().isoformat(),
+            "performance": performance or [],
             "active_anchors": active_anchors or [],
             "current_month": current_month
         }
@@ -2132,3 +2150,24 @@ async def get_live_detail_stats(
         
     except Exception as e:
         return {"ok": False, "error": str(e)}
+
+
+@router.get("/api/operation/history-query")
+def history_query(question: str, account: str = "", _: dict = Depends(security.require_permission("home"))):
+    from services import operations_insights as insights
+    try:
+        return insights.history(question[:300], account.strip())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/api/operation/digests")
+def operations_digests(_: dict = Depends(security.require_permission("home"))):
+    from services import operations_insights as insights
+    today = datetime.now(insights.CST).date()
+    results = {}
+    for weekly, label in [(False, "daily"), (True, "weekly")]:
+        _, _, key = insights.period(today, weekly)
+        results[label] = store.get_kv(key)
+        results[label+"Delivery"] = store.get_kv(key+":delivery")
+    return results

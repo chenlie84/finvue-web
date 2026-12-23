@@ -320,6 +320,7 @@
         for (const a of anchors) {
           db.anchors[a.anchorName] = hydrateAnchorFromServer(a);
         }
+        return true;
       } catch (err) {
         console.error("加载主播数据失败：", err);
         // 不再弹出 alert，改为在页面上显示错误
@@ -1908,7 +1909,7 @@
     window.addEventListener("DOMContentLoaded", async () => {
       initTheme(); // 初始化主题
       await initCustomOptions();
-      await initFromServer();
+      if (!await initFromServer()) return;
       loadDraft();
       renderWorkflow();
       renderOverview();

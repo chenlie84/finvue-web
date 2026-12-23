@@ -349,6 +349,7 @@ function buildLivePrompt() {
     "请严格根据以下唯一提示生成结果，只输出一份最终完整报告，不要重复输出。",
     mainPrompt ? `【分析提示词】\n${mainPrompt}` : "",
     htmlFormatGuard,
+    reportType === "anchorEvaluation" ? FinOps.reviewPrompt() : "",
     hotTopics ? `【外部热点】\n${hotTopics}` : "",
     reportType === "anchorEvaluation" && evaluationNotes ? `【补充背景说明】\n${evaluationNotes}` : "",
     reportType === "anchorEvaluation" && metricsRawText ? `【直播数据原始摘要】\n${metricsRawText}` : "",

@@ -349,45 +349,11 @@ function saveAiChatSettings() {
 
 // 侧边栏快速对话
 function openAiDrawer() {
-  document.getElementById("ai-sidebar-drawer").style.right = "0";
-  document.getElementById("ai-sidebar-overlay").style.display = "block";
+  FinOps.ask();
 }
 
 function closeAiDrawer() {
-  document.getElementById("ai-sidebar-drawer").style.right = "-380px";
-  document.getElementById("ai-sidebar-overlay").style.display = "none";
-}
-
-async function sendAiDrawerMessage() {
-  const input = document.getElementById("ai-drawer-input");
-  const message = input.value.trim();
-  if (!message) return;
-
-  const container = document.getElementById("ai-drawer-messages");
-  container.innerHTML += `<div style="background:var(--gold-dim);padding:8px 12px;border-radius:var(--r);font-size:13px;align-self:flex-end;max-width:80%;">${escapeHtml(message)}</div>`;
-  container.innerHTML += `<div id="drawer-loading" style="background:var(--bg2);padding:8px 12px;border-radius:var(--r);font-size:13px;"><span class="spinner"></span> 思考中...</div>`;
-  container.scrollTop = container.scrollHeight;
-  input.value = "";
-
-  try {
-    const res = await fetch("/api/ai-chat/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({
-        messages: [{ role: "user", content: message }]
-      })
-    });
-    const data = await res.json();
-    const loading = document.getElementById("drawer-loading");
-    if (loading) loading.remove();
-    container.innerHTML += `<div style="background:var(--bg2);padding:8px 12px;border-radius:var(--r);font-size:13px;white-space:pre-wrap;">${escapeHtml(data.choices?.[0]?.message?.content || '无回复')}</div>`;
-    container.scrollTop = container.scrollHeight;
-  } catch(e) {
-    const loading = document.getElementById("drawer-loading");
-    if (loading) loading.remove();
-    container.innerHTML += `<div style="color:var(--red);font-size:12px;">错误: ${e.message}</div>`;
-  }
+  document.getElementById("opsAssistant").close();
 }
 
 function openFullAiChat() {
@@ -405,7 +371,8 @@ function addAiChatButton() {
   btn.id = "ai-chat-toggle-btn";
   btn.className = "btn btn-outline";
   btn.style.cssText = "font-size:12px;padding:5px 10px;";
-  btn.innerHTML = "AI";
+  btn.textContent = "AI 助手";
+  btn.hidden = true;
   btn.onclick = openAiDrawer;
   topnav.insertBefore(btn, topnav.lastElementChild);
 }

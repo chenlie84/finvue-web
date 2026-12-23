@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import uuid
@@ -709,7 +710,7 @@ async def chat_completion(request: Request, session: dict = Depends(security.req
             "userPrompt": user_prompt,
             "model": body.get("model", ""),
         }
-        result = ai_router.generate(payload, username=username)
+        result = await asyncio.to_thread(ai_router.generate, payload, username=username)
         ai_response = result.get("markdown", "")
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

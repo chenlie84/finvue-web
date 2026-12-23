@@ -26,6 +26,7 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    ops_task = None
     hotspot_stop_event: asyncio.Event | None = None
     hotspot_task: asyncio.Task | None = None
     market_stop_event: asyncio.Event | None = None
@@ -53,6 +54,8 @@ async def lifespan(_: FastAPI):
         hotspot_stop_event = asyncio.Event()
         hotspot_task = asyncio.create_task(run_scheduler(hotspot_stop_event))
     if config.has_mysql_config() and config.ENV.lower() != "test":
+        from services.operations_insights import schedule
+        ops_task = asyncio.create_task(schedule())
         from services.market_scheduler import run_scheduler as run_market_scheduler
         market_stop_event = asyncio.Event()
         market_task = asyncio.create_task(run_market_scheduler(market_stop_event))
@@ -65,6 +68,9 @@ async def lifespan(_: FastAPI):
     try:
         yield
     finally:
+        if ops_task:
+            ops_task.cancel()
+            await asyncio.gather(ops_task, return_exceptions=True)
         if hotspot_stop_event and hotspot_task:
             hotspot_stop_event.set()
             hotspot_task.cancel()

@@ -1,8 +1,21 @@
 // FinVue release metadata.
 // Keep version history here instead of app/index.html so UI shell changes and release-note updates do not fight each other.
 (function () {
-  const APP_VERSION = "0.1.101";
+  const APP_VERSION = "0.1.103";
   const APP_RELEASES = [
+  {
+    version: "0.1.103",
+    date: "2026-12-23",
+    title: "今日运营与直播复盘",
+    permissions: ["home", "live", "ai-chat"],
+    summary: "查看主播近四周的表现，定位涨粉变化，结合融合报告核对直播原话。",
+    items: [
+      "首页新增历史数据查询、主播能力雷达、运营日报和周报、智能选题。",
+      "在今日运营切换主播，导出周报或向 AI 助手提问。",
+      "在直播分析添加融合报告，查看在线人数变化最大的时段。",
+      "手机底部可切换常用功能，其余入口收在更多菜单。"
+    ]
+  },
   {
     version: "0.1.101",
     date: "2026-12-03",

@@ -1,7 +1,7 @@
 (function () {
   function mount() {
     const homeTitle = document.querySelector("#sec-home .page-title");
-    if (homeTitle) homeTitle.textContent = "工作台概览";
+    if (homeTitle) homeTitle.textContent = "今日运营";
     const portraitTitle = document.querySelector("#sec-portrait .page-title");
     if (portraitTitle) portraitTitle.textContent = "主播画像";
   }
