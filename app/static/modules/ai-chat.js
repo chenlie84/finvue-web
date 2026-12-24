@@ -389,8 +389,10 @@ function addAiChatButton() {
   btn.title = "AI 助手";
   btn.setAttribute("aria-label", "AI 助手");
   btn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-    + '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>'
-    + '<circle cx="12" cy="12" r="3.2"/></svg>';
+    // 对话气泡（AI 对话的语义）+ 内部四角星芒（AI 的语义），刻意不用「圆+放射线」以免和主题切换的太阳图标混淆
+    + '<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4A8 8 0 1 1 20 12z"/>'
+    + '<path d="M12 8.6l.95 2.45L15.4 12l-2.45.95L12 15.4l-.95-2.45L8.6 12l2.45-.95z"/>'
+    + '</svg>';
   btn.hidden = true;
   btn.onclick = openAiDrawer;
   // 放进 topnav-actions，跟随同一 flex 行与 gap，保证与通知/主题/头像严格平齐
