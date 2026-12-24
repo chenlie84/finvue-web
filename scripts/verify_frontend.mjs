@@ -68,8 +68,16 @@ for (const p of ['login.html', 'dashboard.html', 'admin.html']) {
   else if (fs.statSync(full).size < 100) errors.push(`partial 过小，疑似空文件: app/partials/${p}`);
 }
 
+// 5) 独立页面脚本（从内联抽出、被独立 HTML 引用）语法检查
+for (const rel of ['app/static/modules/venture.js']) {
+  const full = path.join(ROOT, rel);
+  if (!fs.existsSync(full)) { errors.push(`缺少独立脚本: ${rel}`); continue; }
+  try { new vm.Script(fs.readFileSync(full, 'utf8'), { filename: full }); }
+  catch (e) { errors.push(`语法错误 ${rel}: ${e.message}`); }
+}
+
 if (errors.length) {
   console.error('✗ 前端结构校验失败:\n' + errors.map((e) => '  - ' + e).join('\n'));
   process.exit(1);
 }
-console.log(`✓ 前端结构校验通过：${files.length} 个 legacy 模块语法正常，index.html 顺序引用完整，3 个 partial 就绪。`);
+console.log(`✓ 前端结构校验通过：${files.length} 个 legacy 模块语法正常，index.html 顺序引用完整，3 个 partial 就绪，独立页面脚本正常。`);
