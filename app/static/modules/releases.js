@@ -1,8 +1,23 @@
 // FinVue release metadata.
 // Keep version history here instead of app/index.html so UI shell changes and release-note updates do not fight each other.
 (function () {
-  const APP_VERSION = "0.1.105";
+  const APP_VERSION = "0.1.106";
   const APP_RELEASES = [
+  {
+    version: "0.1.106",
+    date: "2026-12-24",
+    title: "创投雷达全面升级 + 平台加固",
+    permissions: ["home","live","ai-chat","hotspot","operation","admin-api","export"],
+    summary: "创投雷达新增资金推演、赛道矩阵、进入时间线、机构对比四个可互钻取的视图；平台完成前端拆分、数据层与安全加固。",
+    items: [
+      "创投雷达新增「资金推演」：赛道资金热度排行，点开即看谁在投、各投了哪些项目。",
+      "新增「赛道矩阵」：机构×赛道覆盖热力图，一格看清哪家机构押中哪条赛道。",
+      "新增「进入时间线」：同一项目不同机构谁先进、谁跟进，实心首投／虚线加注。",
+      "机构对比改为每家资本一张投资清单卡片，并支持按方向钻取到时间线。",
+      "工作台前端拆分为 25 个模块与模板局部，加载与维护更稳。",
+      "安全与稳定加固：提示词接口补鉴权、生产 Cookie 强制 Secure、登录限流落库、数据库改用连接池。"
+    ]
+  },
   {
     version: "0.1.105",
     date: "2026-12-24",
