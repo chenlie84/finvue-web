@@ -47,3 +47,6 @@ finvue-config-bundle-*.json
 finvue-private-deployment-quote.html
 pengcheng-resume-*
 scripts/generate_pengcheng_resume*.py
+
+# 本地文档（非项目代码）
+*.xlsx
