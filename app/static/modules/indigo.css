@@ -43,11 +43,12 @@ body {font-variant-numeric:tabular-nums}
 :is(#pg-admin,#pg-dashboard,.app-shell) .topnav-crumb strong{font-size:13px;font-weight:500;letter-spacing:0}
 :is(#pg-admin,#pg-dashboard,.app-shell) .account-avatar {background:var(--color-accent-dim);color:var(--color-accent)}
 body .icon-badge{background:#e65c55!important;color:white!important}
-#ai-chat-toggle-btn,#opsBrief,#opsCoach,#opsTopic {
+#opsBrief,#opsCoach,#opsTopic {
   background:linear-gradient(115deg,#405de4,#704add)!important;color:#fff!important;border:0!important;
   font-weight:550;border-radius:9px!important;padding:8px 14px!important;
 }
-#ai-chat-toggle-btn::before,#opsTopic::before,#opsCoach::before{content:"✦";margin-right:6px}
+#opsTopic::before,#opsCoach::before{content:"✦";margin-right:6px}
+/* AI 助手按钮已改为顶栏圆形图标按钮（.icon-btn.ai-assist-btn），不再走渐变胶囊样式 */
 :is(#pg-dashboard,#pg-admin,.app-shell) :is(.sidebar,.op-sidebar),#pg-dashboard.ops-open .sidebar{
   background:linear-gradient(165deg,var(--rail-top),var(--rail) 52%);border-right:none;
   padding:21px 13px;gap:5px;color:#e4ecff;--color-text-1:#c4d3ee;--color-text-2:#9fb1d5;

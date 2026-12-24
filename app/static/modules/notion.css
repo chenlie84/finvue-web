@@ -159,7 +159,7 @@
 }
 
 /* 主行动按钮：去掉蓝紫渐变，Notion 蓝实底 */
-#ai-chat-toggle-btn, #opsBrief, #opsCoach, #opsTopic {
+#opsBrief, #opsCoach, #opsTopic {
   background: var(--color-accent) !important;
   color: #FFFFFF !important;
   border: 0 !important;
@@ -168,9 +168,21 @@
   background-image: none !important;
   box-shadow: none !important;
 }
-#ai-chat-toggle-btn:hover, #opsBrief:hover, #opsCoach:hover, #opsTopic:hover {
+#opsBrief:hover, #opsCoach:hover, #opsTopic:hover {
   background: var(--color-accent-2) !important;
 }
+
+/* 顶栏 AI 助手：与通知/主题/头像同规格圆形图标按钮，严格对齐 */
+.icon-btn.ai-assist-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  padding: 0 !important;
+  line-height: 1;
+  flex: none;
+  align-self: center;
+}
+.icon-btn.ai-assist-btn svg { display: block; }
 
 /* 通知角标：Notion 红 */
 body .icon-badge {
@@ -204,3 +216,52 @@ body .icon-badge {
 .panel, .card, .ops-card, .fv-venture .tb {
   box-shadow: var(--card-shadow);
 }
+
+/* ── 登录页：左栏从「靛蓝深色渐变」改回 Notion 中性风，与右栏白底统一 ────── */
+#pg-login .lg-left {
+  /* 注意：不能写 var(--color-text-0): var(--color-text-0) 这种自引用（会形成循环失效），
+     这里直接取 Notion 的显式色值。 */
+  --color-text-0: rgb(55, 53, 47);
+  --color-text-1: rgba(55, 53, 47, 0.65);
+  --color-text-2: rgba(55, 53, 47, 0.45);
+  --color-bg-1: #FFFFFF;
+  --color-bg-2: #F7F7F5;
+  --color-border: rgba(55, 53, 47, 0.09);
+  --color-border-strong: rgba(55, 53, 47, 0.16);
+  --lg-muted: rgba(55, 53, 47, 0.65);
+  --lg-dim: rgba(55, 53, 47, 0.45);
+  --lg-accent: #2383E2;
+  --lg-field-line: rgba(55, 53, 47, 0.16);
+  color: rgb(55, 53, 47) !important;
+  background: #F7F7F5 !important;
+  background-image: none !important;
+  border-right: 1px solid rgba(55, 53, 47, 0.09) !important;
+}
+[data-theme="dark"] #pg-login .lg-left {
+  --color-text-0: rgba(255, 255, 255, 0.81);
+  --color-text-1: rgba(255, 255, 255, 0.46);
+  --color-text-2: rgba(255, 255, 255, 0.30);
+  --color-bg-1: #202020;
+  --color-bg-2: #252525;
+  --color-border: rgba(255, 255, 255, 0.094);
+  --color-border-strong: rgba(255, 255, 255, 0.16);
+  --lg-muted: rgba(255, 255, 255, 0.46);
+  --lg-dim: rgba(255, 255, 255, 0.30);
+  --lg-accent: #2383E2;
+  --lg-field-line: rgba(255, 255, 255, 0.16);
+  color: rgba(255, 255, 255, 0.81) !important;
+  background: #252525 !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.094) !important;
+}
+#pg-login .lg-brand b,
+#pg-login .lg-manifest h1,
+#pg-login .lg-steps button b { color: var(--color-text-0) !important; }
+#pg-login .lg-manifest h1 span:last-child { color: var(--color-text-2) !important; }
+#pg-login .lg-tl-row.on { background: var(--color-bg-1) !important; }
+#pg-login .lg-tl-row.on i { background: var(--color-accent) !important; }
+#pg-login .lg-steps button[aria-pressed="true"] { border-top-color: var(--color-accent) !important; }
+#pg-login .lg-right { background: var(--color-bg-1) !important; }
+#pg-login .lg-submit { box-shadow: none !important; }
+/* 唯一保留的强调：当前步骤用 Notion 蓝，而不是暖金 */
+#pg-login .lg-steps button i { color: var(--color-text-2) !important; }
+#pg-login .lg-steps button[aria-pressed="true"] i { color: var(--color-accent) !important; }

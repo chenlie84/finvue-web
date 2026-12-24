@@ -247,18 +247,45 @@ async def test_ai_provider(request: Request, session: dict = Depends(security.re
             }
 
         if response.status_code >= 400:
-            # 尝试解析错误信息
+            # 尝试解析错误信息（含 OpenRouter 的 error.metadata.raw 嵌套）
+            error_msg = ""
             try:
                 error_data = response.json()
-                error_msg = error_data.get("error", {}).get("message") or error_data.get("message") or response.text[:200]
+                err = error_data.get("error")
+                if isinstance(err, dict):
+                    error_msg = err.get("message") or err.get("code") or ""
+                    # OpenRouter 会把上游 provider 的原始错误塞在 metadata.raw 里
+                    meta = err.get("metadata")
+                    raw = meta.get("raw") if isinstance(meta, dict) else None
+                    if raw:
+                        try:
+                            raw_obj = json.loads(raw) if isinstance(raw, str) else raw
+                        except Exception:
+                            raw_obj = None
+                        if isinstance(raw_obj, dict):
+                            detail = raw_obj.get("detail") or raw_obj.get("message") or raw_obj.get("title")
+                            provider = meta.get("provider_name")
+                            if detail:
+                                error_msg = f"{error_msg}｜{provider + '：' if provider else ''}{detail}"
+                        elif isinstance(raw, str):
+                            error_msg = f"{error_msg}｜{raw[:200]}"
+                elif isinstance(err, str):
+                    error_msg = err
+                else:
+                    error_msg = error_data.get("message") or ""
             except Exception:
+                pass
+            if not error_msg:
                 error_msg = response.text[:200]
 
             hint = ""
+            low = f"{error_msg} {response.text[:400]}".lower()
             if response.status_code == 401:
                 hint = f"（API Key、鉴权方式或套餐权限可能不正确；实际请求地址：{request_url}）"
+            elif response.status_code == 402 or "overdue" in low or "insufficient" in low or "balance" in low or "quota" in low or "欠费" in low:
+                hint = "（上游账户欠费或额度不足，请到对应平台充值/提额后再试）"
             elif response.status_code == 403:
-                hint = "（API Key 无权限或余额不足）"
+                hint = "（API Key 无权限、模型未开通或账户欠费）"
             elif response.status_code == 404:
                 hint = f"（请检查上游地址和模型名称；实际请求地址：{request_url}）"
                 # 聚合网关（OpenRouter 等）的模型名通常是「作者/模型」。

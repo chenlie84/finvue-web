@@ -383,10 +383,18 @@ function addAiChatButton() {
   if (document.getElementById("ai-chat-toggle-btn")) return;
   const btn = document.createElement("button");
   btn.id = "ai-chat-toggle-btn";
-  btn.className = "btn btn-outline";
-  btn.style.cssText = "font-size:12px;padding:5px 10px;";
-  btn.textContent = "AI 助手";
+  // 与顶栏其它图标按钮同一套规格（30px 圆形 .icon-btn），不再用内联 padding 硬撑
+  btn.className = "icon-btn ai-assist-btn";
+  btn.type = "button";
+  btn.title = "AI 助手";
+  btn.setAttribute("aria-label", "AI 助手");
+  btn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    + '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>'
+    + '<circle cx="12" cy="12" r="3.2"/></svg>';
   btn.hidden = true;
   btn.onclick = openAiDrawer;
-  topnav.insertBefore(btn, topnav.lastElementChild);
+  // 放进 topnav-actions，跟随同一 flex 行与 gap，保证与通知/主题/头像严格平齐
+  const actions = topnav.querySelector(".topnav-actions");
+  if (actions) actions.insertBefore(btn, actions.firstElementChild);
+  else topnav.appendChild(btn);
 }
