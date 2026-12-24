@@ -38,8 +38,9 @@
 
 - 登录增加限流和失败锁定；生产环境默认关闭开放注册。
 - 生产环境 API 错误返回标准错误码和阶段信息，详细异常只写入服务日志。
-- `store.py` 和 `api/operation.py` 按业务域拆分，降低单文件修改风险。
-- 数据库访问层引入连接池，减少高并发下频繁创建连接的成本。
+- ~~`store.py` 和 `api/operation.py` 按业务域拆分，降低单文件修改风险。~~ ✅ 已完成（见 `## 已完成的架构收敛`）。
+- ~~数据库访问层引入连接池，减少高并发下频繁创建连接的成本。~~ ✅ 已完成（DBUtils 连接池）。
+- ~~登录增加限流和失败锁定~~ ✅ 已完成（落库 `finvue_login_attempts`，多进程安全）。
 - 数据采集模块增加临时文件清理、评论文件大小上限和采集记录保留策略。
 
 ### P2：体验与可观测性
@@ -49,3 +50,62 @@
 - 管理后台增加调度任务看板：最近运行时间、耗时、失败阶段、下次执行时间。
 - 版本更新已从 `index.html` 内置数组迁移到 `releases.js`；通用 UI 已迁移到 `ui-core.js`；AI 对话脚本已迁移到 `ai-chat.js`；后台分区切换、概览摘要、用户和权限管理已迁移到 `admin-core.js`；后台 API 路由池、AI 配置和总配置包已迁移到 `admin-config.js`；报告导出中心已迁移到 `export-center.js`；直播分析页和主播资料库的直接导出链路已迁移到 `live-report-export.js`；直播分析生成与渲染链路已迁移到 `live-analysis.js`。后续可继续把版本记录演进为后端 JSON 或数据库配置。
 - 逐步替换大段 `innerHTML` 和 inline `onclick`，降低 XSS 和样式串扰风险。
+
+## 已完成的架构收敛（2026-12-24）
+
+### 1. 前端工作台拆分（app/index.html：11,522 行 → 101 行外壳）
+
+`app/index.html` 现在是 **Jinja 外壳**，不再内联业务代码：
+
+```text
+app/index.html                     # 外壳：<head> + {% include %} + <script> 清单
+app/partials/login.html            # pg-login 静态标记
+app/partials/dashboard.html        # pg-dashboard 静态标记（21 个工作分区）
+app/partials/admin.html            # pg-admin 静态标记
+app/static/legacy/js/00..24-*.js   # 原 9,503 行内联脚本 → 25 个顺序敏感模块
+```
+
+**关键维护契约（务必遵守）：**
+
+1. `app/static/legacy/js/NN-*.js` 是**经典脚本**（非 ES module），全部运行在全局作用域，
+   函数/常量**跨模块互相引用**，因此——
+   - **顺序不可调整**（由 `NN` 前缀保证，`index.html` 中按 00→24 依次引入）；
+   - **不能改成 `type="module"`**（会切断全局可见性）；
+   - 新增/重命名模块后必须同步调整 `index.html` 的 `<script>` 清单。
+2. 拆分是**无损的**：把 25 个模块按序拼接 + 还原 `<head>`/partials，可得到与原文件字节一致
+   的 HTML；`<script>` 中被替换的仅是「一段内联脚本」→「25 个外链脚本」这一处传输方式。
+3. **改完前端务必运行结构校验**：`node scripts/verify_frontend.mjs`（语法 + 顺序 + partial 完整性）。
+4. 仍待收敛（后续）：177 处 `onclick=` 与 118 处 `innerHTML` 属 XSS 面，建议逐步替换为
+   事件委托与 `textContent`/模板转义；全局 `state` 可进一步收敛到单一命名空间。
+
+### 2. 后端单体文件按业务域拆包
+
+```text
+store/                 # 原 store.py（1,928 行）→ 领域包
+  _common utils prompts settings users anchors libraries customers jobs
+  __init__.py          # 重新导出全部历史 API（含 store._id/_json/_dt），调用方零改动
+
+api/operation/         # 原 api/operation.py（2,600 行）→ 领域包
+  _common router + helpers
+  csv_import records analytics online_import
+  __init__.py          # 共享一个 APIRouter；main.py / 测试 zero-change
+```
+
+**等价性保证**：`store/` 的导出名、函数签名、模块常量与纯函数行为与原文件逐项一致；
+`api/operation/` 路由表（20 条，路径+方法+名称）与全部 34 个函数 AST 完全一致。
+
+### 3. 后端安全与稳定性加固
+
+- `/api/prompts`、`/api/prompts/{id}` 两个接口补齐鉴权（此前未登录可读，泄露提示词资产）。
+- 会话 Cookie 在 `IS_PRODUCTION` 下自动 `Secure`。
+- 登录限流落库 `finvue_login_attempts`（原子 upsert，多进程/多容器安全；无库时内存降级）。
+- `db.py` 改用 DBUtils 连接池（普通池 + 独立 multi-statement 池），减少握手开销。
+
+### 4. 回归方式
+
+```bash
+source .venv/bin/activate
+python -m pytest tests -q          # 后端单测
+node --test tests/ops-metrics.test.cjs   # 前端指标算法单测
+node scripts/verify_frontend.mjs   # 前端结构校验
+```
