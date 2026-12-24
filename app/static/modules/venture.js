@@ -16,13 +16,13 @@
   const API = '/api/venture/overview';
   const WKEY = 'finvue.venture.watch';
   const CKEY = 'finvue.venture.compare';
-  const TABS = ['capital', 'map', 'funds', 'compare', 'timeline', 'chain'];
+  const TABS = ['capital', 'matrix', 'map', 'funds', 'compare', 'timeline', 'chain'];
   const CMP_MAX = 4;
 
   const state = {
     data: null, tab: 'capital', cat: 'all', q: '',
     onlyWatch: false, fundId: null, chainId: null, openRow: -1,
-    compare: [], tlProject: null, tlq: '', tlCat: 'all', tlDir: null, capSector: null
+    compare: [], tlProject: null, tlq: '', tlCat: 'all', tlDir: null, capSector: null, mxFund: null, mxSector: null
   };
 
   const $ = (s, r) => (r || document).querySelector(s);
@@ -212,6 +212,121 @@
           </div>
           <p class="wi-sub">下面这些机构的主投方向命中该赛道；点机构名看它的完整投资清单，点项目名看进入时间线。</p>
           <div class="wi-grid">${cards}</div>
+        </div>
+      </div>`;
+  }
+
+  /* ══════════ 赛道矩阵（机构 × 赛道 热力） ══════════ */
+  /** 某机构在某赛道的命中方向（真实 dirs 命中数，作为强度 0..n）。 */
+  function fundSectorHits(f, trendName) {
+    const kws = sectorKeywords(trendName);
+    return (f.dirs || []).filter((d) => kws.some((k) => d.includes(k) || k.includes(d)));
+  }
+
+  function renderMatrix() {
+    const funds = state.data.funds || [];
+    const trends = (state.data.trends || []).slice().sort((a, b) => b.heat - a.heat);
+    if (!funds.length || !trends.length) { $('#view').innerHTML = emptyBox('暂无矩阵数据', '数据文件缺少机构或赛道。'); return; }
+
+    // 预先算强度
+    const m = funds.map((f) => ({ f, cells: trends.map((tr) => ({ tr, hits: fundSectorHits(f, tr.name) })) }));
+    // 行/列合计
+    m.forEach((r) => { r.total = r.cells.reduce((a, c) => a + (c.hits.length > 0 ? 1 : 0), 0); });
+    const colCount = trends.map((tr) => funds.filter((f) => fundSectorHits(f, tr.name).length).length);
+    const maxIntensity = Math.max(1, ...m.flatMap((r) => r.cells.map((c) => c.hits.length)));
+
+    // 选中默认：最强的一对
+    let best = { fi: 0, si: 0, v: -1 };
+    m.forEach((r, fi) => r.cells.forEach((c, si) => { if (c.hits.length > best.v) best = { fi, si, v: c.hits.length }; }));
+    if (state.mxFund == null || !funds.some((f) => f.id === state.mxFund)) state.mxFund = funds[best.fi].id;
+    if (!state.mxSector || !trends.some((t) => t.name === state.mxSector)) state.mxSector = trends[best.si].name;
+
+    const head = `
+      <section class="head slim">
+        <div class="wrap head-grid">
+          <div>
+            <h1 class="big"><span>哪家机构</span><span>押中哪条赛道</span></h1>
+            <p class="sub">机构 × 赛道矩阵：格子越深，说明这家机构在清单里对这条赛道覆盖的方向越多。点任意格子看具体命中方向与被投项目。</p>
+          </div>
+          <div class="head-c">
+            <svg class="mtx" viewBox="0 0 120 96" aria-hidden="true">
+              ${[0, 1, 2, 3].map((r) => [0, 1, 2, 3].map((c) =>
+                `<rect x="${c * 30}" y="${r * 26}" width="13" height="13" opacity="${((r * 3 + c * 5) % 5 === 0) ? '.2' : ('.35' + '')}"/>`).join('')).join('')}
+            </svg>
+          </div>
+          <div class="head-r">
+            <span class="lb">Coverage matrix</span>
+            <p>行＝机构，列＝赛道</p>
+            <p>格深＝方向覆盖多</p>
+            <p>点格子看明细</p>
+          </div>
+        </div>
+      </section>`;
+
+    const colHeads = trends.map((tr, si) => {
+      const sel = state.mxSector === tr.name;
+      return `<th class="colh${sel ? ' sel' : ''}" data-mxcol="${esc(tr.name)}" scope="col">
+        <div class="ct">${esc(tr.name)}<span style="opacity:.5"> ·${colCount[si]}</span></div></th>`;
+    }).join('');
+
+    const bodyRows = m.map((r) => {
+      const selRow = state.mxFund === r.f.id;
+      const cells = r.cells.map((c) => {
+        const sel = state.mxFund === r.f.id && state.mxSector === c.tr.name;
+        const n = c.hits.length;
+        const lvl = n === 0 ? 'i0' : (n >= 2 ? 'i2' : 'i1');
+        return `<td class="cell ${lvl}${sel ? ' sel' : ''}" data-mxcell="${esc(r.f.id)}|${esc(c.tr.name)}"
+            title="${esc(r.f.name)} × ${esc(c.tr.name)}：命中 ${n} 个方向">
+            <span class="v">${n > 0 ? n : ''}</span>${n >= 2 ? '<span class="dotmark"></span>' : ''}</td>`;
+      }).join('');
+      return `<tr>
+        <th class="rowh${selRow ? ' sel' : ''}" scope="row">
+          <span class="rn" data-mxrow="${esc(r.f.id)}">${esc(r.f.name)}</span>
+          <span class="re">${esc(r.f.en || '')}</span>
+        </th>${cells}</tr>`;
+    }).join('');
+
+    // 明细：选中机构 × 赛道
+    const selFund = funds.find((f) => f.id === state.mxFund) || funds[0];
+    const selTrend = trends.find((t) => t.name === state.mxSector) || trends[0];
+    const hitDirs = fundSectorHits(selFund, selTrend.name);
+    const allDirs = selFund.dirs || [];
+    const dirChips = allDirs.map((d) =>
+      `<i class="${hitDirs.includes(d) ? 'hit' : ''}">${esc(d)}</i>`).join('');
+    // 该赛道下这家机构的代表项目：项目所属「参与机构」里包含该机构，且机构方向命中该赛道
+    const picks = (selFund.picks || []).filter((pk) => {
+      const others = (state.data.funds || []).filter((x) => (x.picks || []).some((y) => y.n === pk.n));
+      return others.some((x) => fundSectorHits(x, selTrend.name).length);
+    }).map((pk) => `<button data-goproj="${esc(pk.n)}">${esc(pk.n)}</button>`).join('');
+
+    $('#view').innerHTML = `${head}
+      <div class="wrap">
+        <div class="sh" style="margin-top:6px"><i>01</i><h2>覆盖矩阵</h2>
+          <em>${funds.length} 家机构 × ${trends.length} 条赛道</em></div>
+        <div class="mx-wrap"><table class="mx">
+          <thead><tr><th class="corner">机构 \\ 赛道</th>${colHeads}</tr></thead>
+          <tbody>${bodyRows}</tbody>
+        </table></div>
+        <div class="mx-legend">
+          <span><span class="sw i0"></span>未覆盖</span>
+          <span><span class="sw i1"></span>命中 1 个方向</span>
+          <span><span class="sw i2"></span>命中 ≥2 个方向</span>
+          <span><span class="dotmark" style="position:static;display:inline-block;background:var(--fg)"></span> 深覆盖标记</span>
+          <span style="margin-left:auto">列标题后的数字＝覆盖该赛道的机构数</span>
+        </div>
+
+        <div class="sh" style="margin-top:40px"><i>02</i><h2>格子明细</h2><em>点任意格子切换</em></div>
+        <div class="mx-detail">
+          <div class="hd">
+            <span class="t">${esc(selFund.name)}</span><span class="arrow">×</span>
+            <span class="t">${esc(selTrend.name)}</span>
+            <span class="n">命中 ${hitDirs.length} 个方向 · 该赛道共 ${colCount[trends.findIndex((t) => t.name === selTrend.name)]} 家机构覆盖</span>
+            <button class="pill go" data-gofund="${esc(selFund.id)}">看机构清单</button>
+          </div>
+          ${hitDirs.length
+            ? `<div class="dirs">${dirChips}</div>`
+            : `<div class="dirs"><span style="font-size:11px;color:var(--fg3)">这家机构在该赛道没有命中的主投方向。</span></div>`}
+          ${picks ? `<div class="sec2"><div class="lb">相关代表项目（该赛道下的其他被投）</div><div class="picks">${picks}</div></div>` : ''}
         </div>
       </div>`;
   }
@@ -1036,6 +1151,7 @@
   function render() {
     if (!state.data) return;
     if (state.tab === 'capital') renderCapital();
+    else if (state.tab === 'matrix') renderMatrix();
     else if (state.tab === 'map') renderMap();
     else if (state.tab === 'funds') renderFunds();
     else if (state.tab === 'compare') renderCompare();
@@ -1073,6 +1189,17 @@
       if (state.tab === 'capital') renderCapital(); else navigate('capital');
       return;
     }
+
+    // 赛道矩阵：点格子 / 列头 / 行头
+    const mxcell = e.target.closest('[data-mxcell]');
+    if (mxcell) {
+      const [fid, sec] = mxcell.dataset.mxcell.split('|');
+      state.mxFund = fid; state.mxSector = sec; renderMatrix(); return;
+    }
+    const mxcol = e.target.closest('[data-mxcol]');
+    if (mxcol) { state.mxSector = mxcol.dataset.mxcol; renderMatrix(); return; }
+    const mxrow = e.target.closest('[data-mxrow]');
+    if (mxrow) { state.mxFund = mxrow.dataset.mxrow; renderMatrix(); return; }
 
     // 资金推演：选择赛道
     const capsec = e.target.closest('[data-capsec]');
