@@ -119,3 +119,5 @@ node scripts/verify_frontend.mjs   # 前端结构校验
   顺着找；自动识别「方向重合」与「共同出手项目」并高亮，底部给出重合读数。
   选择持久化在 `localStorage['finvue.venture.compare']`。
 - API 冒烟：`tests/test_venture.py`（鉴权、q/cat 过滤、详情/404、meta 计数）。
+- 创投雷达：时间线新增「方向筛选」（按机构级方向，诚实不臆造项目级赛道）+ 「大类›具体方向›
+  项目›进入轮次」面包屑钻取；机构详情的方向标签/项目名可一键跳转到对应时间线。
