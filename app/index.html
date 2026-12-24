@@ -71,7 +71,7 @@
 
       <div class="lg-foot">
         <span>© 2026 FinVue</span>
-        <span id="lgVersion">Build 0.1.104</span>
+        <span id="lgVersion"></span>
       </div>
     </section>
 
@@ -1406,7 +1406,7 @@
       </svg>
       <span>FinVue</span>
     </div>
-    <div class="topnav-crumb"><strong>管理后台</strong><span class="badge gold" id="appVersionBadge">v0.1.32</span></div>
+    <div class="topnav-crumb"><strong>管理后台</strong><span class="badge gold" id="appVersionBadge"></span></div>
     <div class="topnav-sep"></div>
     <div class="topnav-actions">
       <button class="btn btn-outline-sm" type="button" onclick="goDashboard()">← 返回工作台</button>
@@ -2684,7 +2684,8 @@ const DASHBOARD_PERMISSION_LABELS = {
   "admin-api": "管理后台：API 管理"
 };
 
-const APP_VERSION = window.FinVueReleaseData?.version || "0.1.56";
+const APP_VERSION = window.FinVueReleaseData?.version || "—";
+document.getElementById("lgVersion").textContent = `Build ${APP_VERSION}`;
 const APP_RELEASES = Array.isArray(window.FinVueReleaseData?.releases) ? window.FinVueReleaseData.releases : [];
 const DEFAULT_LOGIN_USERNAME = "admin";
 
