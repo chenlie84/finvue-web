@@ -410,6 +410,15 @@ const FinOps = (() => {
     $("opsAssistant").showModal();
     $("opsQuestion").focus();
   }
+  // 回车发送、Shift+回车换行（与主流聊天一致）。
+  // 兼容中文输入法：输入法组词中的回车（isComposing / keyCode 229）不触发发送。
+  $("opsQuestion").addEventListener("keydown",e=>{
+    if(e.key!=="Enter" || e.shiftKey || e.isComposing || e.keyCode===229) return;
+    e.preventDefault();
+    // 走表单提交，复用同一套发送逻辑（含 disabled、权限、上下文判断）
+    if(typeof $("opsAsk").requestSubmit==="function") $("opsAsk").requestSubmit();
+    else $("opsAsk").dispatchEvent(new Event("submit",{cancelable:true,bubbles:true}));
+  });
   $("opsAsk").onsubmit=async e=>{
     e.preventDefault();
     const q=$("opsQuestion").value.trim();

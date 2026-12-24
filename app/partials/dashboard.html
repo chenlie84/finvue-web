@@ -220,7 +220,7 @@
 
             <!-- 输入区域 -->
             <div class="ai-chat-input-row">
-              <textarea id="ai-chat-input" placeholder="输入你的问题..." rows="2" style="flex:1;resize:none;padding:10px;border:1px solid var(--color-border);border-radius:var(--radius-sm);font-family:inherit;font-size:14px;background:var(--color-bg-2);color:var(--color-text-0);" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAiChat();}"></textarea>
+              <textarea id="ai-chat-input" placeholder="输入你的问题（Enter 发送，Shift+Enter 换行）..." rows="2" style="flex:1;resize:none;padding:10px;border:1px solid var(--color-border);border-radius:var(--radius-sm);font-family:inherit;font-size:14px;background:var(--color-bg-2);color:var(--color-text-0);" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing&&event.keyCode!==229){event.preventDefault();sendAiChat();}"></textarea>
               <button class="btn btn-gold" onclick="sendAiChat()" id="ai-chat-send-btn" style="padding:10px 20px;height:fit-content;">发送</button>
             </div>
           </div>
