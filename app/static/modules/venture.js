@@ -16,13 +16,13 @@
   const API = '/api/venture/overview';
   const WKEY = 'finvue.venture.watch';
   const CKEY = 'finvue.venture.compare';
-  const TABS = ['map', 'funds', 'compare', 'timeline', 'chain'];
+  const TABS = ['capital', 'map', 'funds', 'compare', 'timeline', 'chain'];
   const CMP_MAX = 4;
 
   const state = {
-    data: null, tab: 'map', cat: 'all', q: '',
+    data: null, tab: 'capital', cat: 'all', q: '',
     onlyWatch: false, fundId: null, chainId: null, openRow: -1,
-    compare: [], tlProject: null, tlq: '', tlCat: 'all', tlDir: null
+    compare: [], tlProject: null, tlq: '', tlCat: 'all', tlDir: null, capSector: null
   };
 
   const $ = (s, r) => (r || document).querySelector(s);
@@ -95,6 +95,127 @@
     window.scrollTo(0, 0);
   }
 
+  /* ══════════ 资金推演（按赛道：谁在投） ══════════ */
+  // trends.name <-> 机构 dirs 的匹配规则（趋势名是中文赛道说法，dirs 更细）。
+  // 用「包含任一关键词」把赛道映射到「主投方向命中」的机构，避免编造关联。
+  const SECTOR_KW = {
+    '具身智能': ['具身智能', '机器人'],
+    '算力': ['半导体', 'AI 基础设施', '算力'],
+    'AI 基础模型': ['AI 应用', 'AI 基础设施', '大模型'],
+    'AI 硬件': ['AI 硬件', '消费科技', '智能硬件'],
+    '医疗健康': ['医疗健康', '生命科学', '生物医药', '创新药', '高端器械', '医疗器械'],
+    '商业航天': ['商业航天', '先进制造'],
+    '智能驾驶': ['自动驾驶', '智能驾驶'],
+    '企业服务': ['企业服务', 'B2B', '消费互联网', 'SaaS'],
+  };
+  function sectorKeywords(trendName) {
+    const hit = Object.keys(SECTOR_KW).find((k) => trendName.includes(k));
+    return hit ? SECTOR_KW[hit] : [trendName];
+  }
+  function fundsForSector(trend) {
+    const kws = sectorKeywords(trend.name);
+    return (state.data.funds || []).filter((f) => (f.dirs || []).some((d) => kws.some((k) => d.includes(k) || k.includes(d))));
+  }
+  /** 从 funding 文本里抽「亿元」数字，仅当是确定数值（如 735 亿元）才返回，定性描述返回 null。 */
+  function fundingAmount(text) {
+    const m = String(text || '').match(/([\d.]+)\s*亿元/);
+    if (!m) return null;
+    // 排除「单笔 1—10 亿元」这类区间/单笔描述：要求数字前不是「单笔/单轮/头」等
+    if (/单笔|单轮|头部|数亿|数十/.test(text)) return null;
+    return parseFloat(m[1]);
+  }
+
+  function renderCapital() {
+    const trends = (state.data.trends || []).slice();
+    if (!trends.length) { $('#view').innerHTML = emptyBox('暂无赛道数据', '数据文件里还没有配置趋势。'); return; }
+
+    // 立即可比的排序依据：heat（数据里真实存在）。金额只作辅助说明，不臆造。
+    const sorted = trends.slice().sort((a, b) => b.heat - a.heat);
+    const maxHeat = Math.max(...sorted.map((t) => t.heat), 1);
+    const topHeat = sorted[0] ? sorted[0].heat : 0;
+
+    // 选中赛道（默认热度第一）
+    if (!state.capSector || !sorted.some((t) => t.name === state.capSector)) state.capSector = sorted[0].name;
+    const cur = sorted.find((t) => t.name === state.capSector);
+    const curFunds = cur ? fundsForSector(cur) : [];
+
+    // 数字 KPI：可量化口径
+    const hardAmt = sorted.map((t) => fundingAmount(t.funding)).filter((x) => x != null);
+    const maxAmt = hardAmt.length ? Math.max(...hardAmt) : null;
+    const maxAmtName = maxAmt != null ? (sorted.find((t) => fundingAmount(t.funding) === maxAmt) || {}).name : null;
+
+    const rows = sorted.map((t) => {
+      const on = t.name === state.capSector;
+      const pct = Math.round((t.heat / maxHeat) * 100);
+      const isTop = t.heat === topHeat;
+      const amt = fundingAmount(t.funding);
+      return `<button class="srow${on ? ' on' : ''}" data-capsec="${esc(t.name)}" aria-pressed="${on}">
+        <div class="sn">${esc(t.name)}${isTop ? '<span class="top-badge">热度第一</span>' : ''}
+          <small>竞争 ${t.competition} · ${esc(t.deals)}</small></div>
+        <div class="track"><span class="fill" style="width:${pct}%"></span>
+          <span class="amt">${amt != null ? esc(t.funding) : esc(t.funding)}</span></div>
+        <div class="hv"><b>${t.heat}</b><small>HEAT</small></div>
+      </button>`;
+    }).join('');
+
+    const cards = curFunds.length ? curFunds.map((f) => {
+      const picks = (f.picks || []).map((pk) =>
+        `<span class="pk${pk.hi ? ' hi' : ''}" data-goproj="${esc(pk.n)}" title="看 ${esc(pk.n)} 时间线">${esc(pk.n)}</span>`).join('');
+      const hi = (f.picks || []).filter((p) => p.hi).length;
+      return `<div class="wcard">
+        <div class="wh"><span class="nm" data-gofund="${esc(f.id)}">${esc(f.name)}</span><span class="en">${esc(f.en)}</span></div>
+        <div class="picks">${picks || '<span style="font-size:11px;color:var(--fg3)">暂无代表案例</span>'}</div>
+        <div class="meta"><span>出手 <b>${(f.picks || []).length}</b></span><span>重点 <b>${hi}</b></span><span>${esc(f.stage)}</span></div>
+      </div>`;
+    }).join('') : `<div class="cap-note">这个赛道暂无可对应到「主投方向」的机构记录。</div>`;
+
+    $('#view').innerHTML = `
+      <section class="head slim">
+        <div class="wrap head-grid">
+          <div>
+            <h1 class="big"><span>钱往</span><span>哪里去</span></h1>
+            <p class="sub">按赛道看资金热度排行，点任意一条，看看到底是哪几家机构在押——以及它们各自押了谁。</p>
+          </div>
+          <div class="head-c">
+            <svg class="mtx" viewBox="0 0 120 96" aria-hidden="true">
+              ${[0, 1, 2, 3].map((r) => [0, 1, 2, 3].map((c) =>
+                `<rect x="${c * 30}" y="${r * 26}" width="13" height="13" opacity="${(r + c) % 4 === 3 ? '.18' : '1'}"/>`).join('')).join('')}
+            </svg>
+          </div>
+          <div class="head-r">
+            <span class="lb">Capital flow</span>
+            <p>热度＝公开融资密度</p>
+            <p>点赛道看谁在投</p>
+            <p>点项目看进入轮次</p>
+          </div>
+        </div>
+      </section>
+
+      <div class="wrap">
+        <div class="cap-kpis">
+          <div><b>${topHeat}</b><span>最高热度 · ${esc(sorted[0] ? sorted[0].name : '—')}</span></div>
+          <div><b>${(state.data.funds || []).length}</b><span>可映射机构 · 覆盖 ${sorted.filter((t) => fundsForSector(t).length).length} 个赛道</span></div>
+          <div><b>${sorted.length}</b><span>追踪赛道</span></div>
+        </div>
+        <p class="cap-note">口径：热度为公开融资事件密度与金额的定性排序（0—100），可横向比较；「融资规模」多为定性描述，仅「具身智能」披露了明确的 735 亿元，故不把定性文字当作可比数字。</p>
+
+        <div class="sh" style="margin-top:34px"><i>01</i><h2>赛道资金热度</h2><em>点击排序 / 查看</em></div>
+        <div class="sbar" role="list">${rows}</div>
+
+        <div class="sh" style="margin-top:44px"><i>02</i><h2>谁在投「${esc(cur ? cur.name : '—')}」</h2>
+          <em>${curFunds.length} 家机构</em></div>
+        <div class="who-invest">
+          <div class="wi-hd">
+            <span class="t">${esc(cur ? cur.name : '—')}</span>
+            <span class="m">热度 ${cur ? cur.heat : '—'} · 融资 ${esc(cur ? cur.funding : '')} · ${esc(cur ? cur.deals : '')}</span>
+            <button class="pill go" data-tlcat="${esc(dirToCat(sectorKeywords(cur ? cur.name : '')[0] || ''))}">看该方向时间线</button>
+          </div>
+          <p class="wi-sub">下面这些机构的主投方向命中该赛道；点机构名看它的完整投资清单，点项目名看进入时间线。</p>
+          <div class="wi-grid">${cards}</div>
+        </div>
+      </div>`;
+  }
+
   /* ══════════ 产业地图 ══════════ */
   function renderMap() {
     const d = state.data;
@@ -119,6 +240,9 @@
         <td colspan="6"><div class="xp-in">
           <p>${esc(t.comment)}</p>
           <div class="e">入场切口<b>${esc(t.entry)}</b></div>
+          <div class="acts" style="margin-top:14px">
+            <button class="pill" data-gocap="${esc(t.name)}">谁在投这条赛道 →</button>
+          </div>
         </div></td>
       </tr>`;
     }).join('');
@@ -911,7 +1035,8 @@
   /* ══════════ 调度 ══════════ */
   function render() {
     if (!state.data) return;
-    if (state.tab === 'map') renderMap();
+    if (state.tab === 'capital') renderCapital();
+    else if (state.tab === 'map') renderMap();
     else if (state.tab === 'funds') renderFunds();
     else if (state.tab === 'compare') renderCompare();
     else if (state.tab === 'timeline') renderTimeline();
@@ -941,13 +1066,27 @@
       return;
     }
 
+    // 产业地图：从赛道行跳到「资金推演」，选中该赛道看谁在投
+    const gocap = e.target.closest('[data-gocap]');
+    if (gocap) {
+      state.capSector = gocap.dataset.gocap;
+      if (state.tab === 'capital') renderCapital(); else navigate('capital');
+      return;
+    }
+
+    // 资金推演：选择赛道
+    const capsec = e.target.closest('[data-capsec]');
+    if (capsec) { state.capSector = capsec.dataset.capsec; renderCapital(); return; }
+
     // 时间线：切换方向（赛道）
     const tlcat = e.target.closest('[data-tlcat]');
     if (tlcat) {
       state.tlCat = tlcat.dataset.tlcat;
       state.tlDir = null; // 点赛道 = 去掉具体方向，回到大类
       state.tlProject = null;
-      renderTimeline();
+      // 已在时间线：就地重绘；否则从别的页（如资金推演）跳转过去
+      if (state.tab === 'timeline') renderTimeline();
+      else navigate('timeline');
       return;
     }
 
