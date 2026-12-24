@@ -16,13 +16,13 @@
   const API = '/api/venture/overview';
   const WKEY = 'finvue.venture.watch';
   const CKEY = 'finvue.venture.compare';
-  const TABS = ['map', 'funds', 'compare', 'chain'];
+  const TABS = ['map', 'funds', 'compare', 'timeline', 'chain'];
   const CMP_MAX = 4;
 
   const state = {
     data: null, tab: 'map', cat: 'all', q: '',
     onlyWatch: false, fundId: null, chainId: null, openRow: -1,
-    compare: []
+    compare: [], tlProject: null, tlq: ''
   };
 
   const $ = (s, r) => (r || document).querySelector(s);
@@ -315,6 +315,71 @@
     </div>`;
   }
 
+  /* ══════════ 轮次轴（融资阶段时间线） ══════════ */
+  // 标准融资轮次序列；不是日历时间，而是「阶段轴」。数据源只披露轮次、不含逐笔日期，
+  // 因此以轮次先后来表达「谁先进/谁后跟进」，避免编造不存在的日期。
+  const ROUNDS = [
+    { k: 'seed',  label: '种子',   short: '种子' },
+    { k: 'angel', label: '天使',   short: '天使' },
+    { k: 'prea',  label: 'Pre-A',  short: 'Pre-A' },
+    { k: 'a',     label: 'A 轮',   short: 'A' },
+    { k: 'b',     label: 'B 轮',   short: 'B' },
+    { k: 'c',     label: 'C 轮',   short: 'C' },
+    { k: 'preipo',label: 'Pre-IPO',short: 'IPO前' },
+    { k: 'growth',label: '成长期', short: '成长期' },
+  ];
+  const _RIDX = Object.fromEntries(ROUNDS.map((r, i) => [r.k, i]));
+  const _GROWTH = _RIDX.growth;
+
+  /** 把任意轮次文本解析为 { idx, follow }；无法归入序列返回 null。 */
+  function parseRound(text) {
+    const s = String(text || '').trim();
+    if (!s) return null;
+    const follow = /追投|加注|跟投|持续|各阶段|早期/.test(s);
+    if (/种子/.test(s)) return { idx: _RIDX.seed, follow };
+    if (/天使/.test(s)) return { idx: _RIDX.angel, follow };
+    if (/Pre-?IPO/i.test(s)) return { idx: _RIDX.preipo, follow };
+    if (/成长期/.test(s)) return { idx: _RIDX.growth, follow };
+    if (/Pre-?\s*A/i.test(s)) return { idx: _RIDX.prea, follow };
+    if (/A\s*\+|A\s*轮/.test(s)) return { idx: _RIDX.a, follow };
+    if (/B\s*\+|B\s*轮/.test(s)) return { idx: _RIDX.b, follow };
+    if (/C\s*\+|C\s*轮/.test(s)) return { idx: _RIDX.c, follow };
+    if (/早期|各阶段/.test(s)) return { idx: _RIDX.angel, follow: true };
+    return null;
+  }
+
+  /** 汇总某项目在各机构处的进入轮次。 */
+  function projectEvents(name, funds) {
+    const ev = [];
+    (funds || []).forEach((f) => {
+      (f.picks || []).forEach((p) => {
+        if (p.n !== name) return;
+        const r = parseRound(p.round);
+        ev.push({ fundId: f.id, fundName: f.name, fundEn: f.en, round: p.round || '', hi: !!p.hi, idx: r ? r.idx : null, follow: r ? r.follow : false });
+      });
+    });
+    return ev;
+  }
+
+  /** 项目时间线的三段式读数：最早进入 / 最晚进入 / 跨轮加注。 */
+  function timelineReadout(ev) {
+    const dated = ev.filter((e) => e.idx != null).sort((a, b) => a.idx - b.idx);
+    const out = { earliest: null, latest: null, deepest: null, followers: [] };
+    if (!dated.length) return out;
+    const minIdx = dated[0].idx;
+    const maxIdx = dated[dated.length - 1].idx;
+    out.earliest = dated.filter((e) => e.idx === minIdx);
+    out.latest = dated.filter((e) => e.idx === maxIdx);
+    // 同一机构出现多次、且轮次跨越 => 加注
+    const byFund = {};
+    dated.forEach((e) => { (byFund[e.fundId] = byFund[e.fundId] || []).push(e); });
+    Object.keys(byFund).forEach((fid) => {
+      const list = byFund[fid];
+      if (list.length > 1 && new Set(list.map((x) => x.idx)).size > 1) out.followers.push(fid);
+    });
+    return out;
+  }
+
   /* ══════════ 机构对比（以资本为主体，竖排投资清单） ══════════ */
   function allDirs() {
     const set = new Set();
@@ -458,6 +523,176 @@
       </div>`;
   }
 
+  /* ══════════ 进入时间线 ══════════ */
+  function projectList() {
+    const seen = new Map();
+    (state.data.funds || []).forEach((f) => (f.picks || []).forEach((p) => {
+      seen.set(p.n, (seen.get(p.n) || 0) + 1);
+    }));
+    return [...seen.entries()].map(([n, c]) => ({ n, c }));
+  }
+
+  /** 把某项目的所有出手，按「机构」聚合成一条通道：entryIdx 为最早进入轮次。 */
+  function lanesByFund(events) {
+    const map = new Map();
+    events.forEach((e) => {
+      if (!map.has(e.fundId)) {
+        map.set(e.fundId, { fundId: e.fundId, fundName: e.fundName, fundEn: e.fundEn, picks: [], entryIdx: null, maxIdx: null });
+      }
+      const lane = map.get(e.fundId);
+      lane.picks.push(e);
+      if (e.idx != null) {
+        lane.entryIdx = lane.entryIdx == null ? e.idx : Math.min(lane.entryIdx, e.idx);
+        lane.maxIdx = lane.maxIdx == null ? e.idx : Math.max(lane.maxIdx, e.idx);
+      }
+    });
+    const lanes = [...map.values()];
+    lanes.sort((a, b) => {
+      const ai = a.entryIdx == null ? 99 : a.entryIdx, bi = b.entryIdx == null ? 99 : b.entryIdx;
+      return ai - bi || a.fundName.localeCompare(b.fundName, 'zh');
+    });
+    return lanes;
+  }
+
+  function renderTimeline() {
+    const funds = state.data.funds || [];
+    if (!funds.length) { $('#view').innerHTML = emptyBox('暂无机构数据', '数据文件里还没有配置机构。'); return; }
+
+    const projs = projectList().sort((a, b) => b.c - a.c || a.n.localeCompare(b.n, 'zh'));
+    state.tlProject = projs.some((x) => x.n === state.tlProject) ? state.tlProject : (projs[0] ? projs[0].n : null);
+    const cur = state.tlProject;
+
+    const qn = norm(state.tlq || '');
+    const visible = qn ? projs.filter((x) => norm(x.n).includes(qn)) : projs;
+    const picker = visible.map((x) => {
+      const on = x.n === cur;
+      return `<button class="pick${on ? ' on' : ''}" data-tlp="${esc(x.n)}" aria-pressed="${on}"
+          title="${x.c} 家资本投过">${on ? '<span class="mk">✓</span>' : ''}${esc(x.n)}${x.c > 1 ? `<span class="mk" style="opacity:${on ? 1 : .5}">${x.c}</span>` : ''}</button>`;
+    }).join('') || '<span style="font-size:11px;color:var(--fg3)">没有匹配的项目</span>';
+
+    const head = `
+      <section class="head slim">
+        <div class="wrap head-grid">
+          <div>
+            <h1 class="big"><span>谁先进</span><span>谁跟进</span></h1>
+            <p class="sub">先挑一个项目，再看各家资本分别在哪一轮进来。实心块是首次进入，虚线是后续跟投/加注。</p>
+          </div>
+          <div class="head-c">
+            <svg class="stp" viewBox="0 0 140 96" aria-hidden="true">
+              <rect x="0" y="76" width="30" height="20"/><rect x="44" y="48" width="30" height="48"/>
+              <rect x="88" y="18" width="30" height="78"/>
+            </svg>
+          </div>
+          <div class="head-r">
+            <span class="lb">Entry timeline</span>
+            <p>横轴＝融资轮次</p>
+            <p>实心＝首次进入</p>
+            <p>虚线＝后续加注跟进</p>
+          </div>
+        </div>
+      </section>`;
+
+    const pickerBar = `
+      <div class="sh" style="margin-top:0"><i>01</i><h2>选择项目</h2>
+        <em>${projs.length} 个项目 · 「${esc(cur || '—')}」${(projs.find((x) => x.n === cur) || {}).c || 0} 家资本</em></div>
+      <div class="tl-search-wrap"><input id="tlq" class="tl-search" type="search" placeholder="搜索项目…" value="${esc(state.tlq || '')}" autocomplete="off"></div>
+      <div class="cmp-pick"><span class="lbl">项目</span>${picker}</div>`;
+
+    const evAll = cur ? projectEvents(cur, funds) : [];
+    const lanes = lanesByFund(evAll);
+    if (!lanes.length) {
+      $('#view').innerHTML = `${head}${pickerBar}
+        <div class="wrap"><div class="emptybox" style="padding:80px 0"><h3>这个项目暂无机构数据</h3>
+        <p>换一个项目试试。</p></div></div>`;
+      return;
+    }
+
+    // 站点范围：从最早进入到最晚进入/加注的轮次
+    const allIdx = [];
+    lanes.forEach((l) => l.picks.forEach((p) => { if (p.idx != null) allIdx.push(p.idx); }));
+    const minI = allIdx.length ? Math.min(...allIdx) : 0;
+    const maxI = allIdx.length ? Math.max(...allIdx) : ROUNDS.length - 1;
+    const stOff = minI;
+    const stations = ROUNDS.slice(minI, maxI + 1);
+
+    const stationEls = stations.map((r, i) => {
+      const pos = stOff + i;
+      const busy = lanes.some((l) => l.picks.some((p) => p.idx === pos));
+      const cls = ['stn', busy ? 'busy' : 'dim'].join(' ');
+      return `<div class="${cls}"><div class="sl">${String(i + 1).padStart(2, '0')}</div><div class="sn">${esc(r.label)}</div></div>`;
+    }).join('');
+
+    // 每个机构一条 lane（按机构去重）
+    const laneEls = lanes.map((l) => {
+      const cells = stations.map((r, i) => {
+        const pos = stOff + i;
+        const here = l.picks.filter((p) => p.idx === pos).sort((a, b) => (b.follow ? 0 : 1) - (a.follow ? 0 : 1));
+        if (!here.length) return `<div class="cell empty"></div>`;
+        const isEnter = pos === l.entryIdx;
+        const label = here.map((h) => h.round).join(' / ');
+        return `<div class="cell ${isEnter ? 'enter' : 'follow'}" title="${esc(l.fundName)} · ${esc(label)}">
+            <div class="bar">${esc(label)}</div></div>`;
+      }).join('');
+      return `<div class="lane">
+        <div class="who" data-gofund="${esc(l.fundId)}" role="link" tabindex="0" title="查看 ${esc(l.fundName)}">${esc(l.fundName)}<i>${esc(l.fundEn || '')}</i></div>
+        <div class="cells">${cells}</div>
+      </div>`;
+    }).join('');
+
+    // 读数：以「每个机构的最早进入轮次」为准
+    const dated = lanes.filter((l) => l.entryIdx != null);
+    const fmt = (arr) => arr.length ? arr.map((l) => `${esc(l.fundName)}（${esc(l.picks.find((p) => p.idx === l.entryIdx)?.round || ROUNDS[l.entryIdx].label)}）`).join('、') : '—';
+    const rows = [];
+    if (dated.length) {
+      const minE = Math.min(...dated.map((l) => l.entryIdx));
+      const maxE = Math.max(...dated.map((l) => l.entryIdx));
+      const firsts = dated.filter((l) => l.entryIdx === minE);
+      const lasts = dated.filter((l) => l.entryIdx === maxE);
+      rows.push(`<div class="row"><span class="t">最早进入</span><span class="d">${fmt(firsts)}</span></div>`);
+      if (!(firsts.length === dated.length && minE === maxE)) {
+        rows.push(`<div class="row"><span class="t">最晚进入</span><span class="d">${fmt(lasts)}</span></div>`);
+      }
+      const followers = dated.filter((l) => l.maxIdx != null && l.maxIdx > l.entryIdx);
+      if (followers.length) {
+        rows.push(`<div class="row"><span class="t">跨轮加注</span><span class="d">${followers.map((l) => esc(l.fundName)).join('、')}</span></div>`);
+      }
+      const gap = maxE - minE;
+      rows.push(`<div class="row"><span class="t">入场间隔</span><span class="d"><b>${gap <= 0 ? '同一轮' : '相隔 ' + gap + ' 个轮次'}</b>　${esc(ROUNDS[minE].label)} → ${esc(ROUNDS[maxE].label)}</span></div>`);
+    } else {
+      rows.push('<div class="row"><span class="t" style="color:var(--fg3);font-weight:400">该项目的轮次信息不足，无法排出先后</span></div>');
+    }
+
+    $('#view').innerHTML = `${head}${pickerBar}
+      <div class="wrap">
+        <div class="sh" style="margin-top:30px"><i>02</i><h2>${esc(cur)} 的进入时间线</h2>
+          <em>${lanes.length} 家资本 · 横轴为融资轮次</em></div>
+        <div class="tl-cards">
+          <div class="tlc">
+            <div class="tlc-hd">
+              <span class="pn">${esc(cur)}</span>
+              <span class="bd">${lanes.length} 家资本进场</span>
+              <span class="tie">越靠左＝越早，越靠右＝越晚</span>
+            </div>
+            <div class="tl-track">
+              <div class="tl-rail"></div>
+              <div class="tl-stations">${stationEls}</div>
+            </div>
+            <div class="tl-lanes">${laneEls}</div>
+            <div class="tl-legend">
+              <span class="k"><span class="sw solid"></span>首次进入（标注当时轮次）</span>
+              <span class="k"><span class="sw dash"></span>后续跟投 / 加注</span>
+              <span class="k">点击左侧机构名可查看该机构清单</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sh" style="margin-top:44px"><i>03</i><h2>谁先谁后</h2><em>Round-up</em></div>
+        <div class="tl-sum"><h4>${esc(cur)} · 进场读数</h4>${rows.join('')}</div>
+
+        <p class="tl-note">说明：数据源按「融资轮次」披露，不含逐笔日期，故以轮次先后表达进入顺序，而非日历时间；同一机构多次出手、轮次递增即视为跟投/加注。</p>
+      </div>`;
+  }
+
   /* ══════════ 产业链 ══════════ */
   const LV = { '低': 1, '中低': 2, '中': 3, '中高': 4, '高': 5, '极高': 6 };
   function bars(b) {
@@ -588,6 +823,7 @@
     if (state.tab === 'map') renderMap();
     else if (state.tab === 'funds') renderFunds();
     else if (state.tab === 'compare') renderCompare();
+    else if (state.tab === 'timeline') renderTimeline();
     else renderChain();
     syncChrome();
   }
@@ -613,6 +849,10 @@
       });
       return;
     }
+
+    // 时间线：切换项目
+    const tlp = e.target.closest('[data-tlp]');
+    if (tlp) { state.tlProject = tlp.dataset.tlp; renderTimeline(); return; }
 
     const star = e.target.closest('[data-star]');
     if (star) {
@@ -694,6 +934,22 @@
     state.onlyWatch = !state.onlyWatch;
     if (state.onlyWatch && state.tab !== 'funds') { navigate('funds'); return; }
     render();
+  });
+
+  // 时间线项目搜索（防抖）
+  let tlt = null;
+  document.addEventListener('input', (e) => {
+    if (!e.target || e.target.id !== 'tlq') return;
+    const val = e.target.value;
+    clearTimeout(tlt);
+    tlt = setTimeout(() => {
+      state.tlq = val.trim();
+      // 只重绘，保留输入焦点与光标
+      const pos = e.target.selectionStart;
+      renderTimeline();
+      const box = document.getElementById('tlq');
+      if (box) { box.focus(); try { box.setSelectionRange(pos, pos); } catch (_) {} }
+    }, 160);
   });
 
   let qt = null;

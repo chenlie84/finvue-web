@@ -405,6 +405,76 @@ tr[data-row]:focus-visible { outline-offset: -2px; }
 .shared-row .t{font-size:12.5px;color:var(--fg);font-weight:500;letter-spacing:-.008em;min-width:0}
 .shared-row .who{margin-left:auto;display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
 .shared-row .who i{font-style:normal;font-size:10px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--fg2)}
+
+/* ══════════ 进入时间线（以轮次为轴） ══════════ */
+.tl-note{font-size:11px;color:var(--fg3);margin:6px 0 0;line-height:1.7}
+.tl-cards{display:flex;flex-direction:column;gap:16px;margin-top:8px}
+.tlc{border:1px solid var(--line);border-radius:14px;background:var(--color-bg-1,var(--bg));padding:18px 20px 20px}
+.tlc-hd{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.tlc-hd .pn{font-size:16px;font-weight:500;letter-spacing:-.018em;color:var(--fg)}
+.tlc-hd .bd{font-size:10px;letter-spacing:.04em;color:var(--fg3);padding:1px 8px;border:1px solid var(--line);border-radius:999px}
+.tlc-hd .tie{margin-left:auto;font-size:10.5px;color:var(--fg3)}
+.tlc-hd .tie b{color:var(--fg2);font-weight:500}
+
+/* 轨道 */
+.tl-track{position:relative;margin:0;padding:0}
+.tl-rail{position:absolute;left:0;right:0;top:15px;height:1px;background:var(--line);z-index:0}
+.tl-stations{position:relative;display:flex;justify-content:space-between;gap:6px;z-index:1}
+.stn{flex:1 1 0;min-width:0;text-align:center;position:relative;padding-top:26px;
+  transition:opacity .18s ease,filter .18s ease}
+.stn::before{content:"";position:absolute;top:11px;left:50%;transform:translateX(-50%);
+  width:9px;height:9px;border-radius:50%;background:var(--bg);border:1.5px solid var(--fg3);transition:all .18s ease}
+.stn.dim{opacity:.4;filter:grayscale(1)}
+.stn .sl{font-size:9px;color:var(--fg3);font-family:var(--mono);letter-spacing:0;margin-bottom:4px}
+.stn .sn{font-size:11px;color:var(--fg3);letter-spacing:-.005em;line-height:1.35}
+/* 有机构的站点 */
+.stn.busy::before{background:var(--fg);border-color:var(--fg);width:11px;height:11px;top:10px}
+.stn.busy .sn{color:var(--fg2)}
+/* 最新/最远站点加粗 */
+.stn.lead .sn{color:var(--fg)}
+
+/* 机构通道 */
+.tl-lanes{margin-top:16px;display:flex;flex-direction:column;gap:9px}
+.lane{display:grid;grid-template-columns:minmax(88px,132px) minmax(0,1fr);gap:14px;align-items:center}
+.lane .who{font-size:12px;color:var(--fg);letter-spacing:-.01em;line-height:1.3;text-align:right;padding-right:2px}
+.lane .who i{display:block;font-style:normal;font-size:9px;color:var(--fg3);letter-spacing:.02em;margin-top:2px}
+.lane .cells{display:flex;justify-content:space-between;gap:6px}
+.cell{flex:1 1 0;min-width:0;height:26px;position:relative}
+.cell .bar{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  border-radius:6px;font-size:10px;letter-spacing:.01em;padding:0 4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+/* 进入点（首次出现的站点）：实心块，标注轮次 */
+.enter .bar{background:var(--solid);color:var(--solid-fg)}
+/* 之后的动作（跟进/加注）：空心虚框 */
+.follow .bar{background:transparent;border:1px dashed var(--line);color:var(--fg2)}
+/* 空站点：不画 */
+.cell.empty .bar{background:transparent;border:0}
+.cell .mk2{position:absolute;top:-4px;right:2px;font-size:8px;line-height:1;color:var(--fg3)}
+.tl-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:10.5px;color:var(--fg3);align-items:center}
+.tl-legend .k{display:inline-flex;align-items:center;gap:6px}
+.tl-legend .sw{width:16px;height:12px;border-radius:4px}
+.tl-legend .sw.solid{background:var(--solid)}
+.tl-legend .sw.dash{background:transparent;border:1px dashed var(--fg3)}
+
+.tl-sum{border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--color-bg-1,var(--bg2))}
+.tl-sum h4{margin:0 0 12px;font-size:12.5px;font-weight:500;letter-spacing:-.01em}
+.tl-sum .row{display:flex;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid var(--line2)}
+.tl-sum .row:last-child{border-bottom:0}
+.tl-sum .row .t{font-size:12.5px;color:var(--fg);font-weight:500;min-width:0}
+.tl-sum .row .d{margin-left:auto;font-size:11px;color:var(--fg2);text-align:right;white-space:nowrap}
+.tl-sum .row .d b{font-weight:500;color:var(--fg)}
+
+@media (max-width:760px){
+  .stn .sn{font-size:9.5px}
+  .lane{grid-template-columns:minmax(64px,88px) minmax(0,1fr);gap:8px}
+  .lane .who{font-size:10.5px}
+  .cell .bar{font-size:8.5px}
+  .cmp-pick .pick{font-size:11px;padding:5px 11px}
+}
+.tl-search-wrap{margin:2px 0 10px}
+.tl-search{width:220px;max-width:100%;height:32px;padding:0 12px;font:inherit;font-size:12px;
+  color:var(--fg);background:none;border:1px solid var(--line);border-radius:999px;outline:none;transition:border-color .16s}
+.tl-search:focus{border-color:var(--fg)}
+.tl-search::placeholder{color:var(--fg3)}
 </style>
 <link rel="stylesheet" href="/static/modules/indigo.css?v=104">
 </head>
@@ -421,6 +491,7 @@ tr[data-row]:focus-visible { outline-offset: -2px; }
       <button data-tab="map" class="on">产业地图</button>
       <button data-tab="funds">机构图谱</button>
       <button data-tab="compare">机构对比</button>
+      <button data-tab="timeline">进入时间线</button>
       <button data-tab="chain">产业链溯源</button>
     </nav>
     <div class="bar-r">
