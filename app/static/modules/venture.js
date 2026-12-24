@@ -22,7 +22,7 @@
   const state = {
     data: null, tab: 'map', cat: 'all', q: '',
     onlyWatch: false, fundId: null, chainId: null, openRow: -1,
-    compare: [], tlProject: null, tlq: ''
+    compare: [], tlProject: null, tlq: '', tlCat: 'all', tlDir: null
   };
 
   const $ = (s, r) => (r || document).querySelector(s);
@@ -189,6 +189,44 @@
     { k: 'hard', n: '半导体' }, { k: 'med', n: '医疗' }, { k: 'cons', n: '消费 / 企服' }
   ];
 
+  // 具体方向 -> 大类（用于「按方向钻取」；取自真实 dirs 值，另留关键词兜底）
+  const DIR_CAT = {
+    '具身智能': 'ai', 'AI 硬件': 'ai', '自动驾驶': 'ai', 'AI 基础设施': 'ai',
+    '机器人': 'ai', 'AI 应用': 'ai', '天使期硬科技': 'hard',
+    '半导体': 'hard', '商业航天': 'hard', '先进制造': 'hard', '新能源': 'hard',
+    '医疗健康': 'med', '医疗器械': 'med', '生命科学': 'med', '生物医药': 'med',
+    '创新药 / ADC': 'med', '高端器械': 'med',
+    '消费科技': 'cons', 'B2B / 交易平台': 'cons', '大消费': 'cons',
+    '企业服务': 'cons', '消费互联网': 'cons', '消费': 'cons',
+  };
+  const CAT_KEYWORDS = {
+    ai: ['智能', '机器人', 'AI', '自动驾驶', '算法', '大模型'],
+    hard: ['半导体', '芯片', '航天', '先进制造', '新能源', '封装'],
+    med: ['医疗', '生物', '生命科学', '药', '器械', 'ADC'],
+    cons: ['消费', '企业服务', 'SaaS', '交易平台', '互联网'],
+  };
+  function dirMatchesCat(dir, catKey) {
+    if (catKey === 'all') return true;
+    if (DIR_CAT[dir] === catKey) return true;
+    const kws = CAT_KEYWORDS[catKey] || [];
+    return kws.some((k) => dir.includes(k));
+  }
+  function fundMatchesCat(f, catKey) {
+    if (catKey === 'all') return true;
+    return (f.dirs || []).some((d) => dirMatchesCat(d, catKey));
+  }
+  /** 给定具体方向名，返回其所属大类 key（用于钻取时预选赛道）。 */
+  function dirToCat(dir) {
+    for (const c of CATS) {
+      if (c.k !== 'all' && dirMatchesCat(dir, c.k)) return c.k;
+    }
+    return 'all';
+  }
+  function catLabel(key) {
+    const c = CATS.find((x) => x.k === key);
+    return c ? c.n : '全部方向';
+  }
+
   function fundList() {
     let list = (state.data.funds || []).slice();
     if (state.cat !== 'all') list = list.filter((f) => (f.cats || []).includes(state.cat));
@@ -275,7 +313,7 @@
     const on = watch.includes(f.id);
     const cmpOn = state.compare.includes(f.id);
     const cells = picks.map((p) => `
-    <div class="pi"><span class="pn${p.hi ? ' hi' : ''}">${esc(p.n)}</span><span class="rd">${esc(p.round || '')}</span></div>`).join('');
+    <div class="pi"><button class="pnlink${p.hi ? ' hi' : ''}" data-goproj="${esc(p.n)}" title="看 ${esc(p.n)} 的进入时间线">${esc(p.n)}</button><span class="rd">${esc(p.round || '')}</span></div>`).join('');
 
     return `
     <div class="dcols">
@@ -288,12 +326,13 @@
         <div class="acts" style="margin-top:14px">
           <button class="pill${cmpOn ? ' on' : ''}" data-cmp="${esc(f.id)}" aria-pressed="${cmpOn}">${cmpOn ? '✓ 已加入对比' : '＋ 加入对比'}</button>
           <button class="pill" data-tab="compare">查看对比${state.compare.length ? '（' + state.compare.length + '）' : ''}</button>
+          <button class="pill" data-godir="${esc((f.dirs || [])[0] || '')}" ${(f.dirs || []).length ? '' : 'disabled style="opacity:.5"'}>看「${esc((f.dirs || [])[0] || '—')}」时间线</button>
         </div>
         <p class="lede">${esc(f.style)}</p>
 
         <div class="sec">
-          <h3>主投方向<span>Directions</span></h3>
-          <div class="tags">${(f.dirs || []).map((x) => `<span>${esc(x)}</span>`).join('')}</div>
+          <h3>主投方向<span>点方向 → 进入时间线</span></h3>
+          <div class="tags">${(f.dirs || []).map((x) => `<button class="taglink" data-godir="${esc(x)}" title="看这个方向的项目时间线">${esc(x)}</button>`).join('')}</div>
         </div>
 
         <div class="sec">
@@ -524,13 +563,37 @@
   }
 
   /* ══════════ 进入时间线 ══════════ */
+  /** 项目清单：{ n, c, fundIds }，fundIds 为该项目的参与机构（用于按「机构方向」筛选）。 */
   function projectList() {
-    const seen = new Map();
+    const info = new Map(); // name -> Set(fundId)
     (state.data.funds || []).forEach((f) => (f.picks || []).forEach((p) => {
-      seen.set(p.n, (seen.get(p.n) || 0) + 1);
+      if (!info.has(p.n)) info.set(p.n, new Set());
+      info.get(p.n).add(f.id);
     }));
-    return [...seen.entries()].map(([n, c]) => ({ n, c }));
+    return [...info.entries()].map(([n, s]) => ({ n, c: s.size, fundIds: [...s] }));
   }
+  /** 某大类下的机构数量。 */
+  function fundCountInCat(catKey) {
+    if (catKey === 'all') return (state.data.funds || []).length;
+    return (state.data.funds || []).filter((f) => (f.cats || []).includes(catKey)).length;
+  }
+  /** 项目是否被某方向的机构投过。 */
+  function projInCat(proj, catKey) {
+    if (catKey === 'all') return true;
+    return proj.fundIds.some((id) => {
+      const f = (state.data.funds || []).find((x) => x.id === id);
+      return f && (f.cats || []).includes(catKey);
+    });
+  }
+  /** 项目是否被「主投方向包含 dir」的机构投过（比大类更细）。 */
+  function projInDir(proj, dir) {
+    if (!dir) return true;
+    return proj.fundIds.some((id) => {
+      const f = (state.data.funds || []).find((x) => x.id === id);
+      return f && (f.dirs || []).some((d) => d === dir || norm(d) === norm(dir));
+    });
+  }
+  function fundInDir(f, dir) { return !dir || (f.dirs || []).some((d) => d === dir || norm(d) === norm(dir)); }
 
   /** 把某项目的所有出手，按「机构」聚合成一条通道：entryIdx 为最早进入轮次。 */
   function lanesByFund(events) {
@@ -558,9 +621,28 @@
     const funds = state.data.funds || [];
     if (!funds.length) { $('#view').innerHTML = emptyBox('暂无机构数据', '数据文件里还没有配置机构。'); return; }
 
-    const projs = projectList().sort((a, b) => b.c - a.c || a.n.localeCompare(b.n, 'zh'));
+    const catKey = state.tlCat || 'all';
+    const dir = state.tlDir || null;
+    const allProjs = projectList();
+    // 先按大类、再按具体方向（tlDir，若由方向标签下钻而来）筛选项目
+    let projs = allProjs.filter((x) => projInCat(x, catKey) && projInDir(x, dir));
+    projs.sort((a, b) => b.c - a.c || a.n.localeCompare(b.n, 'zh'));
     state.tlProject = projs.some((x) => x.n === state.tlProject) ? state.tlProject : (projs[0] ? projs[0].n : null);
     const cur = state.tlProject;
+
+    // 赛道筛选条（数字＝该方向的机构数）
+    const catChips = CATS.map((c) => {
+      const on = catKey === c.k;
+      return `<button class="cat-chip${on ? ' on' : ''}" data-tlcat="${c.k}" aria-pressed="${on}">${c.n}<span>${fundCountInCat(c.k)}</span></button>`;
+    }).join('');
+    // 面包屑：方向 → 项目（→ 轮次）
+    const crumb = `<div class="tl-crumb">
+        <span class="cstep">${catKey === 'all' ? '全部方向' : esc(catLabel(catKey))}</span>
+        ${dir ? '<span class="csep">›</span><span class="cstep cur" title="具体方向筛选">' + esc(dir) + '</span>' : ''}
+        ${cur ? '<span class="csep">›</span><span class="cstep cur">' + esc(cur) + '</span>' : ''}
+        <span class="csep">›</span><span class="cstep muted">进入轮次</span>
+        ${dir ? '<button class="crumb-x" data-tlcat="' + catKey + '" title="去掉方向筛选">× 去掉「' + esc(dir) + '」</button>' : ''}
+      </div>`;
 
     const qn = norm(state.tlq || '');
     const visible = qn ? projs.filter((x) => norm(x.n).includes(qn)) : projs;
@@ -593,17 +675,26 @@
       </section>`;
 
     const pickerBar = `
-      <div class="sh" style="margin-top:0"><i>01</i><h2>选择项目</h2>
-        <em>${projs.length} 个项目 · 「${esc(cur || '—')}」${(projs.find((x) => x.n === cur) || {}).c || 0} 家资本</em></div>
+      ${crumb}
+      <div class="sh" style="margin-top:0"><i>01</i><h2>选择方向与项目</h2>
+        <em>${projs.length} 个项目${dir ? '（' + esc(dir) + '）' : (catKey === 'all' ? '' : '（' + esc(catLabel(catKey)) + '）')} · 「${esc(cur || '—')}」${(projs.find((x) => x.n === cur) || {}).c || 0} 家资本</em></div>
+      <div class="cat-row"><span class="lbl">方向</span>${catChips}</div>
       <div class="tl-search-wrap"><input id="tlq" class="tl-search" type="search" placeholder="搜索项目…" value="${esc(state.tlq || '')}" autocomplete="off"></div>
       <div class="cmp-pick"><span class="lbl">项目</span>${picker}</div>`;
 
     const evAll = cur ? projectEvents(cur, funds) : [];
-    const lanes = lanesByFund(evAll);
+    let lanes = lanesByFund(evAll);
+    if (catKey !== 'all' || dir) {
+      lanes = lanes.filter((l) => {
+        const f = funds.find((x) => x.id === l.fundId);
+        return f && (catKey === 'all' || (f.cats || []).includes(catKey)) && fundInDir(f, dir);
+      });
+    }
     if (!lanes.length) {
       $('#view').innerHTML = `${head}${pickerBar}
-        <div class="wrap"><div class="emptybox" style="padding:80px 0"><h3>这个项目暂无机构数据</h3>
-        <p>换一个项目试试。</p></div></div>`;
+        <div class="wrap"><div class="emptybox" style="padding:80px 0"><h3>${cur ? '该方向下没有机构投过「' + esc(cur) + '」' : '没有可显示的项目'}</h3>
+        <p>${catKey === 'all' ? '换个关键词试试。' : '换一个方向，或不限方向看全部机构。'}</p>
+        <div class="acts">${catKey === 'all' ? '' : '<button class="pill solid lg" data-tlcat="all">看全部方向</button>'}</div></div></div>`;
       return;
     }
 
@@ -847,6 +938,39 @@
         b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
         if (b.classList.contains('pick')) b.innerHTML = (on ? '<span class="mk">✓</span>' : '') + esc((state.data.funds.find((f) => f.id === b.dataset.cmp) || {}).name || '');
       });
+      return;
+    }
+
+    // 时间线：切换方向（赛道）
+    const tlcat = e.target.closest('[data-tlcat]');
+    if (tlcat) {
+      state.tlCat = tlcat.dataset.tlcat;
+      state.tlDir = null; // 点赛道 = 去掉具体方向，回到大类
+      state.tlProject = null;
+      renderTimeline();
+      return;
+    }
+
+    // 任意处：按方向钻取到时间线（机构详情的方向标签 / 按钮、产业地图的热搜赛道行）
+    const godir = e.target.closest('[data-godir]');
+    if (godir) {
+      const dir = godir.dataset.godir;
+      state.tlDir = dir || null;        // 具体方向（exact）
+      state.tlCat = dirToCat(dir);      // 同时预选大类，便于用户切换
+      state.tlq = '';                   // 不用方向名污染项目搜索
+      state.tlProject = null;           // 自动落到该方向首个项目
+      navigate('timeline');
+      return;
+    }
+
+    // 机构详情/别处：直接打开某项目的时间线
+    const goproj = e.target.closest('[data-goproj]');
+    if (goproj) {
+      state.tlProject = goproj.dataset.goproj;
+      state.tlCat = 'all';
+      state.tlDir = null;
+      state.tlq = '';
+      navigate('timeline');
       return;
     }
 
