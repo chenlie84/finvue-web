@@ -265,3 +265,56 @@ body .icon-badge {
 /* 唯一保留的强调：当前步骤用 Notion 蓝，而不是暖金 */
 #pg-login .lg-steps button i { color: var(--color-text-2) !important; }
 #pg-login .lg-steps button[aria-pressed="true"] i { color: var(--color-accent) !important; }
+
+/* ══════════ 管理后台 · AI 供应商卡片（精简表单） ══════════ */
+.aip-empty{border:1px dashed var(--color-border-strong);border-radius:var(--radius-md);
+  padding:28px 20px;text-align:center;color:var(--color-text-1)}
+.aip-empty p{margin:0 0 14px;font-size:13px}
+
+.aip-card{border:1px solid var(--color-border);border-radius:var(--radius-md);
+  background:var(--color-bg-1);margin-bottom:12px;overflow:hidden}
+.aip-card:last-child{margin-bottom:0}
+
+.aip-head{display:flex;align-items:center;gap:10px;padding:12px 14px;
+  border-bottom:1px solid var(--color-border)}
+.aip-title{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+.aip-name{max-width:220px;font-weight:600;border-color:transparent!important;background:transparent!important;
+  padding-left:4px!important}
+.aip-name:hover,.aip-name:focus{border-color:var(--color-border-strong)!important;background:var(--color-bg-2)!important}
+.aip-model-tag{font-size:11px;color:var(--color-text-2);padding:2px 8px;border-radius:999px;
+  background:var(--color-bg-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px}
+.aip-head-actions{display:flex;align-items:center;gap:10px;flex:none}
+.aip-switch{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--color-text-1);cursor:pointer}
+.aip-del{font-size:11px!important;padding:4px 10px!important}
+
+.aip-dot{width:7px;height:7px;border-radius:50%;flex:none}
+.aip-dot.ok{background:var(--color-green)}
+.aip-dot.warn{background:var(--color-amber)}
+.aip-dot.off{background:var(--color-text-2);opacity:.5}
+
+.aip-body{padding:14px}
+.aip-row{display:flex;gap:12px;align-items:flex-end;margin-bottom:12px;flex-wrap:wrap}
+.aip-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.aip-field.aip-grow{flex:1;min-width:180px}
+.aip-field.aip-actions{flex-direction:row;align-items:center;gap:8px}
+.aip-lb{font-size:11px;color:var(--color-text-2);letter-spacing:.02em}
+.aip-lb .aip-ok{font-style:normal;color:var(--color-green);font-size:10px}
+.aip-check{flex-direction:row;align-items:center;gap:8px;font-size:12px;color:var(--color-text-1);padding-bottom:8px}
+
+.aip-hint{margin:0 0 10px;font-size:11.5px;line-height:1.65;color:var(--color-text-2);
+  padding-left:9px;border-left:2px solid var(--color-border-strong)}
+.aip-test-result{font-size:11.5px;max-width:420px;line-height:1.5;word-break:break-word;white-space:normal}
+
+.aip-adv{border-top:1px dashed var(--color-border);padding-top:10px;margin-top:4px}
+.aip-adv summary{cursor:pointer;font-size:11.5px;color:var(--color-text-2);list-style:none;user-select:none}
+.aip-adv summary::-webkit-details-marker{display:none}
+.aip-adv summary::before{content:"▸ ";}
+.aip-adv[open] summary::before{content:"▾ ";}
+.aip-adv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:12px}
+
+@media (max-width:720px){
+  .aip-name{max-width:none}
+  .aip-model-tag{display:none}
+  .aip-row{flex-direction:column;align-items:stretch}
+  .aip-field.aip-actions{justify-content:flex-start}
+}

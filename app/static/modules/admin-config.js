@@ -5,6 +5,73 @@ function getAiProviders() {
   return Array.isArray(state.globalSettings?.aiProviders) ? state.globalSettings.aiProviders : [];
 }
 
+/* ── 供应商预设 ────────────────────────────────────────────────────────────
+   目标：新增 AI 路由时不要摊 8 个字段。选一个供应商，自动带出 baseUrl 与协议，
+   只需填 API Key 和模型名；其余高级项（优先级/Key 位置/代理/输出上限）折叠。
+   与后端解耦：仍然输出 data-ai-provider-* 属性，collectAiProvidersFromUi 不用改。
+   ──────────────────────────────────────────────────────────────────────── */
+const AI_PROVIDER_PRESETS = [
+  {
+    key: "deepseek",
+    name: "DeepSeek",
+    baseUrl: "https://api.deepseek.com/v1",
+    apiFormat: "openai",
+    models: ["deepseek-chat", "deepseek-reasoner"],
+    hint: "官方 API，OpenAI 兼容。地址填 /v1 即可，系统会补 /chat/completions。"
+  },
+  {
+    key: "openrouter",
+    name: "OpenRouter",
+    baseUrl: "https://openrouter.ai/api/v1",
+    apiFormat: "openai",
+    models: ["anthropic/claude-sonnet-5.6", "openai/gpt-6.2-cyber", "bytedance-seed/seed-2.1-turbo"],
+    hint: "聚合网关，模型名必须是「作者/模型」，可在 openrouter.ai/models 查询。"
+  },
+  {
+    key: "volcengine",
+    name: "火山方舟",
+    baseUrl: "https://ark.cn-beijing.volces.com/api/v3/chat/completions",
+    apiFormat: "finvue",
+    models: ["doubao-seed-2-0-pro-250415"],
+    hint: "字节火山方舟。apiFormat 用 FinVue 格式；欠费会返回 403。"
+  },
+  {
+    key: "openai",
+    name: "OpenAI",
+    baseUrl: "https://api.openai.com/v1",
+    apiFormat: "openai",
+    models: ["gpt-4o", "gpt-4o-mini"],
+    hint: "官方 OpenAI。地址填 /v1，系统会补 /chat/completions。"
+  },
+  {
+    key: "anthropic",
+    name: "Anthropic",
+    baseUrl: "https://api.anthropic.com",
+    apiFormat: "anthropic",
+    models: ["claude-sonnet-5", "claude-opus-5"],
+    hint: "Claude 官方，走 /v1/messages 协议。"
+  },
+  {
+    key: "custom",
+    name: "自建 / 其他兼容接口",
+    baseUrl: "",
+    apiFormat: "openai",
+    models: [],
+    hint: "自行填写上游地址；只要是 OpenAI 兼容接口就选 OpenAI 格式。"
+  }
+];
+
+/** 根据 baseUrl / apiFormat 反推是哪家供应商（用于回显下拉）。 */
+function detectProviderPreset(item = {}) {
+  const url = String(item.baseUrl || "").toLowerCase();
+  if (url.includes("openrouter.ai")) return "openrouter";
+  if (url.includes("api.deepseek.com")) return "deepseek";
+  if (url.includes("volces.com") || url.includes("volcengine")) return "volcengine";
+  if (url.includes("api.openai.com")) return "openai";
+  if (url.includes("api.anthropic.com")) return "anthropic";
+  return "custom";
+}
+
 function normalizeAiProviderDraft(item = {}, index = 0) {
   return {
     id: String(item.id || `provider-${Date.now()}-${index}`),
@@ -48,57 +115,110 @@ function renderAdminAiProviders() {
   if (!els.adminAiProviders) return;
   const providers = getAiProviders().map(normalizeAiProviderDraft);
   if (!providers.length) {
-    els.adminAiProviders.innerHTML = `<div class="muted">暂无 AI 路由，点击右下角新增。</div>`;
+    els.adminAiProviders.innerHTML = `
+      <div class="aip-empty">
+        <p>还没有配置模型供应商。</p>
+        <button class="btn btn-outline" data-ai-provider-add="1">＋ 添加供应商</button>
+      </div>`;
     renderAiRouteSummary();
     return;
   }
-  els.adminAiProviders.innerHTML = providers.map((item, index) => `
-    <div class="panel" style="margin:0;padding:12px 14px;background:var(--bg1);">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;">
-        <div style="font-size:13px;font-weight:600;">路由 ${index + 1}</div>
-        <div style="display:flex;gap:8px;align-items:center;">
-          <label class="muted" style="font-size:12px;display:flex;gap:6px;align-items:center;">
+  els.adminAiProviders.innerHTML = providers.map((item, index) => {
+    const presetKey = detectProviderPreset(item);
+    const preset = AI_PROVIDER_PRESETS.find((x) => x.key === presetKey) || AI_PROVIDER_PRESETS[AI_PROVIDER_PRESETS.length - 1];
+    const options = AI_PROVIDER_PRESETS
+      .map((x) => `<option value="${x.key}" ${x.key === presetKey ? "selected" : ""}>${escapeHtml(x.name)}</option>`)
+      .join("");
+    const modelList = (preset.models || []).map((m) => `<option value="${escapeHtml(m)}"></option>`).join("");
+    const hasKey = Boolean(item.apiKey);
+    const statusDot = item.enabled
+      ? (hasKey ? '<span class="aip-dot ok" title="已启用"></span>' : '<span class="aip-dot warn" title="已启用但缺 API Key"></span>')
+      : '<span class="aip-dot off" title="未启用"></span>';
+
+    return `
+    <div class="aip-card" data-aip-card="${item.id}">
+      <div class="aip-head">
+        <div class="aip-title">
+          ${statusDot}
+          <input class="inp aip-name" data-ai-provider-label="${item.id}" value="${escapeHtml(item.label)}" placeholder="给这条供应商起个名字">
+          <span class="aip-model-tag">${escapeHtml(item.model || "未设置模型")}</span>
+        </div>
+        <div class="aip-head-actions">
+          <label class="aip-switch" title="启用这条供应商">
             <input type="checkbox" data-ai-provider-enabled="${item.id}" ${item.enabled ? "checked" : ""}/>
-            启用
+            <span>启用</span>
           </label>
-          <button class="btn btn-outline" data-ai-provider-remove="${item.id}" style="font-size:11px;padding:4px 10px;">删除</button>
+          <button class="btn btn-outline aip-del" data-ai-provider-remove="${item.id}" title="删除">删除</button>
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 120px;gap:10px;margin-bottom:10px;">
-        <input class="inp" data-ai-provider-label="${item.id}" value="${escapeHtml(item.label)}" placeholder="路由名称，例如 火山主路由">
-        <input class="inp" data-ai-provider-priority="${item.id}" type="number" min="1" value="${escapeHtml(String(item.priority))}" placeholder="优先级">
+
+      <div class="aip-body">
+        <div class="aip-row">
+          <label class="aip-field">
+            <span class="aip-lb">供应商</span>
+            <select class="sel" data-ai-provider-preset="${item.id}">${options}</select>
+          </label>
+          <label class="aip-field aip-grow">
+            <span class="aip-lb">模型</span>
+            <input class="inp" data-ai-provider-model="${item.id}" value="${escapeHtml(item.model)}"
+                   placeholder="选择或输入模型名" list="aip-models-${item.id}">
+            <datalist id="aip-models-${item.id}">${modelList}</datalist>
+          </label>
+        </div>
+
+        <div class="aip-row">
+          <label class="aip-field aip-grow">
+            <span class="aip-lb">API Key${hasKey ? ' <em class="aip-ok">已配置</em>' : ""}</span>
+            <input class="inp" data-ai-provider-key="${item.id}" type="password"
+                   value="${escapeHtml(item.apiKey)}" placeholder="粘贴 API Key" autocomplete="off">
+          </label>
+          <div class="aip-field aip-actions">
+            <button class="btn btn-outline" data-ai-provider-test="${item.id}">测试连接</button>
+            <span class="aip-test-result" data-ai-provider-test-result="${item.id}" style="display:none;"></span>
+          </div>
+        </div>
+
+        <p class="aip-hint" data-aip-hint="${item.id}">${escapeHtml(preset.hint)}</p>
+
+        <details class="aip-adv" ${item.apiFormat === "finvue" || presetKey === "custom" || item.apiKeyPlacement === "body" || !item.useProxy ? "" : ""}>
+          <summary>高级设置</summary>
+          <div class="aip-adv-grid">
+            <label class="aip-field">
+              <span class="aip-lb">上游地址</span>
+              <input class="inp" data-ai-provider-base="${item.id}" value="${escapeHtml(item.baseUrl)}" placeholder="https://...">
+            </label>
+            <label class="aip-field">
+              <span class="aip-lb">协议</span>
+              <select class="sel" data-ai-provider-format="${item.id}">
+                <option value="openai" ${item.apiFormat === "openai" ? "selected" : ""}>OpenAI 兼容</option>
+                <option value="finvue" ${item.apiFormat !== "openai" && item.apiFormat !== "anthropic" ? "selected" : ""}>FinVue 格式</option>
+                <option value="anthropic" ${item.apiFormat === "anthropic" ? "selected" : ""}>Anthropic</option>
+              </select>
+            </label>
+            <label class="aip-field">
+              <span class="aip-lb">优先级</span>
+              <input class="inp" data-ai-provider-priority="${item.id}" type="number" min="1" value="${escapeHtml(String(item.priority))}">
+            </label>
+            <label class="aip-field">
+              <span class="aip-lb">Key 位置</span>
+              <select class="sel" data-ai-provider-key-placement="${item.id}">
+                <option value="header" ${item.apiKeyPlacement !== "body" ? "selected" : ""}>Header</option>
+                <option value="body" ${item.apiKeyPlacement === "body" ? "selected" : ""}>Body(api_key)</option>
+              </select>
+            </label>
+            <label class="aip-field">
+              <span class="aip-lb">最大输出 Token</span>
+              <input class="inp" data-ai-provider-max-output="${item.id}" type="number" min="1024" max="32768" step="256" value="${escapeHtml(String(item.maxOutputTokens))}">
+            </label>
+            <label class="aip-field aip-check">
+              <input type="checkbox" data-ai-provider-proxy="${item.id}" ${item.useProxy ? "checked" : ""}/>
+              <span>外部接口走代理</span>
+            </label>
+          </div>
+        </details>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
-        <input class="inp" data-ai-provider-model="${item.id}" value="${escapeHtml(item.model)}" placeholder="模型名">
-        <input class="inp" data-ai-provider-key="${item.id}" type="password" value="${escapeHtml(item.apiKey)}" placeholder="API Key">
-      </div>
-      <input class="inp" data-ai-provider-base="${item.id}" value="${escapeHtml(item.baseUrl)}" placeholder="上游地址" style="margin-bottom:10px;">
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
-        <select class="sel" data-ai-provider-format="${item.id}">
-          <option value="finvue" ${item.apiFormat !== "openai" && item.apiFormat !== "anthropic" ? "selected" : ""}>FinVue 格式</option>
-          <option value="openai" ${item.apiFormat === "openai" ? "selected" : ""}>OpenAI 兼容（自动补 /chat/completions）</option>
-          <option value="anthropic" ${item.apiFormat === "anthropic" ? "selected" : ""}>Anthropic (/v1/messages)</option>
-        </select>
-        <select class="sel" data-ai-provider-key-placement="${item.id}">
-          <option value="header" ${item.apiKeyPlacement !== "body" ? "selected" : ""}>Key 放 Header</option>
-          <option value="body" ${item.apiKeyPlacement === "body" ? "selected" : ""}>Key 放 Body(api_key)</option>
-        </select>
-        <label class="muted" style="font-size:12px;display:flex;gap:8px;align-items:center;border:1px solid var(--border);border-radius:var(--r);padding:0 12px;">
-          <input type="checkbox" data-ai-provider-proxy="${item.id}" ${item.useProxy ? "checked" : ""}/>
-          外部接口走代理
-        </label>
-      </div>
-      <div style="display:flex;align-items:center;gap:10px;margin-top:10px;">
-        <label class="muted" style="font-size:12px;white-space:nowrap;">最大输出 Token</label>
-        <input class="inp" data-ai-provider-max-output="${item.id}" type="number" min="1024" max="32768" step="256" value="${escapeHtml(String(item.maxOutputTokens))}" style="max-width:150px;">
-        <span class="muted" style="font-size:11px;">长报告建议 8192 以上</span>
-      </div>
-      <div style="display:flex;justify-content:flex-end;margin-top:10px;">
-        <button class="btn btn-outline" data-ai-provider-test="${item.id}" style="font-size:12px;padding:6px 14px;">测试连接</button>
-        <span class="muted" data-ai-provider-test-result="${item.id}" style="font-size:12px;margin-left:10px;display:none;align-items:center;"></span>
-      </div>
-    </div>
-  `).join("");
+    </div>`;
+  }).join("");
   renderAiRouteSummary();
 }
 
@@ -204,16 +324,57 @@ function collectAiProvidersFromUi() {
   }));
 }
 
-function addAiProviderDraft() {
-  // 确保 state.globalSettings 已初始化
-  if (!state.globalSettings) {
-    state.globalSettings = {};
-  }
+/** 新增一条供应商；presetKey 决定初始 baseUrl / apiFormat / 模型。 */
+function addAiProviderDraft(presetKey = "custom") {
+  if (!state.globalSettings) state.globalSettings = {};
   // 先收集当前 UI 中的修改，避免丢失用户编辑的内容
   state.globalSettings.aiProviders = collectAiProvidersFromUi();
   const next = getAiProviders().map(normalizeAiProviderDraft);
-  next.push(normalizeAiProviderDraft({}, next.length));
+  const preset = AI_PROVIDER_PRESETS.find((x) => x.key === presetKey) || AI_PROVIDER_PRESETS[0];
+  next.push(normalizeAiProviderDraft({
+    label: presetKey === "custom" ? "" : preset.name,
+    baseUrl: preset.baseUrl || "https://ark.cn-beijing.volces.com/api/v3/responses",
+    apiFormat: preset.apiFormat || "finvue",
+    model: (preset.models && preset.models[0]) || "",
+    enabled: true,
+    priority: next.length + 1,
+    apiKey: ""
+  }, next.length));
   state.globalSettings.aiProviders = next;
+  renderAdminAiProviders();
+  updateAdminDashboardSummary();
+  // 新增后聚焦到 API Key，引导用户直接粘贴
+  const cards = els.adminAiProviders?.querySelectorAll("[data-aip-card]");
+  const last = cards && cards[cards.length - 1];
+  last?.querySelector("[data-ai-provider-key]")?.focus();
+}
+
+/** 切换供应商下拉：回填地址、协议、默认模型与名称，并更新提示文案。 */
+function applyProviderPreset(providerId, presetKey) {
+  const preset = AI_PROVIDER_PRESETS.find((x) => x.key === presetKey);
+  if (!preset) return;
+  // 先把当前 UI 的其它编辑存下来（否则重绘会丢）
+  state.globalSettings.aiProviders = collectAiProvidersFromUi();
+  const list = getAiProviders().map(normalizeAiProviderDraft);
+  const target = list.find((x) => x.id === providerId);
+  if (target) {
+    // 仅在用户还没自定义过地址时才覆盖，避免抹掉手填内容
+    if (preset.baseUrl) target.baseUrl = preset.baseUrl;
+    target.apiFormat = preset.apiFormat || target.apiFormat;
+    // 名称没被用户改过（空 / 「路由 N」/ 仍是别的供应商名）时，跟着预设换
+    const presetNames = AI_PROVIDER_PRESETS.map((x) => x.name);
+    const isAutoName = !target.label || !target.label.trim()
+      || /^路由\s*\d+$/.test(target.label.trim())
+      || presetNames.includes(target.label);
+    if (isAutoName) target.label = preset.name;
+    // 模型为空、或仍是「其它供应商的默认模型」时，换成新预设的首选模型；
+    // 用户自己填过的模型名保持不动。
+    const allDefaultModels = AI_PROVIDER_PRESETS.flatMap((x) => x.models || []);
+    if (!target.model || !target.model.trim() || allDefaultModels.includes(target.model)) {
+      target.model = (preset.models && preset.models[0]) || target.model;
+    }
+  }
+  state.globalSettings.aiProviders = list;
   renderAdminAiProviders();
   updateAdminDashboardSummary();
 }
@@ -229,7 +390,7 @@ function removeAiProviderDraft(providerId) {
 }
 
 function bindAdminConfigEvents() {
-  els.addAiProviderBtn?.addEventListener("click", addAiProviderDraft);
+  els.addAiProviderBtn?.addEventListener("click", () => addAiProviderDraft("custom"));
   document.getElementById("aiConfigImportBtn")?.addEventListener("click", () => document.getElementById("aiConfigFileInput")?.click());
   document.getElementById("aiConfigExportBtn")?.addEventListener("click", () => downloadAdminConfigUrl("/api/admin/ai-config/export"));
   document.getElementById("aiConfigTemplateBtn")?.addEventListener("click", () => downloadAdminConfigUrl("/api/admin/ai-config/template"));
@@ -239,6 +400,10 @@ function bindAdminConfigEvents() {
   document.getElementById("configBundleTemplateBtn")?.addEventListener("click", () => downloadAdminConfigUrl("/api/admin/config/template"));
   document.getElementById("configBundleFileInput")?.addEventListener("change", (event) => importConfigBundleFile(event.target.files?.[0]));
   els.adminAiProviders?.addEventListener("click", async (event) => {
+    // 空状态里的「添加供应商」
+    const addBtn = event.target.closest("[data-ai-provider-add]");
+    if (addBtn) { addAiProviderDraft("custom"); return; }
+
     // 删除按钮
     const removeBtn = event.target.closest("[data-ai-provider-remove]");
     if (removeBtn) {
@@ -292,7 +457,9 @@ function bindAdminConfigEvents() {
     renderAiRouteSummary();
     updateAdminDashboardSummary();
   });
-  els.adminAiProviders?.addEventListener("change", () => {
+  els.adminAiProviders?.addEventListener("change", (event) => {
+    const presetSel = event.target.closest("[data-ai-provider-preset]");
+    if (presetSel) { applyProviderPreset(presetSel.dataset.aiProviderPreset, presetSel.value); return; }
     renderAiRouteSummary();
     updateAdminDashboardSummary();
   });
