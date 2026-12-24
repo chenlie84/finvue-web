@@ -637,7 +637,8 @@ select option { background: var(--color-bg-1); color: var(--color-text-0); }
   padding: 0 0 12px !important;
   margin-bottom: 18px !important;
 }
-[class$="-empty"], [class*="-empty "] {
+/* Empty-state blocks only. A button with is-empty is still a normal control. */
+:is(div,section)[class$="-empty"], :is(div,section)[class*="-empty "] {
   background: transparent !important;
   border: 0 !important;
   border-top: 1px solid var(--color-border) !important;

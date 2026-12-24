@@ -7,10 +7,11 @@
 <link rel="stylesheet" href="/static/modules/theme-system.css?v=20260915e" />
 <link rel="stylesheet" href="/static/modules/hotspot.css?v=20260915a" />
   <script src="/static/modules/theme-controller.js?v=104"></script>
-<link rel="stylesheet" href="/static/modules/fv-design.css?v=104">
+<link rel="stylesheet" href="/static/modules/fv-design.css?v=105">
 <link rel="stylesheet" href="/static/modules/indigo.css?v=104">
+<link rel="stylesheet" href="/static/modules/reports-ui.css?v=105">
 </head>
-<body>
+<body class="sources-page">
 <div class="container">
   <!-- 顶部栏 -->
   <div class="topbar">
@@ -200,7 +201,7 @@ function renderHotspotGrid(byPlatform) {
                   <div class="item-rank ${rankClass}">#${rank || '--'}</div>
                   <div class="item-content">
                     ${item.url 
-                      ? `<a class="item-title" href="${esc(item.url)}" target="_blank">${esc(item.title)}<span class="arrow">↗</span></a>`
+                      ? `<a class="item-title" href="${esc(item.url)}" target="_blank" rel="noopener">${esc(item.title)}<span class="arrow">↗</span></a>`
                       : `<span class="item-title">${esc(item.title)}</span>`
                     }
                     <div class="item-meta">

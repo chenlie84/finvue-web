@@ -30,7 +30,7 @@
   background: var(--color-bg-0);
 }
 
-[data-theme="light"] .sidebar {
+[data-theme="light"] .sop-header {
   background: var(--color-bg-1);
   border-bottom-color: var(--color-line);
 }
@@ -106,7 +106,7 @@ body::before {
   min-height: 100vh;
 }
 
-.sidebar {
+.sop-header {
   position: sticky;
   top: 0;
   z-index: 20;
@@ -191,7 +191,7 @@ body::before {
 .nav-item.active {
   background: rgba(217, 154, 0, 0.12);
   border-color: rgba(217, 154, 0, 0.28);
-  color: var(--gold-2);
+  color: var(--color-amber);
 }
 
 .nav-item:hover {
@@ -343,8 +343,8 @@ body::before {
 
 .warn-banner {
   border-color: rgba(217, 154, 0, .42);
-  background: rgba(35, 28, 18, 0.68);
-  color: var(--gold-2);
+  background: var(--color-bg-2);
+  color: var(--color-amber);
 }
 
 .pill-row {
@@ -363,7 +363,7 @@ body::before {
   padding: 8px 13px;
   border-radius: 999px;
   border: 1px solid var(--line-2);
-  background: rgba(24, 29, 39, 0.82);
+  background: var(--color-bg-2);
   color: var(--muted);
   font-size: 13px;
 }
@@ -394,7 +394,7 @@ body::before {
 
 .phase.current {
   border-color: rgba(217, 154, 0, .58);
-  background: linear-gradient(180deg, rgba(35, 28, 18, .82), rgba(19, 23, 31, .92));
+  background: var(--color-accent-dim);
   box-shadow: 0 30px 90px rgba(217, 154, 0, .08), var(--shadow);
 }
 
@@ -478,7 +478,7 @@ body::before {
 .phase-status.current,
 .timeline-week.current .timeline-state {
   background: rgba(217, 154, 0, .16);
-  color: var(--gold-2);
+  color: var(--color-amber);
 }
 
 .phase-status.done,
@@ -507,7 +507,7 @@ body::before {
 .summary-delete-btn,
 .btn {
   border: 1px solid var(--line-2);
-  background: rgba(24, 29, 39, .85);
+  background: var(--color-bg-2);
   color: var(--muted);
   border-radius: 999px;
   padding: 8px 13px;
@@ -625,7 +625,7 @@ textarea {
   padding: 12px 13px;
   font: inherit;
   color: var(--text);
-  background: rgba(18, 22, 30, .88);
+  background: var(--color-bg-2);
 }
 
 .step-note {
@@ -764,7 +764,7 @@ textarea::placeholder {
 .week-tab.active {
   transform: translateY(-2px);
   border-color: rgba(217, 154, 0, .52);
-  background: rgba(35, 28, 18, .62);
+  background: var(--color-bg-2);
 }
 
 .week-tab.current:not(.active) {
@@ -814,9 +814,7 @@ textarea::placeholder {
 
 .right-head {
   padding: 20px 22px;
-  background:
-    radial-gradient(circle at top right, rgba(217, 154, 0, .18), transparent 36%),
-    rgba(16, 19, 27, .96);
+  background:linear-gradient(120deg,var(--color-accent-dim),var(--ai-tint));
   border-right: 1px solid var(--line);
   min-height: 100%;
 }
@@ -860,7 +858,7 @@ textarea::placeholder {
 .panel-alert.warn {
   background: rgba(255, 95, 104, .10);
   border: 1px solid rgba(255, 95, 104, .22);
-  color: #ffb8bd;
+  color: var(--red);
 }
 
 .panel-body {
@@ -951,12 +949,12 @@ textarea::placeholder {
 
 .btn-warning {
   background: rgba(8, 196, 135, .14);
-  color: #6df6c4;
+  color: var(--green);
   border-color: rgba(8, 196, 135, .35);
 }
 
 .btn-secondary {
-  background: rgba(24, 29, 39, .85);
+  background: var(--color-bg-2);
   color: var(--muted);
 }
 
@@ -977,7 +975,7 @@ textarea::placeholder {
 .summary-card.expanded {
   transform: translateY(-1px);
   border-color: rgba(217, 154, 0, .48);
-  background: linear-gradient(180deg, rgba(35, 28, 18, .76), rgba(19, 23, 31, .92));
+  background: var(--color-accent-dim);
 }
 
 .summary-title {
@@ -1166,7 +1164,7 @@ textarea::placeholder {
 
 .plan-exec-card.current {
   border-color: rgba(217, 154, 0, .58);
-  background: linear-gradient(180deg, rgba(35, 28, 18, .78), rgba(19, 23, 31, .92));
+  background: var(--color-accent-dim);
 }
 
 .plan-exec-card.done {
@@ -1388,7 +1386,7 @@ textarea::placeholder {
   .workflow-hub { grid-template-columns: 1fr; }
   .right-panel {
     position: static;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0,1fr);
   }
   .right-head {
     border-right: 0;
@@ -1414,7 +1412,7 @@ textarea::placeholder {
 
 @media (max-width: 920px) {
   .shell { flex-direction: column; }
-  .sidebar {
+  .sop-header {
     width: 100%;
     height: auto;
     position: static;
@@ -1440,4 +1438,51 @@ textarea::placeholder {
   .plan-action-note {
     grid-column: auto;
   }
+}
+
+/* This header is horizontal even inside the dashboard iframe. */
+.shell .sop-header {flex-wrap:wrap;gap:12px;padding:13px 20px;background:var(--color-bg-1);border-color:var(--color-border)}
+.sop-header .sidebar-head {min-width:190px}
+.sop-header .sidebar-head h1 {font:650 18px/1.35 var(--sans)}
+.sop-header .sidebar-head .tag,.sop-header .nav-num,.page-eyebrow,body::before {display:none}
+.sop-header .sidebar-nav {gap:5px;flex-wrap:wrap}
+.sop-header .nav-item,.sop-header .theme-btn {width:auto;height:auto;min-height:32px;white-space:nowrap;padding:6px 10px;color:var(--color-text-1);font:550 13px var(--sans);border-radius:8px}
+.shell .sop-header .nav-item.active {color:var(--color-accent);background:var(--color-accent-dim);border-color:transparent}
+.shell .sidebar-foot {padding:0;margin:0;border:none;background:none}
+.shell .sidebar-foot strong {font-size:12px;color:var(--color-text-2)}
+.shell .main {padding:20px;min-width:0}
+.main .page h2 {font:650 21px/1.45 var(--sans);letter-spacing:0}
+.main .page-intro {font-size:13px;line-height:1.6;margin:5px 0 14px}
+.main .warn-banner,.main .info-banner {font-size:13px;margin:0 0 14px;padding:10px 14px;border-radius:10px}
+.main :is(.plan-card,.right-panel,.week-switcher,.overview-card,.summary-card) {background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--card-shadow);min-width:0}
+.main :is(.right-head,.panel-body) {padding:16px}
+.main .right-head .tag {display:none}
+.main .right-head h3 {font-size:17px}
+.main .panel-actions {display:flex;flex-wrap:wrap;gap:7px}
+.main .panel-actions .btn {padding:8px 12px;white-space:normal}
+.main :is(.field,.field input,.field textarea,.workflow-hub>*,.plan-grid>*) {min-width:0;max-width:100%}
+@media(max-width:950px){
+  .shell .sop-header {position:static;gap:6px;padding:10px;justify-content:space-between}
+  .sop-header .sidebar-head {display:none}
+  .shell .main {padding:14px}
+  .sop-header .nav-item,.sop-header .theme-btn {font-size:12px;padding:6px}
+  .sop-header .sidebar-nav {gap:3px}
+  .main .page h2 {font-size:18px}
+  .main .panel-body {grid-template-columns:minmax(0,1fr)}
+}
+.main .warn-banner {background:color-mix(in srgb,var(--color-amber) 8%,var(--panel));color:var(--color-amber)}
+.main .right-head p {font-size:13px;line-height:1.6}
+.main .right-head .panel-alert {margin-top:10px;padding:8px 12px}
+.main .panel-actions .btn {min-width:0;flex:1 1 auto}
+.main .btn-secondary {border-color:var(--line-2)}
+.main .btn-warning {color:var(--color-green)}
+.main .field {grid-column:auto}
+.main .panel-body .field:last-child {grid-column:1/-1}
+.main .week-switcher-head {flex-wrap:wrap}
+@media(max-width:600px){
+  .main .panel-body>* {grid-column:1/-1;min-width:0}
+  .main .panel-actions .btn {flex-basis:100%}
+  .main .page,.main .workflow-hub,.main .right-panel,.main .plan-grid,.main .week-switcher,.main .panel-body {min-width:0;grid-template-columns:minmax(0,1fr)}
+  .main .plan-action-row {grid-template-columns:28px minmax(0,1fr)}
+  .main :is(.plan-card,.plan-action-note,.plan-card-head,.summary-filter,.summary-cell) {min-width:0;overflow-wrap:anywhere}
 }

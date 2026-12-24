@@ -85,14 +85,17 @@ function renderHotspotPlatformBtns(fetchedPlatforms) {
     const on = selected.has(p.id);
     const n = (byPlatform[p.id] || []).length;
     const tip = n ? `${on ? '点击隐藏' : '点击展示'}（${n} 条）` : '暂无抓取数据';
-    return `<button class="tag hotspot-platform-chip${on ? ' active' : ''}${n ? '' : ' is-empty'}" data-platform="${escapeHtmlAttr(p.id)}"
-      onclick="toggleHotspotPlatform('${escapeHtmlAttr(p.id)}')" title="${tip}"
-      >${escapeHtml(meta.icon || '●')} ${escapeHtml(meta.name || p.name)}<span class="hotspot-chip-count">${n}</span></button>`;
+    return `<button type="button" aria-pressed="${on}" class="hotspot-platform-chip${on ? ' active' : ''}${n ? '' : ' is-empty'}" data-platform="${escapeHtmlAttr(p.id)}"
+      onclick="toggleHotspotPlatform(this.dataset.platform)" title="${tip}"
+      ><i aria-hidden="true"></i>${escapeHtml(meta.name || p.name)}<span class="hotspot-chip-count">${n}</span></button>`;
   }).join('');
-  document.getElementById('hotspotPlatformBtns').innerHTML =
+  const bar = document.getElementById('hotspotPlatformBtns');
+  const focused = [...bar.querySelectorAll('button')].indexOf(document.activeElement);
+  bar.innerHTML =
     '<span class="hotspot-filter-label">展示平台</span>' + chips + `
-    <button class="tag hotspot-platform-tool" onclick="selectAllHotspotPlatforms()">全选</button>
-    <button class="tag hotspot-platform-tool" onclick="clearHotspotPlatforms()">清空</button>`;
+    <div class="source-tools"><button type="button" onclick="selectAllHotspotPlatforms()">全选</button>
+    <button type="button" onclick="clearHotspotPlatforms()">清空</button></div>`;
+  if (focused >= 0) bar.querySelectorAll('button')[focused]?.focus({preventScroll:true});
 }
 
 function toggleHotspotPlatform(pid) {
@@ -180,7 +183,7 @@ function renderHotspotMainList() {
   document.getElementById('hotspotTotalCount').textContent = fmt(total);
   renderHotspotSearchMeta(keyword, total, platformTotal);
 
-  const entries = Object.entries(matched);
+  const entries = Object.entries(matched).filter(([, items]) => items.length);
   const grid = document.getElementById('hotspotGridMain');
   if (!entries.length) {
     grid.innerHTML = keyword
@@ -192,13 +195,15 @@ function renderHotspotMainList() {
   grid.innerHTML = entries.map(([pid, items]) => {
     const meta = PLATFORM_META[pid] || hotspotState.platforms.find(p => p.id === pid) || { name: pid, icon: '●' };
     const latest = items.reduce((m, i) => Math.max(m, new Date(i.lastSeenAt || 0).getTime()), 0);
-    return `<section class="hotspot-group">
+    const label = meta.name || pid;
+    return `<section class="hotspot-group" data-platform="${escapeHtmlAttr(pid)}">
       <div class="hotspot-group-hd">
-        <span class="hotspot-group-name">${escapeHtml(meta.icon || '●')} ${escapeHtml(meta.name || pid)}</span>
+        <span class="source-badge" aria-hidden="true">${escapeHtml(Array.from(label)[0])}</span>
+        <span class="hotspot-group-name">${escapeHtml(label)}</span>
         <span class="hotspot-group-count">${items.length} 条</span>
         ${latest ? `<span class="hotspot-group-time">${formatTimeShort(new Date(latest))}</span>` : ''}
       </div>
-      <ol class="hotspot-list">${items.map(item => renderHotspotRow(item, keyword)).join('')}</ol>
+      <ol class="hotspot-list" aria-label="${escapeHtmlAttr(label)}热搜" tabindex="0">${items.map(item => renderHotspotRow(item, keyword)).join('')}</ol>
     </section>`;
   }).join('');
 }
@@ -221,11 +226,14 @@ function renderHotspotRow(i, keyword = '') {
   const titleText = highlightHotspotKeyword(i.title || '', keyword);
   const safeIdArg = escapeHtmlAttr(JSON.stringify(String(i.id || '')));
   const safeTitleArg = escapeHtmlAttr(JSON.stringify(String(i.title || '')));
-  const hotText = i.hotValue ? `<span class="hotspot-row-hot">${escapeHtml(String(i.hotValue))}</span>` : '';
+  const heat = String(i.hotValue || '');
+  const shortHeat = /^\d+$/.test(heat) && Number(heat) >= 10000
+    ? (Number(heat) / 10000).toFixed(1) + '万' : heat;
+  const hotText = heat ? `<span class="hotspot-row-hot" title="热度 ${escapeHtmlAttr(heat)}">${escapeHtml(shortHeat)}</span>` : '';
   const title = i.url
     ? `<a class="hotspot-row-title" href="${escapeHtmlAttr(i.url)}" target="_blank" rel="noopener">${titleText}<span class="arrow">↗</span></a>`
     : `<span class="hotspot-row-title">${titleText}</span>`;
-  return `<li class="hotspot-row">
+  return `<li class="hotspot-row" title="${escapeHtmlAttr(i.title || '')}">
     <span class="hotspot-row-rank ${rc}">${r || '-'}</span>
     ${title}
     ${hotText}

@@ -301,6 +301,35 @@ tr.xp.show{display:table-row}
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important}
 }
+/* Keep the embedded research view consistent with the workspace. */
+.fv-venture .nav button.on {color:var(--color-accent);font-weight:650}
+.fv-venture .bar {border-radius:13px;border:1px solid var(--color-border)}
+.fv-venture .head {background:linear-gradient(118deg,var(--color-bg-1),var(--ai-tint));border:1px solid var(--color-border);border-radius:16px;margin:16px 0}
+.fv-venture .head-grid {padding-block:clamp(22px,4vw,52px)}
+.fv-venture .head .big span:last-child,.fv-venture .head-c {color:var(--color-accent)}
+.fv-venture .tb {background:var(--color-bg-1);border-radius:12px;overflow:hidden}
+.fv-venture .tb th {background:var(--color-bg-2)}
+.fv-venture .meter i {background:var(--color-accent)}
+.fv-venture .pill.solid {background:var(--action);color:white}
+.fv-venture .pill {border-radius:9px}
+.venture-table {overflow-x:auto;max-width:100%;border-radius:12px}
+.venture-table .tb {min-width:590px}
+.fv-venture .tb :is(td,th) {padding:12px}
+@media(max-width:650px){
+  .fv-venture .wrap {padding-inline:12px}
+  .fv-venture .bar-in {gap:8px;overflow-x:auto}
+  .fv-venture .nav {gap:10px;flex:none}
+  .fv-venture .nav button {font-size:12px;white-space:nowrap}
+  .fv-venture .pill {padding-inline:9px;flex:none}
+  .fv-venture .head {padding:0;margin-block:10px}
+  .fv-venture .head-grid {grid-template-columns:minmax(0,1fr);gap:15px}
+  .fv-venture .head-c {display:none}
+  .fv-venture .head-r {display:flex;flex-wrap:wrap;gap:5px 10px}
+  .fv-venture .head-r .lb,.fv-venture .sh em {display:none}
+  .fv-venture .acts {margin-top:16px;gap:6px}
+  .fv-venture .sh {margin-top:25px}
+  .fv-venture .split {grid-template-columns:minmax(0,1fr)}
+}
 </style>
 <link rel="stylesheet" href="/static/modules/indigo.css?v=104">
 </head>
@@ -436,10 +465,12 @@ function renderMap() {
       </div>
 
       <div class="sh"><i>01</i><h2>资金流向</h2><em>Funding momentum</em></div>
+      <div class="venture-table" tabindex="0" role="region" aria-label="资金流向">
       <table class="tb map-tb">
         <thead><tr><th>赛道</th><th>热度</th><th>融资规模</th><th>事件密度</th><th>竞争</th><th>入场切口</th></tr></thead>
         <tbody>${rows || '<tr><td colspan="6" class="dim" style="height:64px">没有匹配的赛道</td></tr>'}</tbody>
       </table>
+      </div>
 
       <div class="sh"><i>02</i><h2>推断链</h2><em>Why this works</em></div>
       <div class="logic">${logic}</div>
@@ -623,7 +654,7 @@ function renderChain() {
         <p class="lede">${esc(cur.note)}</p>
       </div>
 
-      <div class="sec">
+      <div class="sec venture-table" tabindex="0" role="region" aria-label="产业链环节">
         <table class="tb chain-tb">
           <thead><tr><th>上游环节</th><th>作用</th><th>壁垒</th><th>对口岗位</th><th>专业</th></tr></thead>
           <tbody>${rows || '<tr><td colspan="5" class="dim" style="height:60px">没有匹配的环节</td></tr>'}</tbody>

@@ -5,20 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>主播带新计划执行台 · SOP执行台</title>
   <link rel="stylesheet" href="/static/modules/theme-system.css?v=20260915e">
-  <link rel="stylesheet" href="/static/sop.css?v=20260914a">
+  <link rel="stylesheet" href="/static/sop.css?v=105">
   <script src="/static/modules/theme-controller.js?v=104"></script>
-<link rel="stylesheet" href="/static/modules/fv-design.css?v=104">
+
 <link rel="stylesheet" href="/static/modules/indigo.css?v=104">
 </head>
 <body>
   <div class="shell">
-    <header class="sidebar">
+    <header class="sop-header">
       <div class="sidebar-head">
         <div>
           <div class="tag">FinVue · Anchor Onboarding</div>
           <h1>主播带新 SOP 执行台</h1>
         </div>
-        <p>把带新 SOP 从文档变成可执行的周任务、卡点跟踪和主播推进看板。</p>
       </div>
 
       <div class="sidebar-nav">
@@ -32,8 +31,8 @@
           <span class="nav-num">02</span> 主播汇总
         </button>
         <div style="display:flex;gap:6px;margin-left:10px;">
-          <button class="theme-btn" data-theme-btn="dark" title="深色主题">D</button>
-          <button class="theme-btn" data-theme-btn="light" title="浅色主题">L</button>
+          <button class="theme-btn" data-theme-btn="dark" title="深色主题">深色</button>
+          <button class="theme-btn" data-theme-btn="light" title="浅色主题">浅色</button>
         </div>
       </div>
 
@@ -67,7 +66,7 @@
         </div>
 
         <div class="warn-banner" id="legacyTrainingWarn">
-          先输入主播姓名后，系统会显示该主播当前进度与是否超出 4 周标准周期。
+          输入主播姓名，查看培训进度和超期提醒。
         </div>
 
         <div class="board">
@@ -104,10 +103,10 @@
       <section class="page active" id="page-plan">
         <div class="page-eyebrow">SOP · 01</div>
         <h2>主播带新今日执行</h2>
-        <p class="page-intro">默认只处理当前主播当前周。先勾大项，必要时再展开细项和备注。</p>
+        <p class="page-intro">勾选本周任务，展开查看细项或添加备注。</p>
 
         <div class="warn-banner" id="trainingWarn">
-          先输入主播姓名后，系统会显示该主播当前进度与是否超出 4 周标准周期。
+          输入主播姓名，查看培训进度和超期提醒。
         </div>
 
         <div class="workflow-hub">

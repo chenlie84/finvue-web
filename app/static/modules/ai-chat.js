@@ -6,6 +6,19 @@ let currentPromptContent = "";
 let currentKnowledgeId = null;
 let currentAiModel = "";
 
+function showChatWelcome() {
+  const welcome = document.getElementById("chatWelcome").content.cloneNode(true);
+  for (const button of welcome.querySelectorAll("button")) {
+    button.onclick = () => {
+      const input = document.getElementById("ai-chat-input");
+      input.setRangeText(button.dataset.prompt + "\n", input.selectionStart, input.selectionEnd, "end");
+      input.focus();
+    };
+  }
+  document.getElementById("ai-chat-messages").replaceChildren(welcome);
+}
+showChatWelcome();
+
 async function initAiChat() {
   // 加载提示词模板
   try {
@@ -99,7 +112,7 @@ async function loadChatMessages(sessionId) {
     const messages = await res.json();
     const container = document.getElementById("ai-chat-messages");
     if (!messages.length) {
-      container.innerHTML = '<div class="ai-msg ai-msg-assistant" style="max-width:80%;"><div style="font-size:12px;color:var(--text1);margin-bottom:4px;">AI 助手</div><div style="background:var(--bg2);padding:12px;border-radius:var(--r);">开始新对话吧！</div></div>';
+      showChatWelcome();
       return;
     }
     container.innerHTML = messages.map(m => `
@@ -134,6 +147,7 @@ async function sendAiChat() {
 
   // 添加用户消息到界面
   const container = document.getElementById("ai-chat-messages");
+  container.querySelector(".chat-welcome")?.remove();
   container.innerHTML += `
     <div class="ai-msg ai-msg-user" style="max-width:80%;align-self:flex-end;">
       <div style="font-size:12px;color:var(--text1);margin-bottom:4px;">你</div>
@@ -184,7 +198,7 @@ async function sendAiChat() {
 
 async function createNewChat() {
   currentChatSession = null;
-  document.getElementById("ai-chat-messages").innerHTML = '<div class="ai-msg ai-msg-assistant" style="max-width:80%;"><div style="font-size:12px;color:var(--text1);margin-bottom:4px;">AI 助手</div><div style="background:var(--bg2);padding:12px;border-radius:var(--r);">你好！我是 AI 助手，有什么可以帮你的吗？</div></div>';
+  showChatWelcome();
   loadChatSessions();
 }
 

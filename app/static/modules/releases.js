@@ -1,8 +1,16 @@
 // FinVue release metadata.
 // Keep version history here instead of app/index.html so UI shell changes and release-note updates do not fight each other.
 (function () {
-  const APP_VERSION = "0.1.104";
+  const APP_VERSION = "0.1.105";
   const APP_RELEASES = [
+  {
+    version: "0.1.105",
+    date: "2026-12-24",
+    title: "内页布局与热搜榜更新",
+    permissions: ["hotspot","market","live","anchor-library","ai-chat","sop"],
+    summary: "平台筛选更紧凑，热搜榜按来源分色，手机上能直接查看行情复盘的定时设置。",
+    items: ["调整主播、话术和客户资料库的指标与搜索区。","优化带新 SOP 布局。AI 对话增加可编辑的提问示例。"]
+  },
   {
     version: "0.1.104",
     date: "2026-12-23",
