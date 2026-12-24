@@ -17,7 +17,7 @@
   const WKEY = 'finvue.venture.watch';
   const CKEY = 'finvue.venture.compare';
   const TABS = ['map', 'funds', 'compare', 'chain'];
-  const CMP_MAX = 3;
+  const CMP_MAX = 4;
 
   const state = {
     data: null, tab: 'map', cat: 'all', q: '',
@@ -315,17 +315,15 @@
     </div>`;
   }
 
-  /* ══════════ 机构交叉对比 ══════════ */
+  /* ══════════ 机构对比（以资本为主体，竖排投资清单） ══════════ */
   function allDirs() {
     const set = new Set();
     (state.data.funds || []).forEach((f) => (f.dirs || []).forEach((d) => set.add(d)));
     return [...set];
   }
-  function pickNames(f) { return (f.picks || []).map((p) => p.n); }
 
   function renderCompare() {
     const funds = state.data.funds || [];
-    // 清理失效 id
     state.compare = state.compare.filter((id) => funds.some((f) => f.id === id));
 
     const picker = funds.map((f) => {
@@ -338,8 +336,8 @@
       <section class="head slim">
         <div class="wrap head-grid">
           <div>
-            <h1 class="big"><span>放在一起</span><span>才看得清</span></h1>
-            <p class="sub">单看一家机构只知道它押了什么；并排看，才看得出谁在同一个方向重仓、谁的出手彼此重叠。</p>
+            <h1 class="big"><span>谁投了</span><span>什么</span></h1>
+            <p class="sub">一家资本一张清单：它投了哪些项目、在什么轮次进、哪些是和别家一起押的。竖着看，不用横着对表格。</p>
           </div>
           <div class="head-c">
             <svg class="mtx" viewBox="0 0 120 96" aria-hidden="true">
@@ -348,113 +346,115 @@
             </svg>
           </div>
           <div class="head-r">
-            <span class="lb">Side by side</span>
-            <p>最多并排 ${CMP_MAX} 家</p>
-            <p>方向重合即高亮</p>
-            <p>共同出手单独标出</p>
+            <span class="lb">Who funded what</span>
+            <p>每家一张投资清单</p>
+            <p>点项目名看轮次</p>
+            <p>共同投资单独标注</p>
           </div>
         </div>
       </section>`;
 
     const pickerBar = `
-      <div class="sh" style="margin-top:0"><i>01</i><h2>选择对比机构</h2>
+      <div class="sh" style="margin-top:0"><i>01</i><h2>选择资本</h2>
         <em>${state.compare.length} / ${CMP_MAX} 已选</em></div>
       <div class="cmp-pick">
         <span class="lbl">选择</span>${picker}
-        ${state.compare.length ? '<button class="cmp-clear" data-action="cmp-clear">清空对比</button>' : ''}
+        ${state.compare.length ? '<button class="cmp-clear" data-action="cmp-clear">清空</button>' : ''}
       </div>`;
 
     if (state.compare.length === 0) {
       $('#view').innerHTML = `${head}${pickerBar}
         <div class="wrap">
           <div class="emptybox" style="padding:92px 0">
-            <h3>先选机构</h3>
-            <p>点上面任意机构加入对比（最多 ${CMP_MAX} 家）。并排后会显示：主投方向重合、出手阶段、代表案例，以及两家是否押过同一个项目。</p>
+            <h3>先选资本</h3>
+            <p>点上面任意资本加入（最多 ${CMP_MAX} 家）。每选一家，就会为它生成一张投资清单：投了哪些项目、在什么轮次、哪些是与所选资本共同投资的。</p>
           </div>
         </div>`;
       return;
     }
 
     const cols = state.compare.map((id) => funds.find((f) => f.id === id)).filter(Boolean);
-    const dirs = allDirs();
-    // 每个方向命中了哪些列
+
+    // 方向命中：被选中的资本里有几家投了这个方向
     const dirHit = {};
-    dirs.forEach((d) => { dirHit[d] = cols.filter((f) => (f.dirs || []).includes(d)).map((f) => f.id); });
-    const sharedDirs = dirs.filter((d) => dirHit[d].length > 1);
+    allDirs().forEach((d) => { dirHit[d] = cols.filter((f) => (f.dirs || []).includes(d)).map((f) => f.id); });
+    const sharedDirs = Object.keys(dirHit).filter((d) => dirHit[d].length > 1);
 
-    // 项目 -> 参与的列
-    const projMap = {};
-    cols.forEach((f) => pickNames(f).forEach((n) => { (projMap[n] = projMap[n] || []).push(f.id); }));
-    const sharedProj = Object.keys(projMap).filter((n) => projMap[n].length > 1);
+    // 项目 -> 参与的资本
+    const projHit = {};
+    cols.forEach((f) => (f.picks || []).forEach((p) => { (projHit[p.n] = projHit[p.n] || []).push(f.id); }));
+    const sharedProj = Object.keys(projHit).filter((n) => projHit[n].length > 1);
 
-    const th = cols.map((f) => `
-      <th class="fcol" data-gofund="${esc(f.id)}" scope="col">
-        <div class="fcol-h" style="display:flex;align-items:baseline;gap:8px">
-          <div>
-            <div class="fh"><span class="fn">${esc(f.name)}</span><span class="fe">${esc(f.en)}</span></div>
-            <div class="fs">${esc(f.stage)}</div>
+    // ── 每家资本一张卡片 ──
+    const cards = cols.map((f) => {
+      const dirs = (f.dirs || []).map((d) =>
+        `<i class="${dirHit[d].length > 1 ? 'sh' : ''}"${dirHit[d].length > 1 ? ' title="与所选资本重合"' : ''}>${esc(d)}</i>`).join('');
+      const picks = (f.picks || []);
+      const items = picks.map((p) => {
+        const co = (projHit[p.n] || []).filter((id) => id !== f.id);
+        const coNames = co.map((id) => (funds.find((x) => x.id === id) || {}).name || id);
+        const shared = co.length
+          ? `<span class="shared" title="与 ${esc(coNames.join(' / '))} 共同投资">共同 · ${esc(coNames.join(' / '))}</span>`
+          : '';
+        return `<li class="${p.hi ? 'hi' : ''}">
+          <span class="dot" aria-hidden="true"></span>
+          <span class="pn">${esc(p.n)}${shared}</span>
+          <span class="rd">${esc(p.round || '')}</span>
+        </li>`;
+      }).join('');
+      const hiN = picks.filter((p) => p.hi).length;
+      const stageTxt = ['', '最早', '早期', '中早期'][f.stage_rank] || '—';
+      return `
+      <article class="cap">
+        <div class="cap-hd">
+          <div class="top">
+            <div>
+              <div class="nm" data-gofund="${esc(f.id)}" role="link" tabindex="0">${esc(f.name)}</div>
+              <div class="en">${esc(f.en)}</div>
+            </div>
+            <button class="rm" data-cmp="${esc(f.id)}" title="移出对比" aria-label="移出对比${esc(f.name)}">✕</button>
           </div>
-          <button class="rm" data-cmp="${esc(f.id)}" title="移出对比" aria-label="移出对比${esc(f.name)}">✕</button>
+          <div class="meta">
+            <span>阶段 <b>${esc(f.stage)}</b>（${esc(stageTxt)}）</span>
+            <span>出手 <b>${picks.length}</b> 个项目 · 重点 <b>${hiN}</b></span>
+          </div>
         </div>
-      </th>`).join('');
+        <div class="cap-body">
+          <div class="cap-lbl">主投方向 <span>${(f.dirs || []).length} 个</span></div>
+          <div class="cap-dirs">${dirs || '<i style="opacity:.5">—</i>'}</div>
 
-    const rowStage = cols.map((f) => `<td><span class="num">${esc(['', '最早', '早期', '中早期'][f.stage_rank] || '—')}</span><div class="sub">${esc(f.stage)}</div></td>`).join('');
-
-    const rowDirs = cols.map((f) => {
-      const own = (f.dirs || []).map((d) => {
-        const sh = dirHit[d].length > 1;
-        return `<span class="chip${sh ? ' sh' : ' own'}"${sh ? ' title="与所选机构重合"' : ''}>${esc(d)}</span>`;
-      }).join('');
-      return `<td><div class="pillrow">${own}</div></td>`;
+          <div class="cap-lbl">投了谁 <span>${picks.length} 个项目</span></div>
+          <ul class="inv">${items || '<li><span class="dot"></span><span class="pn" style="color:var(--fg3)">暂无公开代表案例</span><span class="rd"></span></li>'}</ul>
+        </div>
+      </article>`;
     }).join('');
 
-    const rowPicks = cols.map((f) => {
-      const own = pickNames(f).map((n) => {
-        const sh = (projMap[n] || []).length > 1;
-        return `<span class="chip${sh ? ' sh' : ' own'}"${sh ? ' title="共同出手"' : ''}>${esc(n)}</span>`;
-      }).join('');
-      const hi = (f.picks || []).filter((p) => p.hi).length;
-      return `<td><div class="pillrow">${own}</div><div class="sub">${(f.picks || []).length} 个案例 · ${hi} 重点</div></td>`;
-    }).join('');
-
-    const rowNote = cols.map((f) => `<td><p class="note">${esc(f.style)}</p></td>`).join('');
-    const rowSignal = cols.map((f) => `<td><p class="note">${esc(f.signal)}</p></td>`).join('');
-
-    // 汇总段：重合方向 + 共同出手
-    const summary = [];
-    if (sharedDirs.length) {
-      summary.push(`<p class="note"><b style="color:var(--fg)">重合方向</b>　${sharedDirs.map((d) =>
-        `${esc(d)}（${dirHit[d].map((id) => esc((cols.find((c) => c.id === id) || {}).name || id)).join(' / ')}）`).join('；')}</p>`);
-    } else {
-      summary.push('<p class="note"><b style="color:var(--fg)">重合方向</b>　这几家没有重合的主投方向。</p>');
-    }
-    if (sharedProj.length) {
-      summary.push(`<p class="note" style="margin-top:10px"><b style="color:var(--fg)">共同出手</b>　${sharedProj.map((n) =>
-        `${esc(n)}（${projMap[n].map((id) => esc((cols.find((c) => c.id === id) || {}).name || id)).join(' / ')}）`).join('；')}</p>`);
-    } else {
-      summary.push('<p class="note" style="margin-top:10px"><b style="color:var(--fg)">共同出手</b>　这几家没有押中同一个项目。</p>');
-    }
+    // ── 共同投资汇总 ──
+    const sharedGroups = [];
+    sharedGroups.push(`<div class="grp">
+      <div class="k2">重合方向 · ${sharedDirs.length}</div>
+      ${sharedDirs.length ? sharedDirs.map((d) =>
+        `<div class="shared-row"><span class="t">${esc(d)}</span><span class="who">${dirHit[d].map((id) =>
+          `<i>${esc((funds.find((x) => x.id === id) || {}).name || id)}</i>`).join('')}</span></div>`).join('')
+        : '<div class="shared-row"><span class="t" style="color:var(--fg3);font-weight:400">这几家没有重合的主投方向</span></div>'}
+    </div>`);
+    sharedGroups.push(`<div class="grp">
+      <div class="k2">共同投资的项目 · ${sharedProj.length}</div>
+      ${sharedProj.length ? sharedProj.map((n) =>
+        `<div class="shared-row"><span class="t">${esc(n)}</span><span class="who">${projHit[n].map((id) =>
+          `<i>${esc((funds.find((x) => x.id === id) || {}).name || id)}</i>`).join('')}</span></div>`).join('')
+        : '<div class="shared-row"><span class="t" style="color:var(--fg3);font-weight:400">这几家没有押中同一个项目</span></div>'}
+    </div>`);
 
     $('#view').innerHTML = `${head}${pickerBar}
       <div class="wrap">
-        <div class="sh" style="margin-top:36px"><i>02</i><h2>并排对照</h2>
+        <div class="sh" style="margin-top:34px"><i>02</i><h2>各自的投资清单</h2>
           <em>${cols.length} 家 · ${sharedDirs.length} 处方向重合 · ${sharedProj.length} 个共同项目</em></div>
-        <div class="cmp-wrap">
-          <table class="cmp">
-            <thead><tr><th class="lab">机构</th>${th}</tr></thead>
-            <tbody>
-              <tr><td class="lab">出手阶段</td>${rowStage}</tr>
-              <tr><td class="lab">主投方向</td>${rowDirs}</tr>
-              <tr><td class="lab">代表案例</td>${rowPicks}</tr>
-              <tr><td class="lab">风格</td>${rowNote}</tr>
-              <tr><td class="lab">顺着找</td>${rowSignal}</tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="cmp-hint"><span class="k">深色</span> 表示与所选机构重合的方向 / 共同押中的项目。</p>
+        <div class="cards${cols.length === 1 ? ' n1' : ''}">${cards}</div>
+        <p class="cmp-hint"><span class="k">共同 · …</span> 表示该项目也与所选资本共同投资；<span class="k">深色方向</span> 表示所选资本都在押。</p>
 
-        <div class="sh" style="margin-top:52px"><i>03</i><h2>重合读数</h2><em>Overlap</em></div>
-        ${summary.join('')}
+        <div class="sh" style="margin-top:52px"><i>03</i><h2>共同投资了什么</h2><em>Overlap</em></div>
+        <div class="shared-box">${sharedGroups.join('')}</div>
       </div>`;
   }
 
@@ -682,7 +682,7 @@
   /* 键盘：可聚焦元素上用 Enter / Space 触发点击 */
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
-    const el = e.target.closest('tr[data-row], [role="button"], a[data-tab]');
+    const el = e.target.closest('tr[data-row], [role="button"], [role="link"], a[data-tab]');
     if (!el) return;
     e.preventDefault();
     el.click();
