@@ -1,0 +1,206 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   FinVue · Notion 风配色覆盖层 (notion.css)
+   最后加载，覆盖 theme-system.css / indigo.css 的配色 token 与少数硬编码色。
+   只改「颜色/圆角/阴影」，不动布局与组件结构 —— 出问题删掉本文件即可完全回退。
+
+   色值来源：Notion 官方界面规范（浅色 text-default rgb(55,53,47)、
+   页面底 #FFFFFF / 侧栏 #F7F7F5、暗色页面 #191919 / 侧栏 #202020、
+   正文 rgba(255,255,255,.81)、主蓝 #2383E2、强调背景 #E7F0FE / 暗色 #143A5C）。
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 浅色（Notion Light，默认观感） ────────────────────────────────────── */
+[data-theme="light"],
+:root[data-theme="light"] {
+  /* 页面与分层：Notion 靠「白/浅灰」区分层级，不靠深色块 */
+  --color-bg-0: #FFFFFF;   /* 主内容底 */
+  --color-bg-1: #FFFFFF;   /* 卡片底 */
+  --color-bg-2: #F7F7F5;   /* Notion 侧栏灰 */
+  --color-bg-3: #EFEFED;   /* 更深的浅灰（hover/轨道） */
+  --color-surface: #FFFFFF;
+  --color-surface-alt: #F7F7F5;
+
+  /* 文字：Notion 不用纯黑 */
+  --color-text-0: rgb(55, 53, 47);      /* text-default */
+  --color-text-1: rgba(55, 53, 47, 0.65); /* text-secondary */
+  --color-text-2: rgba(55, 53, 47, 0.45); /* text-tertiary */
+
+  /* 描边：Notion 用极淡的分隔线 */
+  --color-border: rgba(55, 53, 47, 0.09);
+  --color-border-strong: rgba(55, 53, 47, 0.16);
+
+  /* 主色：Notion 蓝 */
+  --color-accent: #2383E2;
+  --color-accent-2: #0B6BCB;
+  --color-accent-dim: #E7F0FE;
+
+  /* 语义色（Notion 原生色板） */
+  --color-green: #0F7B6C;
+  --color-red: #E03E3E;
+  --color-blue: #2383E2;
+  --color-purple: #6940A5;
+  --color-gold: #DFAB01;
+  --color-amber: #D9730D;
+
+  /* indigo.css 的别名 token 一并拉回中性 */
+  --action: #2383E2;
+  --rail: #F7F7F5;
+  --rail-top: #F7F7F5;
+  --ai-tint: #F7F7F5;
+  --card-shadow: 0 1px 2px rgba(15, 15, 15, 0.04), 0 2px 8px rgba(15, 15, 15, 0.04);
+  --ops-track: #EFEFED;
+
+  /* 圆角：Notion 偏小圆角 */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  --shadow-sm: 0 1px 2px rgba(15, 15, 15, 0.04);
+  --shadow-md: 0 2px 8px rgba(15, 15, 15, 0.06);
+  --shadow-lg: 0 8px 24px rgba(15, 15, 15, 0.09);
+  --shadow-glow: none;
+}
+
+/* ── 深色（Notion Dark） ───────────────────────────────────────────────── */
+[data-theme="dark"],
+:root {
+  --color-bg-0: #191919;   /* Notion 暗色页面底 */
+  --color-bg-1: #202020;   /* 卡片 */
+  --color-bg-2: #252525;   /* 侧栏/hover */
+  --color-bg-3: #2F2F2F;
+  --color-surface: #202020;
+  --color-surface-alt: #252525;
+
+  --color-text-0: rgba(255, 255, 255, 0.81);
+  --color-text-1: rgba(255, 255, 255, 0.46);
+  --color-text-2: rgba(255, 255, 255, 0.30);
+
+  --color-border: rgba(255, 255, 255, 0.094);
+  --color-border-strong: rgba(255, 255, 255, 0.16);
+
+  --color-accent: #2383E2;
+  --color-accent-2: #5CA0E8;
+  --color-accent-dim: #143A5C;
+
+  --color-green: #4DAB9A;
+  --color-red: #FF7369;
+  --color-blue: #5CA0E8;
+  --color-purple: #9A6DD7;
+  --color-gold: #FFDC49;
+  --color-amber: #FFA344;
+
+  --action: #2383E2;
+  --rail: #202020;
+  --rail-top: #252525;
+  --ai-tint: #252525;
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.20), 0 2px 8px rgba(0, 0, 0, 0.28);
+  --ops-track: #2F2F2F;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.32);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.40);
+  --shadow-glow: none;
+}
+
+/* ── 覆盖 indigo.css 里的硬编码蓝紫色块（Notion 不用渐变/深色块） ──────── */
+
+/* 顶栏品牌区：去掉靛蓝深色块，改成 Notion 的中性底 + 常规文字色 */
+:is(#pg-admin, #pg-dashboard, .app-shell) .topnav-brand {
+  background: transparent !important;
+  color: var(--color-text-0) !important;
+  border-right: 1px solid var(--color-border);
+}
+:is(#pg-admin, #pg-dashboard, .app-shell) .topnav-brand :is(span, b, .fv-mark) {
+  color: var(--color-text-0) !important;
+  font-weight: 600 !important;
+}
+
+/* 侧边栏：从深蓝渐变 → Notion 侧栏灰（浅色）/ #202020（暗色） */
+:is(#pg-dashboard, #pg-admin, .app-shell) :is(.sidebar, .op-sidebar),
+#pg-dashboard.ops-open .sidebar {
+  background: var(--color-bg-2) !important;
+  border-right: 1px solid var(--color-border) !important;
+  color: var(--color-text-0) !important;
+  --color-text-1: rgba(55, 53, 47, 0.65);
+  --color-text-2: rgba(55, 53, 47, 0.45);
+  --color-text-0: rgb(55, 53, 47);
+  --color-border: rgba(55, 53, 47, 0.09);
+  --color-border-strong: rgba(55, 53, 47, 0.16);
+}
+[data-theme="dark"] :is(#pg-dashboard, #pg-admin, .app-shell) :is(.sidebar, .op-sidebar),
+[data-theme="dark"] #pg-dashboard.ops-open .sidebar {
+  --color-text-1: rgba(255, 255, 255, 0.46);
+  --color-text-2: rgba(255, 255, 255, 0.30);
+  --color-text-0: rgba(255, 255, 255, 0.81);
+  --color-border: rgba(255, 255, 255, 0.094);
+  --color-border-strong: rgba(255, 255, 255, 0.16);
+}
+
+/* 侧栏导航项：Notion 式浅灰 hover，选中用浅蓝底 + 蓝字 */
+:is(#pg-dashboard, #pg-admin, .app-shell) :is(.sidebar, .op-sidebar) .nav-item {
+  color: var(--color-text-1) !important;
+  border-radius: var(--radius-sm) !important;
+  font-weight: 450;
+}
+:is(#pg-dashboard, #pg-admin, .app-shell) :is(.sidebar, .op-sidebar) .nav-item:hover {
+  background: rgba(55, 53, 47, 0.06) !important;
+  color: var(--color-text-0) !important;
+}
+:is(#pg-dashboard, #pg-admin, .app-shell) :is(.sidebar, .op-sidebar) .nav-item.active {
+  background: var(--color-accent-dim) !important;
+  color: var(--color-accent) !important;
+  font-weight: 550;
+}
+[data-theme="dark"] :is(#pg-dashboard, #pg-admin, .app-shell) :is(.sidebar, .op-sidebar) .nav-item:hover {
+  background: rgba(255, 255, 255, 0.055) !important;
+}
+
+/* 主行动按钮：去掉蓝紫渐变，Notion 蓝实底 */
+#ai-chat-toggle-btn, #opsBrief, #opsCoach, #opsTopic {
+  background: var(--color-accent) !important;
+  color: #FFFFFF !important;
+  border: 0 !important;
+  font-weight: 550 !important;
+  border-radius: var(--radius-sm) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+#ai-chat-toggle-btn:hover, #opsBrief:hover, #opsCoach:hover, #opsTopic:hover {
+  background: var(--color-accent-2) !important;
+}
+
+/* 通知角标：Notion 红 */
+body .icon-badge {
+  background: var(--color-red) !important;
+  color: #FFFFFF !important;
+  font-weight: 600;
+}
+
+/* 侧栏分组标题（原「业务导航」）→ Notion 小节标题样式 */
+#pg-dashboard .sidebar::before {
+  content: "业务导航";
+  color: var(--color-text-2) !important;
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+/* 表格：Notion 的表头是浅灰底、无重描边 */
+.fv-venture .tb th,
+.tb th {
+  background: var(--color-bg-2) !important;
+  color: var(--color-text-1) !important;
+  font-weight: 500 !important;
+}
+.fv-venture .tb,
+.tb {
+  border-radius: var(--radius-md);
+}
+
+/* 卡片/面板：Notion 用极轻阴影而非发光 */
+.panel, .card, .ops-card, .fv-venture .tb {
+  box-shadow: var(--card-shadow);
+}

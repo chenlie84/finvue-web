@@ -261,6 +261,14 @@ async def test_ai_provider(request: Request, session: dict = Depends(security.re
                 hint = "（API Key 无权限或余额不足）"
             elif response.status_code == 404:
                 hint = f"（请检查上游地址和模型名称；实际请求地址：{request_url}）"
+                # 聚合网关（OpenRouter 等）的模型名通常是「作者/模型」。
+                if "openrouter.ai" in request_url and "/" not in model:
+                    hint += (
+                        "。OpenRouter 的模型名必须是「作者/模型」格式，例如 "
+                        "anthropic/claude-sonnet-5.6、openai/gpt-6.2-cyber、bytedance-seed/seed-2.1-turbo"
+                        "（可在 https://openrouter.ai/models 查询）。"
+                        f"当前模型名：{model}"
+                    )
 
             return {"success": False, "error": f"{response.status_code}: {error_msg}{hint}"}
 

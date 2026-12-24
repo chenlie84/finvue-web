@@ -51,9 +51,45 @@ def _looks_like_placeholder_key(value: Any) -> bool:
     return text == "********" or "your-" in lowered or "填入" in text or text.endswith("...")
 
 
+# 模板里的示例值。导入时若 incoming 恰好等于这些示例值，且已有非空配置，
+# 则不覆盖 —— 避免「下载模板→上传」把用户真实可用的路由冲成火山示例。
+TEMPLATE_PROVIDER_DEFAULTS: dict[str, str] = {
+    "baseUrl": "https://ark.cn-beijing.volces.com/api/v3/responses",
+    "model": "doubao-seed-2-0-pro-250415",
+    "label": "火山主路由",
+    "apiFormat": "finvue",
+    "apiKeyPlacement": "header",
+}
+
+# 参与「占位/示例不覆盖」判断的字段。
+_PROTECTED_FIELDS = ("baseUrl", "model", "label", "apiFormat", "apiKeyPlacement")
+
+
+def _keep_existing_over_template(field: str, incoming: Any, existing_value: Any) -> bool:
+    """若 incoming 是占位/示例值或空，且已有非空配置，则判定应保留旧值。"""
+    exist = str(existing_value or "").strip()
+    if not exist:
+        return False
+    inc = str(incoming if incoming is not None else "").strip()
+    if not inc:
+        return True
+    if field == "apiKey":
+        return _looks_like_placeholder_key(inc)
+    tmpl = TEMPLATE_PROVIDER_DEFAULTS.get(field)
+    return bool(tmpl) and inc == tmpl
+
+
 def _normalize_ai_provider(raw: dict[str, Any], index: int = 0, existing: dict[str, Any] | None = None) -> dict[str, Any]:
     existing = existing or {}
     provider_id = str(_pick(raw, "id", "providerId", "AI_PROVIDER_ID") or existing.get("id") or f"provider-{index + 1}").strip()
+
+    def pick_protected(field: str, *aliases: str) -> Any:
+        """取字段值；若是模板示例/占位值而旧配置非空，则回退旧值（不破坏式导入）。"""
+        incoming = _pick(raw, *aliases)
+        if _keep_existing_over_template(field, incoming, existing.get(field)):
+            return existing.get(field)
+        return incoming
+
     api_key = str(_pick(raw, "apiKey", "key", "AI_API_KEY", "AI_PROVIDER_API_KEY") or "").strip()
     if _looks_like_placeholder_key(api_key):
         api_key = str(existing.get("apiKey") or "").strip()
@@ -62,14 +98,14 @@ def _normalize_ai_provider(raw: dict[str, Any], index: int = 0, existing: dict[s
     max_output_tokens_raw = _pick(raw, "maxOutputTokens", "max_output_tokens", "maxTokens", "AI_MAX_OUTPUT_TOKENS")
     item = {
         "id": provider_id,
-        "label": str(_pick(raw, "label", "name", "AI_PROVIDER_LABEL") or existing.get("label") or f"路由 {index + 1}").strip(),
-        "baseUrl": str(_pick(raw, "baseUrl", "url", "AI_BASE_URL", "AI_PROVIDER_BASE_URL") or existing.get("baseUrl") or "https://ark.cn-beijing.volces.com/api/v3/responses").strip(),
+        "label": str(pick_protected("label", "label", "name", "AI_PROVIDER_LABEL") or existing.get("label") or f"路由 {index + 1}").strip(),
+        "baseUrl": str(pick_protected("baseUrl", "baseUrl", "url", "AI_BASE_URL", "AI_PROVIDER_BASE_URL") or existing.get("baseUrl") or TEMPLATE_PROVIDER_DEFAULTS["baseUrl"]).strip(),
         "apiKey": api_key,
-        "model": str(_pick(raw, "model", "AI_MODEL", "AI_PROVIDER_MODEL") or existing.get("model") or "").strip(),
+        "model": str(pick_protected("model", "model", "AI_MODEL", "AI_PROVIDER_MODEL") or existing.get("model") or "").strip(),
         "enabled": _truthy(_pick(raw, "enabled", "AI_ENABLED"), bool(existing.get("enabled", True))),
         "priority": int(float(priority_raw)) if priority_raw not in (None, "") else int(existing.get("priority") or index + 1),
-        "apiFormat": str(_pick(raw, "apiFormat", "format", "AI_API_FORMAT") or existing.get("apiFormat") or "finvue").strip(),
-        "apiKeyPlacement": str(_pick(raw, "apiKeyPlacement", "keyPlacement", "AI_API_KEY_PLACEMENT") or existing.get("apiKeyPlacement") or "header").strip(),
+        "apiFormat": str(pick_protected("apiFormat", "apiFormat", "format", "AI_API_FORMAT") or existing.get("apiFormat") or "finvue").strip(),
+        "apiKeyPlacement": str(pick_protected("apiKeyPlacement", "apiKeyPlacement", "keyPlacement", "AI_API_KEY_PLACEMENT") or existing.get("apiKeyPlacement") or "header").strip(),
         "useProxy": _truthy(_pick(raw, "useProxy", "AI_USE_PROXY"), bool(existing.get("useProxy", True))),
     }
     if max_output_tokens_raw not in (None, ""):
@@ -106,14 +142,21 @@ def _normalize_imported_ai_settings(raw: dict[str, Any], existing_by_id: dict[st
     if not providers:
         raise ValueError("未找到 ai.providers / aiProviders 配置")
     normalized = []
+    imported_ids: set[str] = set()
     for index, provider in enumerate(providers):
         if not isinstance(provider, dict):
             continue
         provider_id = str(_pick(provider, "id", "providerId", "AI_PROVIDER_ID") or "").strip()
         existing = existing_by_id.get(provider_id, {}) if provider_id else {}
-        normalized.append(_normalize_ai_provider(provider, index, existing))
+        item = _normalize_ai_provider(provider, index, existing)
+        imported_ids.add(item["id"])
+        normalized.append(item)
     if not normalized:
         raise ValueError("AI 路由配置为空")
+    # 非破坏式：保留未被本次导入提及的既有路由，避免「上传模板」把在用路由整条冲掉。
+    for pid, existing in existing_by_id.items():
+        if pid and pid not in imported_ids:
+            normalized.append({**existing})
     return {"aiProviders": normalized}
 
 
