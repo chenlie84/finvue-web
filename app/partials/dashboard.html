@@ -1,0 +1,1274 @@
+<!-- ══════════════ DASHBOARD ══════════════ -->
+<div id="pg-dashboard" class="app-page">
+  <!-- TOPNAV -->
+  <div class="topnav">
+    <div class="topnav-brand">
+      <svg class="fv-mark fv-mark--compact" viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M6 92 H30 V68 H56 V44 H92 V92 Z"/>
+      </svg>
+      <span>FinVue</span>
+    </div>
+    <div class="topnav-crumb"><strong id="topnavCurrentTitle">今日运营</strong></div>
+    <div class="topnav-sep"></div>
+    <div class="topnav-actions">
+      <span id="dashboardHealth" class="badge green">● 正常</span>
+      <button class="icon-btn" type="button" data-sec="notify" data-permission="notify" onclick="showSec('notify',null)" title="通知中心" aria-label="通知中心">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="icon-badge" id="notifyNavBadge" style="display:none;">0</span>
+      </button>
+      <button class="icon-btn" type="button" data-theme-toggle title="切换主题" aria-label="切换主题"></button>
+      <div class="account-menu" id="dashboardAccountMenu">
+        <button class="account-trigger" type="button" onclick="toggleAccountMenu('dashboardAccountMenu')">
+          <span class="account-avatar" id="dashboardAvatar">AD</span>
+          <span id="dashboardUser">Admin</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="account-dropdown">
+          <button class="account-dd-item" id="dashboardAdminBtn" type="button" onclick="closeAllAccountMenus();goAdmin()">管理后台</button>
+          <button class="account-dd-item" type="button" onclick="closeAllAccountMenus();openPasswordModal()">修改密码</button>
+          <div class="account-dd-sep"></div>
+          <button class="account-dd-item danger" type="button" onclick="closeAllAccountMenus();logout()">退出登录</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-body">
+    <nav id="opsDock" aria-label="移动导航"></nav>
+    <button id="opsShade" aria-label="关闭菜单" onclick="FinOps.menu(false)"></button>
+    <!-- SIDEBAR (方案 A 精简为 7 个核心入口) -->
+    <nav class="sidebar">
+      <button class="nav-item active" data-sec="home" data-permission="home" onclick="showSec('home',this)">
+        <span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span>
+        工作台
+      </button>
+      <button class="nav-item" data-sec="hotspot" data-group-nav="market" data-permission="hotspot" onclick="openWorkspaceGroup('market',this)">
+        <span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span>
+        市场与热点
+      </button>
+      <button class="nav-item" data-sec="venture" onclick="showSec('venture',this)">
+        <span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.6"/><line x1="12" y1="3" x2="12" y2="7"/></svg></span>
+        创投雷达
+      </button>
+      <button class="nav-item" data-sec="live" data-group-nav="live" data-permission="live" onclick="openWorkspaceGroup('live',this)">
+        <span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg></span>
+        直播分析 <span class="nav-badge live-status" id="liveAnalysisNavBadge"></span>
+      </button>
+      <button class="nav-item" data-sec="anchor-library" data-group-nav="anchor" data-permission="anchor-library" onclick="openWorkspaceGroup('anchor',this)">
+        <span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+        主播中心
+      </button>
+      <button class="nav-item" data-sec="compliance-library" data-group-nav="assets" data-permission="compliance-library" onclick="openWorkspaceGroup('assets',this)">
+        <span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+        话术资产库
+      </button>
+      <button class="nav-item" data-sec="customer-library" data-group-nav="customer" data-permission="customer-library" onclick="openWorkspaceGroup('customer',this)">
+        <span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span>
+        客户与运营
+      </button>
+      <button class="nav-item" data-sec="ai-chat" data-permission="ai-chat" onclick="showSec('ai-chat',this)">
+        <span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+        AI 对话
+      </button>
+    </nav>
+
+    <!-- MAIN -->
+    <div class="main-content">
+      <div class="workspace-subtabs" id="workspaceSubtabs"></div>
+
+      <!-- ══ 工作台概览 ══ -->
+      <div class="sec active" id="sec-home">
+        <div class="ops-head"><div class="page-title">今日运营</div>
+          <button class="ops-btn" id="opsReload">刷新数据</button></div>
+        <div class="page-sub" id="homeSubtitle">正在加载运营数据...</div>
+
+        <div id="insightTools" class="ops-actions">
+          <button class="ops-btn" data-view="history">查历史数据</button>
+          <button class="ops-btn" data-view="growth">能力雷达</button>
+          <button class="ops-btn" data-view="reports">日报与周报</button>
+          <button class="ops-btn" data-view="topics" hidden>智能选题</button>
+        </div>
+        <section id="insightView" class="ops-box" hidden></section>
+        <div id="deskMetrics"></div>
+        <div class="desk-main">
+          <section class="ops-box" id="teamPanel">
+            <div class="ops-head"><h3>团队趋势</h3>
+              <div id="trendModes" role="group" aria-label="趋势指标">
+                <button type="button" data-metric="watch" aria-pressed="true">观看</button>
+                <button type="button" data-metric="rate" aria-pressed="false">涨粉率</button>
+              </div>
+            </div>
+            <div id="teamGraph" aria-live="polite"></div>
+          </section>
+            <!-- AI 摘要 -->
+            <div class="panel mb" id="homeAiPanel">
+              <div class="panel-hd">
+                <div class="panel-title"><span aria-hidden="true">✦</span> 运营简报</div>
+                <button class="ops-btn" id="opsBrief" hidden>AI 解读</button>
+              </div>
+              <strong id="deskHeadline" hidden></strong>
+              <div id="homeAiSummary" class="home-ai-summary">
+                <div class="muted text-13">正在读取运营数据…</div>
+              </div>
+              <details id="briefEvidence" hidden><summary>查看计算依据</summary><p></p></details>
+            </div>
+
+        </div>
+        <section class="ops-box" id="teamRoster" hidden></section>
+        <div id="opsBoard" aria-live="polite"></div>
+        <!-- 两栏布局 -->
+        <div class="home-dashboard stagger">
+          <!-- 左栏：市场快照 + KPI + 主播列表 -->
+          <div class="home-left">
+            <!-- 市场快照 -->
+            <div class="panel mb" id="homeMarketPanel">
+              <div class="panel-hd">
+                <div class="panel-title">市场快照</div>
+                <span class="panel-act" id="homeMarketTime">加载中...</span>
+              </div>
+              <div class="home-market-grid" id="homeMarketGrid">
+                <div class="home-market-item muted">正在加载行情数据...</div>
+              </div>
+            </div>
+
+            <!-- 运营KPI -->
+            <div class="g4 mb" id="homeStatsGrid">
+              <div class="kpi" style="--accent:var(--color-accent)"><div class="kpi-lbl">主播总数</div><div class="kpi-val gold" id="homeAnchorCount">—</div><div class="kpi-delta muted">运营数据中心</div></div>
+              <div class="kpi" style="--accent:var(--color-green)"><div class="kpi-lbl">本月直播</div><div class="kpi-val" id="homeLiveCount">—</div><div class="kpi-delta green" id="homeLiveCountDelta">加载中...</div></div>
+              <div class="kpi" style="--accent:var(--color-blue)"><div class="kpi-lbl">本月观看</div><div class="kpi-val" id="homeWatchCount">—</div><div class="kpi-delta muted">累计观看人数</div></div>
+              <div class="kpi" style="--accent:var(--color-purple)"><div class="kpi-lbl">本月涨粉</div><div class="kpi-val" id="homeFollowCount">—</div><div class="kpi-delta muted">累计涨粉数</div></div>
+            </div>
+
+            <!-- 主播列表 -->
+            <div class="panel mb">
+              <div class="panel-hd"><div class="panel-title">主播概览</div><span class="panel-act" id="homeAnchorMeta">从运营数据中心加载</span></div>
+              <div id="homeAnchorList" class="muted">正在加载主播数据...</div>
+            </div>
+          </div>
+
+          <!-- 右栏：热点 -->
+          <div class="home-right">
+            <!-- 热点追踪 -->
+            <div class="panel mb" id="homeHotspotPanel">
+              <div class="panel-hd">
+                <div class="panel-title">热点追踪</div>
+                <button class="panel-act accent" type="button" onclick="showSec('hotspot',null)">查看全部 →</button>
+              </div>
+              <div id="homeHotspotList">
+                <div class="muted text-13">正在加载热点...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ AI 对话 ══ -->
+      <div class="sec" id="sec-ai-chat">
+        <div class="ai-chat-hd">
+          <div>
+            <div class="page-title">AI 对话</div>
+            <div class="page-sub" style="margin-bottom:0;">选择模型、提示词和知识库，围绕直播内容提问。</div>
+          </div>
+          <div class="ai-chat-acts">
+            <button class="btn-outline-sm" onclick="showAiChatSettings()" >设置</button>
+            <button class="btn-gold-sm" onclick="createNewChat()" >+ 新建对话</button>
+          </div>
+        </div>
+        
+        <div class="ai-chat-body">
+          <!-- 左侧：会话列表 -->
+          <div class="ai-chat-left">
+            <div class="ai-chat-left-hd">对话历史</div>
+            <div id="ai-chat-sessions" class="ai-chat-left-list">
+              <!-- 会话列表项将通过JS加载 -->
+              <div class="muted" style="padding:12px;font-size:12px;">加载中...</div>
+            </div>
+          </div>
+          
+          <!-- 中间：对话区域 -->
+          <div class="ai-chat-main">
+            <!-- 提示词和知识库选择 -->
+            <div id="ai-chat-config-bar" class="ai-chat-config">
+              <select id="ai-model-select" class="sel" style="font-size:12px;min-width:140px;" title="选择 AI 模型">
+                <option value="">使用默认模型</option>
+              </select>
+              <select id="ai-prompt-select" class="sel" style="font-size:12px;min-width:160px;" onchange="loadPromptContent()">
+                <option value="">选择提示词模板...</option>
+              </select>
+              <select id="ai-knowledge-select" class="sel" style="font-size:12px;min-width:160px;" onchange="selectKnowledgeBase()">
+                <option value="">选择知识库...</option>
+              </select>
+              <button class="btn btn-outline-sm" onclick="editCurrentPrompt()" style="font-size:11px;padding:4px 8px;" title="编辑当前提示词">编辑提示词</button>
+              <button class="btn btn-outline-sm" onclick="managePrompts()" style="font-size:11px;padding:4px 8px;" title="管理提示词">模板管理</button>
+              <button class="btn btn-outline-sm" onclick="manageKnowledge()" style="font-size:11px;padding:4px 8px;" title="管理知识库">知识库管理</button>
+            </div>
+            
+            <!-- 对话记录区域 -->
+            <div id="ai-chat-messages" class="ai-chat-msgs"></div>
+            <template id="chatWelcome">
+              <div class="chat-welcome">
+                <span aria-hidden="true">✦</span>
+                <h3>今天想讨论什么？</h3>
+                <p>选择一个起点，补充材料后再发送。</p>
+                <div>
+                  <button type="button" data-prompt="请根据以下直播逐字稿，找出观众可能流失的三个节点，并给出改进建议。">复盘直播</button>
+                  <button type="button" data-prompt="请围绕以下主题，写三种不同风格的直播开场白，每种不超过 80 字。">写开场白</button>
+                  <button type="button" data-prompt="请检查以下话术，标出潜在风险，解释原因并给出更稳妥的替代表达。">检查话术</button>
+                </div>
+              </div>
+            </template>
+
+            <!-- 输入区域 -->
+            <div class="ai-chat-input-row">
+              <textarea id="ai-chat-input" placeholder="输入你的问题..." rows="2" style="flex:1;resize:none;padding:10px;border:1px solid var(--color-border);border-radius:var(--radius-sm);font-family:inherit;font-size:14px;background:var(--color-bg-2);color:var(--color-text-0);" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAiChat();}"></textarea>
+              <button class="btn btn-gold" onclick="sendAiChat()" id="ai-chat-send-btn" style="padding:10px 20px;height:fit-content;">发送</button>
+            </div>
+          </div>
+        </div>
+      </div><!-- /sec-ai-chat -->
+      
+      <!-- AI 对话设置弹窗 -->
+      <div id="ai-chat-settings-modal" class="modal-backdrop hidden">
+        <div class="modal-panel" style="max-width:500px;">
+          <div class="panel-hd">
+            <div class="panel-title">AI 对话设置</div>
+            <span style="cursor:pointer;font-size:18px;" onclick="closeAiChatSettings()">×</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:16px;padding:16px 0;">
+            <div>
+              <div class="lbl">系统提示词</div>
+              <textarea id="ai-system-prompt" class="textarea" rows="4" placeholder="设置 AI 的角色和行为..."></textarea>
+            </div>
+            <div>
+              <div class="lbl">模型选择</div>
+              <select id="ai-model-select" class="sel full-w">
+                <option value="">使用默认模型</option>
+              </select>
+            </div>
+            <div class="flex-end gap-sm">
+              <button class="btn btn-outline" onclick="closeAiChatSettings()">取消</button>
+              <button class="btn btn-gold" onclick="saveAiChatSettings()">保存设置</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 提示词管理弹窗 -->
+      <div id="ai-prompt-modal" class="modal-backdrop hidden">
+        <div class="modal-panel" style="max-width:600px;">
+          <div class="panel-hd">
+            <div class="panel-title">提示词模板管理</div>
+            <span style="cursor:pointer;font-size:18px;" onclick="closePromptModal()">×</span>
+          </div>
+          <div style="padding:16px 0;">
+            <div style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;">
+              <button class="btn btn-outline-sm" onclick="showCreatePrompt()">+ 新建模板</button>
+            </div>
+            <div id="ai-prompt-list" style="display:flex;flex-direction:column;gap:8px;max-height:400px;overflow-y:auto;">
+              <!-- 提示词列表 -->
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 知识库管理弹窗 -->
+      <div id="ai-knowledge-modal" class="modal-backdrop hidden">
+        <div class="modal-panel" style="max-width:600px;">
+          <div class="panel-hd">
+            <div class="panel-title">知识库管理</div>
+            <span style="cursor:pointer;font-size:18px;" onclick="closeKnowledgeModal()">×</span>
+          </div>
+          <div style="padding:16px 0;">
+            <div class="upload-zone" style="margin-bottom:16px;padding:16px;">
+              <div class="text-13 muted">拖拽文件到此处或点击上传</div>
+              <div style="font-size:11px;color:var(--color-text-2);margin-top:4px;">支持 txt, md, json 文件</div>
+              <input type="file" accept=".txt,.md,.markdown,.json" onchange="uploadKnowledgeFile(this)">
+            </div>
+            <div id="ai-knowledge-list" style="display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto;">
+              <!-- 知识库列表 -->
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 已移除重复的右侧 AI 抽屉，统一使用独立「AI 对话」工作区 -->
+
+      <!-- ══ 数据采集 ══ -->
+      <div class="sec" id="sec-data-collection">
+        <div class="data-collection-page">
+          <div class="data-collection-header">
+            <div>
+              <div class="page-title">数据采集</div>
+              <div class="page-sub">粘贴公开抖音分享链接，提取博主资料、互动数据和视频信息。</div>
+            </div>
+            <button class="btn btn-outline" type="button" onclick="window.FinVueDataCollection?.load?.()">刷新记录</button>
+          </div>
+
+          <div class="data-collection-layout">
+            <section class="data-collection-card data-collection-form">
+              <div class="data-collection-card-title">抖音视频采集</div>
+              <label>
+                <span>分享链接或视频 ID</span>
+                <textarea id="dataCollectionSource" class="textarea" rows="5" placeholder="粘贴抖音分享口令、公开分享链接，或直接输入视频 ID"></textarea>
+              </label>
+              <button id="dataCollectionRunBtn" class="btn btn-gold" type="button" onclick="window.FinVueDataCollection?.collect?.()">开始采集</button>
+              <div id="dataCollectionStatus" class="data-collection-status">仅保存博主与视频结构化信息；音频点击下载时临时生成，不在本地长期保存。</div>
+            </section>
+
+            <section class="data-collection-card data-collection-result">
+              <div class="data-collection-card-title">采集结果</div>
+              <div id="dataCollectionResult" class="data-collection-empty">等待采集任务。</div>
+            </section>
+          </div>
+
+          <section class="data-collection-card">
+            <div class="data-collection-card-head">
+              <div>
+                <div class="data-collection-card-title">主播收集库</div>
+                <div class="muted">按采集过的博主自动归档，可做标签、分类和备注。</div>
+              </div>
+              <span id="dataCollectionCreatorCount" class="muted"></span>
+            </div>
+            <div id="dataCollectionCreators" class="data-collection-creators">正在读取主播库...</div>
+          </section>
+
+          <section class="data-collection-card">
+            <div class="data-collection-card-head">
+              <div class="data-collection-card-title">最近采集</div>
+              <span id="dataCollectionRoot" class="muted"></span>
+            </div>
+            <div id="dataCollectionRecent" class="data-collection-recent">正在读取最近记录...</div>
+          </section>
+        </div>
+      </div>
+
+      <!-- ══ 直播分析 ══ -->
+      <div class="sec" id="sec-live">
+        <div class="page-title">直播分析</div>
+        <div class="page-sub">上传逐字稿即可分析。添加融合报告后，可按时间核对在线变化和主播原话。</div>
+
+        <div class="ops-actions" id="opsLive">
+          <button class="ops-btn" onclick="document.getElementById('tsFileInput').click()">上传逐字稿</button>
+          <button class="ops-btn" id="opsUpload">添加融合报告</button>
+          <button class="ops-btn" id="opsTopic" hidden>用热点写大纲</button>
+        </div>
+        <div id="opsRisk" aria-live="polite"></div>
+        <div id="opsMoments" aria-live="polite"></div>
+        <!-- 任务配置：路由 + 提示词下拉常显；分析模式 + 编辑区折叠 -->
+        <div class="panel mb" id="advancedPromptPanel">
+          <div class="panel-hd">
+            <div>
+              <div class="panel-title">任务配置</div>
+              <div class="muted text-xs" style="margin-top:2px;">
+                <span id="taskConfigSummary">主播评价 · 默认路由 · 内置分析提示词</span>
+              </div>
+            </div>
+            <span class="collapse-btn" id="advancedPromptToggle" style="cursor:pointer;" onclick="toggleAdvancedPromptSettings()">
+              <span class="caret">▾</span>
+              <span id="advancedPromptToggleLabel">展开</span>
+            </span>
+          </div>
+          <!-- 常显区：AI 路由 + 我的提示词下拉 — 用 grid 严格对齐 -->
+          <div class="task-config-row" hidden>
+            <div class="task-config-col">
+              <div class="lbl">AI 路由</div>
+              <select class="sel full-w" id="live-model-select"  title="选择 AI 模型，空则使用默认路由池">
+                <option value="">使用默认路由池</option>
+              </select>
+              <div class="muted" style="font-size:11px;line-height:1.5;margin-top:4px;">
+                <span id="aiRouteSummaryInlineText">正在读取路由概览…</span>
+              </div>
+              <input class="inp" id="apiKey" type="password" style="display:none" autocomplete="off">
+              <input class="inp" id="model" type="text" style="display:none" value="">
+            </div>
+            <div class="task-config-col">
+              <div class="lbl">我的提示词</div>
+              <select class="sel full-w" id="taskPresetSelect" ></select>
+              <div class="muted" style="font-size:11px;line-height:1.5;margin-top:4px;visibility:hidden;">占位</div>
+            </div>
+          </div>
+          <!-- 折叠区：分析模式 + 提示词编辑 -->
+          <div id="advancedPromptBody" style="display:none;flex-direction:column;gap:14px;margin-top:14px;">
+            <!-- 分析模式 -->
+            <div class="panel" style="margin:0;padding:14px;">
+              <div class="panel-hd">
+                <div class="panel-title" style="font-size:13px;">分析模式</div>
+                <div class="muted text-xs">选择分析任务</div>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+                <label class="report-mode-option active">
+                  <input type="radio" name="liveReportType" value="anchorEvaluation" checked style="accent-color:var(--color-accent);margin-top:2px;">
+                  <div><div style="font-size:13px;font-weight:500;">主播评价体系</div><div style="font-size:11px;color:var(--color-text-1);">六维评分、画像标签、合规与转化归因</div></div>
+                </label>
+                <label class="report-mode-option">
+                  <input type="radio" name="liveReportType" value="newbieInterview" style="accent-color:var(--color-accent);margin-top:2px;">
+                  <div><div style="font-size:13px;font-weight:500;">新人面试分析</div><div style="font-size:11px;color:var(--color-text-1);">结合简历与面试逐字稿评估胜任力</div></div>
+                </label>
+              </div>
+            </div>
+            <!-- 提示词编辑 -->
+            <div class="panel" style="margin:0;padding:14px;">
+              <div class="panel-hd">
+                <div class="panel-title" style="font-size:13px;">编辑提示词</div>
+                <div class="row-gap-sm">
+                  <button class="btn-outline-sm" id="createTaskPresetBtn" >新建</button>
+                  <button class="btn-outline-sm" id="deleteTaskPresetBtn" >删除</button>
+                  <button class="btn-gold-sm" id="saveTaskPresetBtn" >保存</button>
+                </div>
+              </div>
+              <textarea class="textarea" id="taskPrompt" rows="10" placeholder="编辑或粘贴你的分析提示词；点击保存后会出现在下拉中方便复用…">你是一位资深的抖音直播运营分析专家和合规顾问，重点从直播结构、互动效率、合规边界、用户理解度和转化动作五个方面评估主播表现，并给出可直接复用的优化建议。
+
+所有结论必须引用逐字稿原文证据，不要空泛评价，建议要具体可执行。
+
+请基于完整直播数据和逐字稿，生成一份结构化直播分析报告，覆盖直播概况、合规风险、内容结构、互动承接、转化动作、主播画像和改进建议。输出 Markdown，标题清晰，表格优先。</textarea>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px;">
+                <label class="btn btn-outline" style="font-size:12px;padding:5px 10px;cursor:pointer;">
+                  上传 md/txt
+                  <input id="taskPromptFileInput" type="file" accept=".md,.markdown,.txt" class="hidden" onchange="handlePromptFileUpload(this,'task')"/>
+                </label>
+                <button class="btn-outline-sm" id="optimizePromptLibraryBtn" >AI 优化</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 上传 + 热点 + 补充材料 一栏 -->
+        <div class="g2 mb">
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="panel">
+              <div class="panel-hd"><div class="panel-title" id="transcriptPanelTitle">逐字稿上传</div></div>
+              <div class="upload-zone" data-upload-key="ts">
+                <input id="tsFileInput" type="file" accept=".txt,.pdf,.docx" onchange="handleFile('ts',this)"/>
+                <div class="upload-code">DOC</div>
+                <div class="text-13 muted" id="transcriptUploadHint">点击上传 / 拖拽文件</div>
+                <div class="text-xs muted">.txt .pdf .docx</div>
+              </div>
+              <div class="upload-chip-row" id="tsChipRow" aria-live="polite"></div>
+              <div class="lbl mt-14" id="transcriptLabel">逐字稿正文（可直接补充或修正）</div>
+              <textarea class="textarea" id="tsText" rows="5" placeholder="将逐字稿粘贴于此；如果已经上传文件，这里也可以继续补充正文片段…"></textarea>
+            </div>
+            <div class="panel" id="resumePanel" style="display:none;">
+              <div class="panel-hd"><div class="panel-title" id="resumePanelTitle">候选人简历</div></div>
+              <div class="upload-zone" data-upload-key="rs">
+                <input type="file" accept=".txt,.pdf,.docx" onchange="handleFile('rs',this)"/>
+                <div class="upload-code">BIO</div>
+                <div class="text-13 muted" id="resumeUploadHint">上传简历文件</div>
+                <div class="text-xs muted">.txt .pdf .docx</div>
+              </div>
+              <div class="upload-chip-row" id="rsChipRow" aria-live="polite"></div>
+              <textarea class="textarea" id="rsText" rows="3" placeholder="或粘贴简历信息：从业年限、资质证书、擅长领域…"></textarea>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <!-- RUN 按钮：移到右栏最顶部，与左侧"逐字稿上传" panel 对齐 -->
+            <div class="run-bar">
+              <button class="btn btn-gold" id="runBtn" onclick="runLive()">开始分析</button>
+              <div class="progress-card-inline" id="runProgressCard">
+                <div class="progress-head">
+                  <span id="runProgressLabel">准备开始分析</span>
+                  <span id="runProgressEta">预计 45s</span>
+                </div>
+                <div class="progress-track-lg"><div class="progress-fill-lg" id="runProgressFill"></div></div>
+                <div class="progress-note" id="runProgressNote">上传内容越长，分析时间越久。</div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-hd"><div class="panel-title">热点输入（可选）</div></div>
+              <div class="row-gap-sm">
+                <input class="inp flex-1" id="hotInp" placeholder="输入热点，回车添加…" onkeydown="if(event.key==='Enter')addHot()" />
+                <button class="btn btn-gold" onclick="addHot()" style="font-size:12px;padding:6px 14px;">添加</button>
+              </div>
+              <div class="tag-row" id="hotTags"></div>
+              <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;">
+                <span style="font-size:11px;color:var(--color-text-2);margin-right:4px;line-height:2.4;">快选：</span>
+                <button onclick="qHot('美联储降息')" style="font-size:11px;padding:3px 9px;border-radius:20px;border:1px solid var(--color-border-strong);color:var(--color-text-1);background:none;cursor:pointer;">美联储降息</button>
+                <button onclick="qHot('A股行情')" style="font-size:11px;padding:3px 9px;border-radius:20px;border:1px solid var(--color-border-strong);color:var(--color-text-1);background:none;cursor:pointer;">A股行情</button>
+                <button onclick="qHot('黄金避险')" style="font-size:11px;padding:3px 9px;border-radius:20px;border:1px solid var(--color-border-strong);color:var(--color-text-1);background:none;cursor:pointer;">黄金避险</button>
+                <button onclick="qHot('科技股波动')" style="font-size:11px;padding:3px 9px;border-radius:20px;border:1px solid var(--color-border-strong);color:var(--color-text-1);background:none;cursor:pointer;">科技股波动</button>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-hd">
+                <div class="panel-title">补充材料（可选）</div>
+                <span class="collapse-btn" id="transcriptExpandBtn" onclick="toggleTranscriptExpand()">
+                  <span class="caret">▸</span>
+                  <span id="transcriptExpandLabel">展开</span>
+                </span>
+              </div>
+              <div class="muted text-xs" style="margin-bottom:6px;">直播数据 / 融合报告 / 背景说明，按需使用</div>
+              <div id="transcriptExpandBody" class="hidden">
+                <div id="evaluationDataBlock" style="display:none;margin-top:6px;padding-top:10px;border-top:1px solid var(--color-border);">
+                  <div style="display:grid;grid-template-columns:1.4fr 1fr 1fr auto auto;gap:8px;align-items:end;margin-bottom:10px;">
+                    <div>
+                      <div class="lbl">主播</div>
+                      <select class="sel full-w" id="metricsAnchorSelect" >
+                        <option value="">请选择主播</option>
+                      </select>
+                    </div>
+                    <div>
+                      <div class="lbl">开始</div>
+                      <input class="inp" id="metricsAnchorStart" type="date" />
+                    </div>
+                    <div>
+                      <div class="lbl">结束</div>
+                      <input class="inp" id="metricsAnchorEnd" type="date" />
+                    </div>
+                    <button class="btn btn-outline btn-sm" type="button" id="metricsAnchorRefreshBtn" onclick="loadMetricsAnchorOptions(true)" >刷新</button>
+                    <button class="btn btn-gold btn-sm" type="button" id="metricsAnchorLoadBtn" onclick="loadConnectedAnchorMetrics()" >载入</button>
+                  </div>
+                  <div class="muted" style="font-size:11px;line-height:1.6;margin-top:6px;" id="metricsAnchorHint">如果这场直播的数据已经在已接入系统里，就不需要再上传 Excel。</div>
+                  <div id="metricsAnchorHistory" style="margin-top:6px;display:none;"></div>
+                </div>
+                <div class="lbl">直播数据文件</div>
+                <div class="upload-zone" data-upload-key="metrics" style="min-height:64px;padding:10px;">
+                  <input id="metricsFileInput" type="file" accept=".xlsx,.xls,.csv" onchange="handleMetricsFile(this)"/>
+                  <div class="upload-code">DATA</div>
+                  <div class="text-13 muted">Excel / CSV</div>
+                  <div class="text-xs muted">自动抽取前几行摘要</div>
+                </div>
+                <div class="upload-chip-row" id="metricsChipRow" aria-live="polite"></div>
+                <div class="lbl mt-10">融合报告补充</div>
+                <div class="upload-zone" data-upload-key="metricsSupplement" style="min-height:64px;padding:10px;">
+                  <input id="metricsSupplementFileInput" type="file" accept=".txt,.md,.markdown,.pdf" onchange="handleMetricsSupplementFile(this)"/>
+                  <div class="upload-code">NOTE</div>
+                  <div class="text-13 muted">补充融合报告</div>
+                  <div class="text-xs muted">分钟级趋势 / 关键时刻 / 互动玩法</div>
+                </div>
+                <div class="upload-chip-row" id="metricsSupplementChipRow" aria-live="polite"></div>
+                <div class="lbl mt-10" id="transcriptNotesLabel">补充备注</div>
+                <textarea class="textarea" id="transcriptNotes" rows="2" placeholder="机构背景、主播状态、目标用户等"></textarea>
+                <div class="lbl mt-10" id="evaluationNotesLabel" style="display:none;">补充说明</div>
+                <textarea class="textarea" id="evaluationNotes" rows="2" placeholder="这场直播的背景信息、目标、关键数据观察等" style="display:none;"></textarea>
+                <div class="lbl mt-10">直播数据摘要</div>
+                <textarea class="textarea" id="metricsRawText" rows="3" placeholder="上传 Excel 后会自动抽出关键数据摘要"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="liveResultWrap" class="live-result-wrap">
+          <div class="mb-14">
+            <div class="eval-tag-row hidden" id="evalTagRow" ></div>
+          </div>
+          <div class="panel live-result-shell" id="liveResultShell">
+            <div class="panel-hd">
+              <div class="panel-title">AI 分析报告</div>
+              <div style="display:flex;align-items:center;gap:14px;">
+                <span class="panel-act" onclick="copyLiveResult()" title="复制 Markdown">复制</span>
+                <span class="panel-act" id="saveComplianceBtn" onclick="saveCurrentAnalysisToComplianceLibrary()">加入合规库</span>
+                <span class="panel-act" id="saveCaseBtn" onclick="saveCurrentAnalysisToCaseLibrary()">加入案例库</span>
+                <span class="panel-act" id="htmlExportBtn" onclick="exportHtmlReport()">HTML</span>
+                <span class="panel-act" id="pdfExportBtn" onclick="exportPdfReport()">PDF</span>
+              </div>
+            </div>
+            <div class="report-skeleton" id="liveResultSkeleton">
+              <div class="skeleton-chip-row">
+                <div class="skeleton-chip"></div>
+                <div class="skeleton-chip"></div>
+                <div class="skeleton-chip"></div>
+              </div>
+              <div class="skeleton-card">
+                <div class="skeleton-line lg"></div>
+                <div class="skeleton-line md"></div>
+                <div class="skeleton-line"></div>
+                <div class="skeleton-line"></div>
+                <div class="skeleton-line sm"></div>
+              </div>
+            </div>
+            <div class="live-report-view" id="liveResult"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ 主播带新 SOP ══ -->
+      <div class="sec" id="sec-sop">
+        <div class="page-title">主播带新 SOP</div>
+        <div class="page-sub">跟踪主播每周带新动作、卡点、达标状态和运营备注</div>
+        <div class="panel" style="padding:0;overflow:hidden;height:calc(100vh - 220px);min-height:680px;">
+          <iframe data-src="/sop.html?v=105" title="主播带新SOP" style="width:100%;height:100%;border:0;background:var(--color-bg-0);"></iframe>
+        </div>
+      </div>
+
+      <!-- ══ 主播资料库 ══ -->
+      <div class="sec" id="sec-anchor-library">
+        <div class="page-title">主播资料库</div>
+        <div class="page-sub">查看主播画像、六维评分和历史快照，选择主播进行对比。</div>
+        <div class="flex-row mb-base">
+          <input class="inp flex-1" id="anchorLibrarySearch" placeholder="搜索主播名称、画像标签、流派…" />
+          <button class="btn btn-outline btn-sm" onclick="loadAnchorProfiles()">刷新资料库</button>
+        </div>
+        <div id="anchorLibraryCompareBar" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:-6px 0 18px;">
+          <div class="muted" id="anchorLibraryCompareSummary">未选择对比主播</div>
+          <div class="row-gap-sm">
+            <button class="btn btn-outline btn-sm" onclick="clearAnchorCompare()">清空对比</button>
+          </div>
+        </div>
+        <div class="g4 mb">
+          <div class="kpi" style="--accent:var(--color-accent)"><div class="kpi-lbl">主播数</div><div class="kpi-val gold" id="anchorLibraryCount">0</div><div class="kpi-delta muted">按主播去重</div></div>
+          <div class="kpi" style="--accent:var(--color-green)"><div class="kpi-lbl">高风险主播</div><div class="kpi-val" id="anchorRiskCount">0</div><div class="kpi-delta muted">合规高危 / 灰区</div></div>
+          <div class="kpi" style="--accent:var(--color-blue)"><div class="kpi-lbl">主流派数</div><div class="kpi-val" id="anchorTagCount">0</div><div class="kpi-delta muted">四类固定标签</div></div>
+          <div class="kpi" style="--accent:var(--color-purple)"><div class="kpi-lbl">最新快照</div><div class="kpi-val" id="anchorLatestDate">—</div><div class="kpi-delta muted">最近分析时间</div></div>
+        </div>
+        <div class="g2 flex-start">
+          <div class="panel flex-fill">
+            <div class="panel-hd"><div class="panel-title">主播列表</div><span class="panel-act" onclick="showToast('点击条目查看详情')">查看说明</span></div>
+            <div id="anchorLibraryList" style="display:flex;flex-direction:column;gap:10px;overflow-y:auto;min-height:0;padding-right:4px;"></div>
+          </div>
+          <div class="panel sticky-top">
+            <div class="panel-hd"><div class="panel-title">主播详情</div><span class="panel-act" id="anchorLibraryDetailMeta">未选择</span></div>
+            <div id="anchorLibraryDetail" class="muted">暂无资料，请先在直播分析页生成并保存一份主播评价结果。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ 客户库 ══ -->
+      <div class="sec" id="sec-customer-library">
+        <div class="page-title">客户库</div>
+        <div class="page-sub">从主播或客户查起，查看高停留客户和历次观看记录。</div>
+        <div class="flex-row mb-base">
+          <input class="inp flex-1" id="customerLibrarySearch" placeholder="搜索客户昵称、主播、标签…" />
+          <button class="btn btn-outline btn-sm" onclick="loadCustomerLibrary()">刷新客户库</button>
+          <button class="btn btn-outline btn-sm" onclick="showSec('operation-import')">导入数据</button>
+        </div>
+        <div class="g4 mb">
+          <div class="kpi" style="--accent:var(--color-accent)"><div class="kpi-lbl">客户条目数</div><div class="kpi-val gold" id="customerLibraryCount">0</div><div class="kpi-delta muted">去重客户</div></div>
+          <div class="kpi" style="--accent:var(--color-blue)"><div class="kpi-lbl">场次记录数</div><div class="kpi-val" id="customerSessionCount">0</div><div class="kpi-delta muted">累计保留历史观看记录</div></div>
+          <div class="kpi" style="--accent:var(--color-green)"><div class="kpi-lbl">Top10 排名客户</div><div class="kpi-val" id="customerTopRankedCount">0</div><div class="kpi-delta muted">最好排名进入前十</div></div>
+          <div class="kpi" style="--accent:var(--color-purple)"><div class="kpi-lbl">最新入库</div><div class="kpi-val mono" id="customerLatestDate">—</div><div class="kpi-delta muted">最近分析时间</div></div>
+        </div>
+        <div class="g2 flex-start">
+          <div class="panel flex-fill">
+            <div class="panel-hd">
+              <div class="panel-title" id="customerLibraryBrowseTitle">主播列表</div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <button class="btn btn-outline" id="customerLibraryBackBtn" style="display:none;font-size:12px;padding:6px 12px;" onclick="resetCustomerAnchor()">返回主播列表</button>
+                <span class="panel-act" onclick="showToast('先选主播，再查看该主播名下沉淀的客户与历史观看记录')">查看说明</span>
+              </div>
+            </div>
+            <div id="customerLibraryAnchorList" style="display:flex;flex-direction:column;gap:10px;overflow-y:auto;min-height:220px;max-height:100%;padding-right:4px;"></div>
+            <div id="customerLibraryListSection" style="display:none;min-height:0;flex:1;overflow:hidden;flex-direction:column;">
+              <div style="height:1px;background:var(--color-border);margin:14px 0;"></div>
+              <div class="panel-hd" style="padding-top:0;"><div class="panel-title">客户列表</div><span class="panel-act" id="customerLibraryListMeta">未选择主播</span></div>
+              <div id="customerLibraryList" style="display:flex;flex-direction:column;gap:10px;overflow-y:auto;min-height:0;flex:1;padding-right:4px;"></div>
+            </div>
+          </div>
+          <div class="panel sticky-top">
+            <div class="panel-hd"><div class="panel-title">详情</div><span class="panel-act" id="customerLibraryDetailMeta">未选择</span></div>
+            <div id="customerLibraryDetail" class="muted">暂无客户资料。先在直播分析里上传一份带“观看时长榜单”的融合报告并完成分析。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ 逐字稿库 ══ -->
+      <div class="sec" id="sec-transcript-library">
+        <div class="page-title">逐字稿库</div>
+        <div class="page-sub">按主播和时间查找逐字稿，按章节回看直播原文。</div>
+        <div class="flex-row mb-base">
+          <input class="inp flex-1" id="transcriptLibrarySearch" placeholder="搜索主播名称、主题、文件名、逐字稿正文…"/>
+          <button class="btn btn-outline btn-sm" onclick="loadTranscriptLibrary()">刷新逐字稿库</button>
+        </div>
+        <div class="g4 mb">
+          <div class="kpi" style="--accent:var(--color-accent)"><div class="kpi-lbl">逐字稿条目数</div><div class="kpi-val gold" id="transcriptLibraryCount">0</div><div class="kpi-delta muted">本地历史沉淀</div></div>
+          <div class="kpi" style="--accent:var(--color-blue)"><div class="kpi-lbl">主播数量</div><div class="kpi-val" id="transcriptAnchorCount">0</div><div class="kpi-delta muted">去重主播名</div></div>
+          <div class="kpi" style="--accent:var(--color-green)"><div class="kpi-lbl">章节总数</div><div class="kpi-val" id="transcriptChapterCount">0</div><div class="kpi-delta muted">自动切分章节</div></div>
+          <div class="kpi" style="--accent:var(--color-purple)"><div class="kpi-lbl">最新入库</div><div class="kpi-val mono" id="transcriptLatestDate">—</div><div class="kpi-delta muted">最近分析时间</div></div>
+        </div>
+        <div class="g2 flex-start">
+          <div class="panel flex-fill">
+            <div class="panel-hd"><div class="panel-title">逐字稿列表</div><span class="panel-act" onclick="showToast('每次分析成功后会自动加入逐字稿库')">查看说明</span></div>
+            <div id="transcriptLibraryList" style="display:flex;flex-direction:column;gap:10px;overflow-y:auto;min-height:0;padding-right:4px;"></div>
+          </div>
+          <div class="panel sticky-top">
+            <div class="panel-hd"><div class="panel-title">逐字稿详情</div><span class="panel-act" id="transcriptLibraryDetailMeta">未选择</span></div>
+            <div id="transcriptLibraryDetail" class="muted">暂无逐字稿，请先上传逐字稿并完成一次分析。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ 主播蒸馏库 ══ -->
+      <div class="sec" id="sec-distill-library">
+        <div class="page-title">主播蒸馏库</div>
+        <div class="page-sub">从本地逐字稿和融合报告中提炼主播风格与常用表达。</div>
+        <div class="flex-row mb-base">
+          <input class="inp flex-1" id="distillLibrarySearch" placeholder="搜索主播名称、流派、画像标签…" />
+          <button class="btn btn-outline btn-sm" onclick="renderDistillLibrary()">刷新蒸馏库</button>
+        </div>
+        <div class="g4 mb">
+          <div class="kpi" style="--accent:var(--color-accent)"><div class="kpi-lbl">主播数量</div><div class="kpi-val gold" id="distillAnchorCount">0</div><div class="kpi-delta muted">已聚合本地主播</div></div>
+          <div class="kpi" style="--accent:var(--color-blue)"><div class="kpi-lbl">逐字稿总数</div><div class="kpi-val" id="distillTranscriptCount">0</div><div class="kpi-delta muted">历史逐字稿沉淀</div></div>
+          <div class="kpi" style="--accent:var(--color-green)"><div class="kpi-lbl">融合报告数</div><div class="kpi-val" id="distillReportCount">0</div><div class="kpi-delta muted">历史分析快照</div></div>
+          <div class="kpi" style="--accent:var(--color-purple)"><div class="kpi-lbl">最近更新</div><div class="kpi-val mono" id="distillLatestDate">—</div><div class="kpi-delta muted">本地最近沉淀时间</div></div>
+        </div>
+        <div class="g2 flex-start">
+          <div class="panel flex-fill">
+            <div class="panel-hd"><div class="panel-title">主播聚合列表</div><span class="panel-act" onclick="showToast('选择一个主播，查看本地历史逐字稿和历史融合报告')">查看说明</span></div>
+            <div id="distillLibraryList" style="display:flex;flex-direction:column;gap:10px;overflow-y:auto;min-height:0;padding-right:4px;"></div>
+          </div>
+          <div class="panel sticky-top">
+            <div class="panel-hd"><div class="panel-title">蒸馏详情</div><span class="panel-act" id="distillLibraryDetailMeta">未选择</span></div>
+            <div id="distillLibraryDetail" class="muted">先从左侧选择一个主播，系统会读取本地已保存的历史逐字稿与历史融合报告。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ 合规库 ══ -->
+      <div class="sec" id="sec-compliance-library">
+        <div class="page-title">合规库</div>
+        <div class="page-sub">按风险等级查找话术，查看风险原因和替代表达。</div>
+        <div class="flex-row mb-base">
+          <input class="inp flex-1" id="complianceLibrarySearch" placeholder="搜索话术、风险原因、主播名称…" />
+          <select class="sel" id="complianceLibraryLevelFilter">
+            <option value="">全部等级</option>
+            <option value="red">红区</option>
+            <option value="gray">灰区</option>
+            <option value="green">绿区</option>
+          </select>
+          <button class="btn btn-outline btn-sm" onclick="loadComplianceLibrary()">刷新</button>
+        </div>
+        <div class="library-extract-panel">
+          <div class="panel-hd mb-10">
+            <div>
+              <div class="panel-title">AI 提取合规条目</div>
+              <div class="muted text-sm mt-xs">上传 Markdown 或 TXT 文件，按风险等级提取话术。</div>
+            </div>
+            <span class="panel-act" onclick="toggleLibraryExtractPrompt('compliance')">展开提示词</span>
+          </div>
+          <div class="library-extract-grid">
+            <div>
+              <div class="lbl">提取方向</div>
+              <select class="sel full-w" id="complianceExtractPromptSelect" ></select>
+            </div>
+            <div>
+              <div class="lbl">资料文件</div>
+              <label class="btn btn-outline" style="width:100%;justify-content:center;cursor:pointer;">
+                上传合规 md/txt
+                <input id="complianceExtractFileInput" type="file" accept=".md,.markdown,.txt" class="hidden" onchange="handleLibraryExtractFile(this,'compliance')"/>
+              </label>
+            </div>
+            <button class="btn btn-gold" id="complianceExtractRunBtn" onclick="runLibraryExtract('compliance')">AI 提取并入库</button>
+          </div>
+          <details class="prompt-detail mt-10" id="complianceExtractPromptDetail" >
+            <summary>编辑本次合规提取提示词</summary>
+            <textarea class="textarea" id="complianceExtractPrompt" rows="5"></textarea>
+          </details>
+          <div class="library-extract-status" id="complianceExtractStatus">尚未上传资料。</div>
+        </div>
+        <div class="g4 mb">
+          <div class="kpi" style="--accent:var(--color-accent)"><div class="kpi-lbl">合规条目数</div><div class="kpi-val gold" id="complianceLibraryCount">0</div><div class="kpi-delta muted">本地规则沉淀</div></div>
+          <div class="kpi" style="--accent:var(--color-red)"><div class="kpi-lbl">红区话术</div><div class="kpi-val red" id="complianceRedCount">0</div><div class="kpi-delta muted">明确违规</div></div>
+          <div class="kpi" style="--accent:var(--color-accent)"><div class="kpi-lbl">灰区话术</div><div class="kpi-val" id="complianceGrayCount">0</div><div class="kpi-delta muted">需要改写</div></div>
+          <div class="kpi" style="--accent:var(--color-green)"><div class="kpi-lbl">绿区表达</div><div class="kpi-val" id="complianceGreenCount">0</div><div class="kpi-delta muted">可直接复用</div></div>
+        </div>
+        <div class="g2 flex-start">
+          <div class="panel flex-fill">
+            <div class="panel-hd"><div class="panel-title">合规条目列表</div><span class="panel-act" onclick="showToast('可从分析结果中一键加入，也可在右侧手动录入')">查看说明</span></div>
+            <div id="complianceLibraryList" style="display:flex;flex-direction:column;gap:10px;overflow-y:auto;min-height:0;padding-right:4px;"></div>
+          </div>
+          <div class="panel sticky-top">
+            <div class="panel-hd"><div class="panel-title">条目详情</div><span class="panel-act" id="complianceLibraryMeta">新条目</span></div>
+            <div class="col-gap-md">
+              <div>
+                <div class="lbl">话术原文</div>
+                <textarea class="textarea" id="compliancePhrase" rows="3" readonly placeholder="例如：明天这个位置大概率直接起飞"></textarea>
+              </div>
+              <div class="library-fields">
+                <div>
+                  <div class="lbl">系统判断</div>
+                  <div class="inp" id="complianceJudgementText" style="display:flex;align-items:center;gap:8px;min-height:42px;">
+                    <span class="badge gray" id="complianceLevelBadge">灰区</span>
+                    <span class="muted" id="complianceJudgementSummary">等待系统判断</span>
+                  </div>
+                  <select class="sel hidden" id="complianceLevelSelect">
+                    <option value="red">红区</option>
+                    <option value="gray">灰区</option>
+                    <option value="green">绿区</option>
+                  </select>
+                </div>
+              </div>
+              <select class="sel hidden" id="complianceInstitutionScene">
+                <option value="">未指定</option>
+                <option value="fund">基金公司官方直播间</option>
+                <option value="advisory">持证投顾直播间</option>
+                <option value="mcn">财经达人 / MCN 直播间</option>
+                <option value="training">内部训练 / 复盘样本</option>
+              </select>
+              <div>
+                <div class="lbl" id="complianceReasonLabel">问题是什么</div>
+                <textarea class="textarea" id="complianceReason" rows="4" readonly placeholder="这里会展示系统判断与原因"></textarea>
+              </div>
+              <div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                  <div class="lbl m-0" id="complianceReplacementLabel" >建议怎么修改</div>
+                  <button class="btn-outline-sm" id="aiRewriteComplianceBtn" >AI 生成合规示例</button>
+                </div>
+                <textarea class="textarea" id="complianceReplacement" rows="4" placeholder="这里展示可直接上播的合规表达"></textarea>
+              </div>
+              <div>
+                <div class="lbl">上下文原文</div>
+                <textarea class="textarea" id="complianceContext" rows="5" readonly placeholder="这里展示该话术在直播中的上下文"></textarea>
+              </div>
+              <div>
+                <div class="lbl">规则依据</div>
+                <textarea class="textarea" id="complianceBasis" rows="3" readonly placeholder="例如：不得承诺收益、不得诱导跟单、需补充风险提示"></textarea>
+              </div>
+              <div class="library-fields">
+                <div>
+                  <div class="lbl">来源主播</div>
+                  <input class="inp" id="complianceSourceAnchor" readonly placeholder="来源主播名称">
+                </div>
+                <div>
+                  <div class="lbl">来源主题</div>
+                  <input class="inp" id="complianceSourceTheme" readonly placeholder="来源直播主题">
+                </div>
+              </div>
+              <div class="flex-end gap-sm">
+                <button class="btn-gold-sm" id="saveComplianceEntryBtn"  onclick="saveComplianceEntry()">保存条目</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ 案例库 ══ -->
+      <div class="sec" id="sec-case-library">
+        <div class="page-title">案例库</div>
+        <div class="page-sub">查找优秀话术、讲解思路和可复用的脚本模板。</div>
+        <div class="flex-row mb-base">
+          <input class="inp flex-1" id="caseLibrarySearch" placeholder="搜索标题、案例原话、主播名称、标签…" />
+          <button class="btn btn-outline btn-sm" onclick="loadCaseLibrary()">刷新</button>
+        </div>
+        <div class="library-extract-panel">
+          <div class="panel-hd mb-10">
+            <div>
+              <div class="panel-title">AI 提取优秀案例</div>
+              <div class="muted text-sm mt-xs">上传 md / txt 案例资料，专门提取优秀话术、优秀逻辑、互动承接和收口模板。</div>
+            </div>
+            <span class="panel-act" onclick="toggleLibraryExtractPrompt('case')">展开提示词</span>
+          </div>
+          <div class="library-extract-grid">
+            <div>
+              <div class="lbl">提取方向</div>
+              <select class="sel full-w" id="caseExtractPromptSelect" ></select>
+            </div>
+            <div>
+              <div class="lbl">资料文件</div>
+              <label class="btn btn-outline" style="width:100%;justify-content:center;cursor:pointer;">
+                上传案例 md/txt
+                <input id="caseExtractFileInput" type="file" accept=".md,.markdown,.txt" class="hidden" onchange="handleLibraryExtractFile(this,'case')"/>
+              </label>
+            </div>
+            <button class="btn btn-gold" id="caseExtractRunBtn" onclick="runLibraryExtract('case')">AI 提取并入库</button>
+          </div>
+          <details class="prompt-detail mt-10" id="caseExtractPromptDetail" >
+            <summary>编辑本次案例提取提示词</summary>
+            <textarea class="textarea" id="caseExtractPrompt" rows="5"></textarea>
+          </details>
+          <div class="library-extract-status" id="caseExtractStatus">尚未上传资料。</div>
+        </div>
+        <div class="g4 mb">
+          <div class="kpi" style="--accent:var(--color-accent)"><div class="kpi-lbl">案例条目数</div><div class="kpi-val gold" id="caseLibraryCount">0</div><div class="kpi-delta muted">本地训练沉淀</div></div>
+          <div class="kpi" style="--accent:var(--color-green)"><div class="kpi-lbl">优秀话术</div><div class="kpi-val" id="caseSpeechCount">0</div><div class="kpi-delta muted">可直接借鉴</div></div>
+          <div class="kpi" style="--accent:var(--color-blue)"><div class="kpi-lbl">优秀逻辑</div><div class="kpi-val" id="caseLogicCount">0</div><div class="kpi-delta muted">分析框架沉淀</div></div>
+          <div class="kpi" style="--accent:var(--color-purple)"><div class="kpi-lbl">最新入库</div><div class="kpi-val mono" id="caseLatestDate">—</div><div class="kpi-delta muted">最近保存时间</div></div>
+        </div>
+        <div class="g2 flex-start">
+          <div class="panel flex-fill">
+            <div class="panel-hd"><div class="panel-title">案例列表</div><span class="panel-act" onclick="showToast('可从分析报告中加入案例库，也可在右侧手动整理')">查看说明</span></div>
+            <div id="caseLibraryList" style="display:flex;flex-direction:column;gap:10px;overflow-y:auto;min-height:0;padding-right:4px;"></div>
+          </div>
+          <div class="panel sticky-top">
+            <div class="panel-hd"><div class="panel-title">案例详情</div><span class="panel-act" id="caseLibraryMeta">新条目</span></div>
+            <div class="col-gap-md">
+              <div>
+                <div class="lbl">案例标题</div>
+                <input class="inp" id="caseTitle" placeholder="例如：先风险后观点的稳健开场">
+              </div>
+              <div class="library-fields">
+                <div>
+                  <div class="lbl">案例分类</div>
+                  <select class="sel full-w" id="caseCategory" >
+                    <option value="优秀话术">优秀话术</option>
+                    <option value="优秀逻辑">优秀逻辑</option>
+                    <option value="优秀互动">优秀互动</option>
+                    <option value="优秀收口">优秀收口</option>
+                  </select>
+                </div>
+                <div>
+                  <div class="lbl">来源主播</div>
+                  <input class="inp" id="caseSourceAnchor" placeholder="来源主播">
+                </div>
+              </div>
+              <div>
+                <div class="lbl">案例原话</div>
+                <textarea class="textarea" id="caseQuote" rows="4" placeholder="保留值得借鉴的原始表达"></textarea>
+              </div>
+              <div>
+                <div class="lbl">上下文原文</div>
+                <textarea class="textarea" id="caseContext" rows="4" placeholder="保留这段表达的上下文，说明它为什么有效"></textarea>
+              </div>
+              <div>
+                <div class="lbl">为什么值得借鉴</div>
+                <textarea class="textarea" id="caseWhyItWorks" rows="4" placeholder="说明这段话术 / 逻辑的价值，例如：结构清楚、情绪承接好、合规而克制"></textarea>
+              </div>
+              <div>
+                <div class="lbl">可复用模板</div>
+                <textarea class="textarea" id="caseReusableTemplate" rows="4" placeholder="整理成可复用模板，便于主播训练和二次改写"></textarea>
+              </div>
+              <div class="library-fields">
+                <div>
+                  <div class="lbl">来源主题</div>
+                  <input class="inp" id="caseSourceTheme" placeholder="来源直播主题">
+                </div>
+                <div>
+                  <div class="lbl">标签（逗号分隔）</div>
+                  <input class="inp" id="caseTags" placeholder="例如：稳健表达, 风险提示, 先结论后解释">
+                </div>
+              </div>
+              <div class="flex-end gap-sm">
+                <button class="btn-outline-sm" onclick="newCaseEntry()">新建条目</button>
+                <button class="btn-gold-sm" id="saveCaseEntryBtn"  onclick="saveCaseEntry()">保存条目</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 已下线冗余的「主播画像」页，统一归入「主播中心（主播资料库）」 -->
+      
+      <!-- ══ 热点追踪（直接展示热搜） ══ -->
+      <div class="sec" id="sec-hotspot">
+        <div class="hotspot-page-head">
+          <div>
+            <div class="page-title" style="margin-bottom:4px;">热搜追踪</div>
+            <div style="font-size:12px;color:var(--color-text-2);">
+              更新于 <span id="hotspotUpdateTime" class="green">--</span> · 共 <span id="hotspotTotalCount" style="color:var(--color-accent);font-family:var(--font-mono);">--</span> 条<span id="hotspotSearchMeta" class="hotspot-search-meta"></span>
+            </div>
+          </div>
+          <div class="hotspot-toolbar">
+            <div class="topic-search" role="search">
+              <button type="button" onclick="hotspotSearch()" aria-label="搜索热搜">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg>
+              </button>
+              <input class="inp" id="hotspotSearchInput" aria-label="搜索热搜标题或关键词" placeholder="搜索标题或关键词" oninput="hotspotSearchInput(this.value)" onkeydown="if(event.key==='Enter')hotspotSearch()">
+              <button id="hotspotSearchClearBtn" aria-label="清除搜索" onclick="hotspotClearSearch()" hidden>×</button>
+            </div>
+            <button class="btn btn-outline" id="hotspotSummaryBtn" onclick="analyzeHotspotSummaryMain()">AI 总览</button>
+            <button class="btn btn-outline" id="hotspotStockBtn" onclick="analyzeHotspotRelatedStocks()">板块雷达</button>
+            <button class="btn btn-gold" id="hotspotFetchBtn" onclick="fetchHotspotsMain()">刷新</button>
+            <button class="btn btn-outline" onclick="openHotspotConfigPage()">配置</button>
+          </div>
+        </div>
+
+        <div id="hotspotMainContent">
+        <!-- 平台展示选择（多选，点击切换） -->
+        <div class="hotspot-platform-filter" id="hotspotPlatformBtns" role="group" aria-label="展示平台">
+          <span class="hotspot-filter-label">展示平台</span>
+        </div>
+
+        <!-- AI 总览 -->
+        <div id="hotspotSummaryPanel" class="hotspot-summary-panel hidden">
+          <div class="hotspot-summary-hd">
+            <div>
+              <div class="hotspot-summary-title">AI 热点总览</div>
+              <div class="hotspot-summary-meta" id="hotspotSummaryMeta">根据最新热搜生成</div>
+            </div>
+            <button class="btn btn-outline-sm" onclick="closeHotspotSummary()">关闭</button>
+          </div>
+          <div class="hotspot-analysis-content hotspot-summary-content" id="hotspotSummaryContent"></div>
+        </div>
+
+        <!-- 热点板块雷达 -->
+        <div id="hotspotStockPanel" class="hotspot-stock-panel hidden">
+          <div class="hotspot-stock-hd">
+            <div>
+              <div class="hotspot-stock-title">热点板块雷达</div>
+              <div class="hotspot-stock-meta" id="hotspotStockMeta">AI 识别热度板块，股票仅作观察池补充</div>
+            </div>
+            <button class="btn btn-outline-sm" onclick="closeHotspotStocks()">关闭</button>
+          </div>
+          <div id="hotspotStockContent" class="hotspot-stock-content"></div>
+        </div>
+
+        <!-- 热搜列表（按平台分组） -->
+        <div class="hotspot-grid-main" id="hotspotGridMain">
+          <div style="grid-column:span 3;text-align:center;padding:30px;color:var(--color-text-1);">
+            正在加载热搜数据...
+          </div>
+        </div>
+
+        <!-- AI 分析结果容器 -->
+        <div id="hotspotAnalysisPanel" class="hotspot-analysis-panel hidden">
+          <div class="panel">
+            <div class="panel-hd">
+              <div class="panel-title">AI 分析结果</div>
+              <button class="btn btn-outline-sm" onclick="closeHotspotAnalysis()">关闭</button>
+            </div>
+            <div class="hotspot-analysis-content" id="hotspotAnalysisContent"></div>
+          </div>
+        </div>
+        </div>
+
+        <div id="hotspotConfigPage" class="hotspot-config-page hidden">
+          <div class="hotspot-config-head">
+            <div>
+              <div class="page-title" style="font-size:20px;margin-bottom:4px;">热搜抓取配置</div>
+              <div style="font-size:12px;color:var(--color-text-2);">选择需要抓取的平台，并设置后台定时刷新间隔</div>
+            </div>
+            <button class="btn btn-outline" onclick="closeHotspotConfigPage()">返回热搜</button>
+          </div>
+
+          <div class="hotspot-config-layout">
+            <section class="hotspot-config-section">
+              <div class="hotspot-config-section-hd">
+                <div>
+                  <div class="hotspot-config-title">抓取平台</div>
+                  <div class="hotspot-config-desc">刷新和后台定时任务都会按这里的勾选抓取</div>
+                </div>
+                <div class="row-gap-sm">
+                  <button class="btn btn-outline-sm" onclick="toggleAllHotspotPlatforms(true)">全选</button>
+                  <button class="btn btn-outline-sm" onclick="toggleAllHotspotPlatforms(false)">清空</button>
+                </div>
+              </div>
+              <div class="hotspot-platform-config-grid" id="hotspotPlatformConfigGrid"></div>
+            </section>
+
+            <aside class="hotspot-config-section">
+              <div class="hotspot-config-title">定时刷新</div>
+              <div class="hotspot-config-desc">服务启动后会按该间隔自动抓取一次。最小 0.25 小时。</div>
+              <label class="hotspot-config-field">
+                <span>刷新间隔（小时）</span>
+                <input class="inp" id="hotspotIntervalHoursInput" type="number" min="0.25" step="0.25" value="1">
+              </label>
+              <label class="hotspot-config-field">
+                <span>数据保留天数</span>
+                <input class="inp" id="hotspotRetentionDaysInput" type="number" min="1" step="1" value="30">
+              </label>
+              <label class="hotspot-config-check">
+                <input id="hotspotAutoAnalyzeInput" type="checkbox">
+                <span>保留自动 AI 分析开关</span>
+              </label>
+              <button class="btn btn-gold" id="hotspotConfigSaveBtn" onclick="saveHotspotConfig()">保存配置</button>
+              <div class="hotspot-config-note" id="hotspotConfigNote">配置保存后立即生效；下一次后台轮询会读取新间隔。</div>
+            </aside>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ SOP ══ -->
+      <div class="sec" id="sec-market">
+        <div class="market-page" id="marketPage">
+          <div class="market-header">
+            <div>
+              <div class="page-title">实时行情</div>
+              <div class="page-sub">TuShare 行情缓存 · A股指数与重点股票 · 按后台配置定时刷新</div>
+            </div>
+            <div class="market-actions">
+              <span class="badge gray" id="marketSourceBadge">未配置</span>
+              <button class="btn btn-outline" id="marketRefreshBtn" type="button">刷新行情</button>
+            </div>
+          </div>
+          <div id="marketStatus" class="market-status">正在读取行情缓存...</div>
+          <section class="market-attribution-panel" id="marketAttributionPanel">
+            <div class="market-attribution-head">
+              <div>
+                <div class="market-attribution-title">AI 消息面归因</div>
+                <div class="market-attribution-sub" id="marketAttributionMeta">结合行情缓存与最近 6 小时热点追踪，判断消息面关联强弱。</div>
+              </div>
+              <button class="btn btn-gold" id="marketAttributionBtn" type="button">生成归因</button>
+            </div>
+            <div class="market-attribution-content" id="marketAttributionContent">点击生成后，会把已配置指数/股票的行情表现与热点追踪数据交给 AI 做弱关联分析。</div>
+          </section>
+          <section class="panel">
+            <div class="panel-hd"><div class="panel-title">热门板块与龙头股</div><span class="muted" id="marketSectorMeta">按重点股票行情与板块映射生成</span></div>
+            <div id="marketSectorGrid" class="market-sector-grid"></div>
+          </section>
+          <div id="marketKpiGrid" class="market-kpi-grid"></div>
+          <div class="market-layout">
+            <section class="panel">
+              <div class="panel-hd"><div class="panel-title">A股指数</div><span class="muted" id="marketIndexMeta">TuShare index_daily</span></div>
+              <div id="marketIndexTable" class="market-scroll" role="region" aria-label="A 股指数" tabindex="0"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-hd"><div class="panel-title">重点股票</div><span class="muted" id="marketStockMeta">TuShare daily</span></div>
+              <div id="marketStockTable" class="market-scroll" role="region" aria-label="重点股票" tabindex="0"></div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ 行情复盘 ══ -->
+      <div class="sec" id="sec-daily-review">
+        <div class="daily-review-page">
+          <div class="daily-review-header">
+            <div>
+              <div class="page-title">行情复盘</div>
+              <div class="page-sub">查看强势板块、产业链和代表个股，追踪涨跌原因。</div>
+            </div>
+            <div class="daily-review-actions">
+              <input class="inp" id="dailyReviewDateInput" type="date" title="指定交易日">
+              <button class="btn btn-outline" id="dailyReviewRefreshBtn" type="button">刷新列表</button>
+              <button class="btn btn-gold" id="dailyReviewGenerateBtn" type="button">生成复盘</button>
+            </div>
+          </div>
+          <div class="daily-review-status" id="dailyReviewStatus">正在读取每日行情复盘...</div>
+          <section class="panel mb-14">
+            <div class="panel-hd">
+              <div>
+                <div class="panel-title">定时生成</div>
+                <div class="muted text-sm mt-xs" id="dailyReviewSchedulerMeta" >正在读取定时任务状态...</div>
+              </div>
+              <button class="btn-outline-sm" id="dailyReviewSchedulerSaveBtn" type="button" >保存定时任务</button>
+            </div>
+            <div class="review-schedule">
+              <label><input id="dailyReviewSchedulerEnabled" type="checkbox">启用每日自动复盘</label>
+              <label>北京时间<input class="inp" id="dailyReviewSchedulerTime" type="time" value="17:40"></label>
+              <label>重试间隔（分钟）<input class="inp" id="dailyReviewSchedulerRetry" type="number" min="5" value="30"></label>
+              <label><input id="dailyReviewSchedulerWeekdayOnly" type="checkbox" checked>仅工作日运行</label>
+            </div>
+          </section>
+          <div class="daily-review-historybar">
+            <span class="daily-review-history-label">历史交易日</span>
+            <div class="daily-review-list" id="dailyReviewList"></div>
+            <span class="muted" id="dailyReviewCount">0 份</span>
+          </div>
+          <div class="daily-review-native" id="dailyReviewNative">
+            <div class="daily-review-empty">选择交易日或生成最新复盘。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 已移除纯静态假数据「研报库」占位页 -->
+
+      <!-- ══ 历史回测 ══ -->
+      <div class="sec" id="sec-backtest">
+        <div class="backtest-page">
+          <div class="backtest-header">
+            <div>
+              <div class="page-title backtest-title">历史回测</div>
+              <div class="page-sub backtest-sub">将主播历史观点与同期行情对照，查看方向验证率和主题命中率。</div>
+            </div>
+          </div>
+          <div class="backtest-panel">
+            <div class="backtest-form">
+              <div class="backtest-field">
+                <label>回测主体</label>
+                <select class="sel" id="backtestAnchor"><option value="all">全体主播</option></select>
+              </div>
+              <div class="backtest-field">
+                <label>分析维度</label>
+                <select class="sel" id="backtestDimension">
+                  <option value="market-validation">观点方向验证</option>
+                  <option value="theme-coverage">行情主题命中</option>
+                  <option value="risk-warning">风险提示复盘</option>
+                </select>
+              </div>
+              <div class="backtest-field">
+                <label>起始日期</label>
+                <input class="inp" id="backtestStart" type="date">
+              </div>
+              <div class="backtest-field">
+                <label>结束日期</label>
+                <input class="inp" id="backtestEnd" type="date">
+              </div>
+              <button class="btn btn-gold" id="backtestRunBtn" type="button">开始回测</button>
+            </div>
+            <div class="backtest-periods">
+              <button class="backtest-chip" type="button" data-backtest-days="30">近1个月</button>
+              <button class="backtest-chip" type="button" data-backtest-days="90">近3个月</button>
+              <button class="backtest-chip active" type="button" data-backtest-days="180">近6个月</button>
+              <button class="backtest-chip" type="button" data-backtest-days="365">近1年</button>
+            </div>
+          </div>
+          <div class="backtest-status" id="backtestStatus">正在读取主播资料库...</div>
+          <div class="backtest-kpis" id="backtestKpis">
+            <div class="backtest-kpi" style="--accent:var(--color-accent)"><div class="backtest-kpi-label">综合评分</div><div class="backtest-kpi-value">--</div><div class="backtest-kpi-note">等待回测</div></div>
+            <div class="backtest-kpi" style="--accent:var(--color-green)"><div class="backtest-kpi-label">观点验证率</div><div class="backtest-kpi-value">--</div><div class="backtest-kpi-note">等待回测</div></div>
+            <div class="backtest-kpi" style="--accent:var(--color-blue)"><div class="backtest-kpi-label">行情命中率</div><div class="backtest-kpi-value">--</div><div class="backtest-kpi-note">等待回测</div></div>
+            <div class="backtest-kpi" style="--accent:var(--color-purple)"><div class="backtest-kpi-label">回测样本</div><div class="backtest-kpi-value">--</div><div class="backtest-kpi-note">等待回测</div></div>
+          </div>
+          <div class="backtest-grid">
+            <div class="backtest-panel">
+              <div class="panel-hd"><div class="panel-title">验证评分趋势</div><span class="muted text-sm">按历史报告排序</span></div>
+              <div class="backtest-chart"><canvas id="backtestChart"></canvas></div>
+            </div>
+            <div class="backtest-panel">
+              <div class="panel-hd"><div class="panel-title">回测结构</div><span class="muted text-sm">命中与验证</span></div>
+              <div id="backtestInsight" class="backtest-bars"></div>
+            </div>
+          </div>
+          <div class="backtest-panel">
+            <div class="panel-hd"><div class="panel-title">逐场回测明细</div><span class="muted text-sm">基于报告关键词和后续 5 个交易日表现</span></div>
+            <div id="backtestTable" class="backtest-empty">请选择参数后点击“开始回测”。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ 报告导出 ══ -->
+      <div class="sec" id="sec-export">
+        <div class="page-title">报告导出</div>
+        <div class="page-sub">选择分析报告、历史快照或 AI 总结，导出 HTML 或 PDF。</div>
+
+        <div class="g4 mb" id="exportSummaryCards">
+          <div class="kpi" style="--accent:var(--color-accent)"><div class="kpi-lbl">可导出报告数</div><div class="kpi-val gold" id="exportReportCount">0</div><div class="kpi-delta muted">当前工作区 + 历史沉淀</div></div>
+          <div class="kpi" style="--accent:var(--color-green)"><div class="kpi-lbl">主播历史快照</div><div class="kpi-val" id="exportSnapshotCount">0</div><div class="kpi-delta muted">资料库历史分析</div></div>
+          <div class="kpi" style="--accent:var(--color-blue)"><div class="kpi-lbl">本次排队结果</div><div class="kpi-val" id="exportBatchCount">0</div><div class="kpi-delta muted">成功与失败都会保留</div></div>
+          <div class="kpi" style="--accent:var(--color-purple)"><div class="kpi-lbl">当前选中</div><div class="kpi-val" id="exportSelectedType">—</div><div class="kpi-delta muted" id="exportSelectedMeta">请先从左侧列表选择</div></div>
+        </div>
+
+        <div class="g2 mb">
+          <div class="panel">
+            <div class="panel-hd"><div class="panel-title">快速导出</div><span class="panel-act" id="exportQuickMeta">当前没有可导出的报告</span></div>
+            <div id="exportQuickActions" class="col-gap-sm"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-hd"><div class="panel-title">历史报告列表</div><span class="panel-act" id="exportHistoryMeta">0 条</span></div>
+            <div id="exportHistoryList" style="display:flex;flex-direction:column;gap:10px;max-height:420px;overflow-y:auto;padding-right:4px;"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-hd">
+            <div class="panel-title">报告预览</div>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+              <span class="muted text-sm" id="exportPreviewMeta">未选择报告</span>
+              <span class="panel-act" onclick="exportSelectedRecord('html')">HTML</span>
+              <span class="panel-act" onclick="exportSelectedRecord('pdf')">PDF</span>
+            </div>
+          </div>
+          <div id="exportPreviewContent" style="background:var(--color-bg-2);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:24px;font-size:13px;line-height:1.9;">
+            <div class="muted">先从上方列表选择一条报告，再在这里预览并导出。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ 通知中心 ══ -->
+      <!-- ══ 创投雷达 ══ -->
+      <div class="sec" id="sec-venture">
+        <iframe id="ventureFrame" data-src="/venture.html?v=105" title="创投雷达" onload="if(this.hasAttribute('src') && window.pushVentureData) pushVentureData()" style="display:block;width:100%;height:calc(100vh - 132px);min-height:680px;border:0;background:transparent;"></iframe>
+      </div>
+
+      <div class="sec" id="sec-notify">
+        <div class="page-title">通知中心</div>
+        <div class="page-sub">查看风险预警、分析结果、资料库更新和系统消息。</div>
+
+        <div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;">
+          <div class="wrap-gap-sm" id="notifyFilterTabs">
+            <button class="bt-chip active text-sm" onclick="setNotifyFilter('all',this)" >全部 <span id="notifyAllBadge" style="background:var(--color-accent-dim);color:var(--color-accent);padding:1px 6px;border-radius:var(--radius-lg);margin-left:4px;">0</span></button>
+            <button class="bt-chip text-sm" onclick="setNotifyFilter('risk',this)" ><span class="chip-code">RISK</span> 风险预警</button>
+            <button class="bt-chip text-sm" onclick="setNotifyFilter('analysis',this)" ><span class="chip-code">ANA</span> 分析结果</button>
+            <button class="bt-chip text-sm" onclick="setNotifyFilter('library',this)" ><span class="chip-code">LIB</span> 沉淀更新</button>
+            <button class="bt-chip text-sm" onclick="setNotifyFilter('system',this)" ><span class="chip-code">SYS</span> 系统</button>
+          </div>
+          <div class="flex-1"></div>
+          <span class="muted" style="font-size:12px;align-self:center;" id="notifyMeta">0 条动态</span>
+        </div>
+
+        <div class="panel">
+          <div id="notifyList"></div>
+        </div>
+
+      </div>
+
+    </div><!-- /main-content -->
+  </div><!-- /app-body -->
+</div><!-- /pg-dashboard -->

@@ -283,14 +283,14 @@ def _mask_settings(settings: dict) -> dict:
 # ============================================
 
 @router.get("/api/prompts")
-def get_prompts() -> dict:
+def get_prompts(session: dict = Depends(security.require_auth)) -> dict:
     """获取所有可用的提示词预设列表."""
     prompts = store.get_available_prompts()
     return {"ok": True, "prompts": prompts}
 
 
 @router.get("/api/prompts/{prompt_id}")
-def get_prompt_content(prompt_id: str) -> dict:
+def get_prompt_content(prompt_id: str, session: dict = Depends(security.require_auth)) -> dict:
     """获取指定提示词的完整内容."""
     prompt_data = store.get_prompt_by_id(prompt_id)
     if not prompt_data:

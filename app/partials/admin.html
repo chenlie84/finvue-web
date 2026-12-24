@@ -1,0 +1,573 @@
+<!-- ══════════════ ADMIN ══════════════ -->
+<div id="pg-admin" class="app-page">
+  <div class="topnav">
+    <div class="topnav-brand">
+      <svg class="fv-mark fv-mark--compact" viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M6 92 H30 V68 H56 V44 H92 V92 Z"/>
+      </svg>
+      <span>FinVue</span>
+    </div>
+    <div class="topnav-crumb"><strong>管理后台</strong><span class="badge gold" id="appVersionBadge"></span></div>
+    <div class="topnav-sep"></div>
+    <div class="topnav-actions">
+      <button class="btn btn-outline-sm" type="button" onclick="goDashboard()">← 返回工作台</button>
+      <button class="icon-btn" type="button" data-theme-toggle title="切换主题" aria-label="切换主题"></button>
+      <div class="account-menu" id="adminAccountMenu">
+        <button class="account-trigger" type="button" onclick="toggleAccountMenu('adminAccountMenu')">
+          <span class="account-avatar" id="adminAvatar">AD</span>
+          <span id="adminUser">超级管理员</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="account-dropdown">
+          <button class="account-dd-item" type="button" onclick="closeAllAccountMenus();openPasswordModal()">修改密码</button>
+          <div class="account-dd-sep"></div>
+          <button class="account-dd-item danger" type="button" onclick="closeAllAccountMenus();logout()">退出登录</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="app-body">
+    <nav class="sidebar">
+      <div class="s-section">概览与监控</div>
+      <button class="nav-item active" onclick="showAdminSec('console',this)"><span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span> 控制台</button>
+      <button class="nav-item" onclick="showAdminSec('monitor',this)"><span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span> 性能监控</button>
+      <button class="nav-item" onclick="showAdminSec('updates',this)"><span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span> 更新记录</button>
+      <div class="s-section">用户与权限</div>
+      <button class="nav-item" onclick="showAdminSec('users',this)"><span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span> 用户与授权</button>
+      <div class="s-section">集成与配置</div>
+      <button class="nav-item" onclick="showAdminSec('api',this)"><span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span> API 管理</button>
+      <button class="nav-item" onclick="showAdminSec('tushare',this)"><span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/></svg></span> TuShare 行情</button>
+      <button class="nav-item" onclick="showAdminSec('feishu',this)"><span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></span> 飞书推送</button>
+      <button class="nav-item" onclick="showAdminSec('remote-db',this)"><span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></span> 远程数据库</button>
+      <button class="nav-item" onclick="showAdminSec('settings',this)"><span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span> 系统设置</button>
+      <button class="nav-item" onclick="showAdminSec('backup',this)"><span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span> 配置包与备份</button>
+      <div class="s-section">数据与日志</div>
+      <button class="nav-item" onclick="showAdminSec('operation-import',this)"><span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span> 运营数据导入</button>
+      <button class="nav-item" onclick="showAdminSec('logs',this)"><span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span> 操作日志</button>
+    </nav>
+    <div class="main-content">
+      <div class="asec active" id="asec-console">
+        <div class="page-title">控制台</div>
+        <div class="page-sub" id="adminPageSub">系统运行状态 · 正在汇总本地管理数据</div>
+        <div class="g4 mb">
+          <div class="kpi" style="--accent:var(--color-accent)"><div class="kpi-ico">USR</div><div class="kpi-lbl">注册用户</div><div class="kpi-val gold" id="adminUserCount">0</div><div class="kpi-delta">本地账号</div></div>
+          <div class="kpi" style="--accent:var(--color-green)"><div class="kpi-ico">CFG</div><div class="kpi-lbl">角色 / 任务配置</div><div class="kpi-val green" id="adminPromptCount">0/0</div><div class="kpi-delta">当前工作台规则</div></div>
+          <div class="kpi" style="--accent:var(--color-blue)"><div class="kpi-ico">LIB</div><div class="kpi-lbl">资料条目总数</div><div class="kpi-val blue" id="adminAssetCount">0</div><div class="kpi-delta">人物 / 稿件 / 合规 / 案例</div></div>
+          <div class="kpi" style="--accent:var(--color-red)"><div class="kpi-ico">RISK</div><div class="kpi-lbl">灰区 / 红区条目</div><div class="kpi-val red" id="adminRiskCount">0</div><div class="kpi-delta">需优先复查</div></div>
+        </div>
+        <div class="g4 mb">
+          <div class="panel pad-14-16"><div class="muted" style="font-size:11px;margin-bottom:8px;">人物资料</div><div id="adminProfilesCount" style="font-family:var(--font-mono);font-size:26px;color:var(--color-accent);font-weight:600;">0</div><div class="muted text-sm">主播 / 候选人档案数</div></div>
+          <div class="panel pad-14-16"><div class="muted" style="font-size:11px;margin-bottom:8px;">逐字稿沉淀</div><div id="adminTranscriptsCount" style="font-family:var(--font-mono);font-size:26px;color:var(--color-blue);font-weight:600;">0</div><div class="muted text-sm">逐字稿与章节结构</div></div>
+          <div class="panel pad-14-16"><div class="muted" style="font-size:11px;margin-bottom:8px;">合规库</div><div id="adminComplianceCount" style="font-family:var(--font-mono);font-size:26px;color:var(--color-green);font-weight:600;">0</div><div class="muted text-sm">红灰绿话术条目</div></div>
+          <div class="panel pad-14-16"><div class="muted" style="font-size:11px;margin-bottom:8px;">案例库</div><div id="adminCaseCount" style="font-family:var(--font-mono);font-size:26px;color:var(--color-purple);font-weight:600;">0</div><div class="muted text-sm">优秀话术 / 逻辑沉淀</div></div>
+        </div>
+        <div class="g2 mb">
+          <div class="panel" style="padding:16px 18px;">
+            <div class="panel-hd"><div class="panel-title">系统概览</div></div>
+            <div class="admin-inline-kpis">
+              <div class="admin-role-card"><div class="muted text-xs">管理员账号</div><div id="adminAdminCount" style="margin-top:6px;font-size:18px;font-weight:600;color:var(--color-accent);">0</div></div>
+              <div class="admin-role-card"><div class="muted text-xs">最新沉淀时间</div><div id="adminLatestSync" style="margin-top:6px;font-size:18px;font-weight:600;">--</div></div>
+              <div class="admin-role-card"><div class="muted text-xs">热点条目</div><div id="adminHotCount" style="margin-top:6px;font-size:18px;font-weight:600;">0</div></div>
+              <div class="admin-role-card"><div class="muted text-xs">输出说明</div><div id="adminReportFormatSummary" style="margin-top:6px;font-size:13px;line-height:1.5;color:var(--color-text-1);">未设置</div></div>
+            </div>
+          </div>
+          <div class="panel" style="padding:16px 18px;">
+            <div class="panel-hd"><div class="panel-title">管理提醒</div></div>
+            <div class="admin-stack">
+              <div class="admin-note"><div style="font-size:12px;color:var(--color-text-2);margin-bottom:4px;">高风险沉淀</div><div id="adminRiskSummary" style="font-size:14px;line-height:1.6;color:var(--color-text-0);">暂无异常。</div></div>
+              <div class="admin-note"><div style="font-size:12px;color:var(--color-text-2);margin-bottom:4px;">内容资产状态</div><div id="adminAssetSummary" style="font-size:14px;line-height:1.6;color:var(--color-text-0);">正在汇总资料沉淀情况。</div></div>
+              <div class="admin-note"><div style="font-size:12px;color:var(--color-text-2);margin-bottom:4px;">角色配置状态</div><div id="adminPromptSummary" style="font-size:14px;line-height:1.6;color:var(--color-text-0);">正在检查角色与任务配置。</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-hd"><div class="panel-title">快捷操作</div><span class="panel-act" onclick="goDashboard()">查看工作台 →</span></div>
+          <div class="admin-quick-grid">
+            <button class="admin-quick-btn" onclick="showAdminSec('users',null)"><div class="quick-code">USR</div><div style="font-size:13px;font-weight:600;">用户管理</div><div class="muted text-sm mt-xs">账号、角色与权限状态</div></button>
+            <button class="admin-quick-btn" onclick="showAdminSec('updates',null)"><div class="quick-code">LOG</div><div style="font-size:13px;font-weight:600;">更新记录</div><div class="muted text-sm mt-xs">版本变更与权限范围</div></button>
+            <button class="admin-quick-btn" onclick="showAdminSec('settings',null)"><div class="quick-code">SET</div><div style="font-size:13px;font-weight:600;">系统设置</div><div class="muted text-sm mt-xs">提示词、热点与输出说明</div></button>
+            <button class="admin-quick-btn" onclick="showAdminSec('api',null)"><div class="quick-code">API</div><div style="font-size:13px;font-weight:600;">API 管理</div><div class="muted text-sm mt-xs">AI 路由池、回退与健康</div></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="asec" id="asec-users">
+        <div class="page-title">用户管理</div>
+        <div class="page-sub">超级管理员可控制开放注册、创建/删除账号，并为普通用户授权模块</div>
+        <div class="g2 mb">
+          <div class="panel">
+            <div class="panel-hd">
+              <div><div class="panel-title">注册入口</div><div class="muted text-sm mt-xs">关闭后，登录页不再允许新用户自行注册。</div></div>
+              <label class="muted" style="font-size:13px;display:flex;align-items:center;gap:8px;">
+                <input type="checkbox" id="openRegistrationToggle" style="accent-color:var(--color-accent);">
+                开放注册
+              </label>
+            </div>
+            <div class="muted text-sm" id="accessSettingsMeta" >正在读取注册设置...</div>
+          </div>
+          <div class="panel">
+            <div class="panel-hd"><div><div class="panel-title">创建用户</div><div class="muted text-sm mt-xs">初始密码至少 6 位，创建后可立即授权模块。</div></div></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 120px auto;gap:8px;align-items:center;">
+              <input class="inp" id="createUserName" placeholder="用户名" style="font-size:12px;padding:7px 10px;">
+              <input class="inp" id="createUserPassword" type="password" placeholder="初始密码" style="font-size:12px;padding:7px 10px;">
+              <select class="sel" id="createUserRole" style="font-size:12px;padding:7px 10px;">
+                <option value="user">普通用户</option>
+                <option value="admin">超级管理员</option>
+              </select>
+              <button class="btn btn-gold" id="createUserBtn" style="font-size:12px;padding:7px 14px;">创建</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-hd"><div class="panel-title">用户列表</div><div class="row-gap-sm"><input class="inp" id="adminUserSearch" placeholder="搜索用户…" style="font-size:12px;padding:5px 10px;"/><button class="btn btn-outline" id="refreshUsersBtn" style="font-size:12px;padding:5px 14px;">刷新用户</button></div></div>
+          <table class="tbl">
+            <tr><th>用户</th><th>角色</th><th>状态</th><th>创建时间</th><th>模块授权</th><th>操作</th></tr>
+            <tbody id="adminUsersTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="asec" id="asec-roles">
+        <div class="page-title">权限配置</div>
+        <div class="page-sub">统一查看当前系统角色、任务与管理权限边界</div>
+        <div class="g2">
+          <div class="panel">
+            <div class="panel-hd"><div class="panel-title">角色视图</div></div>
+            <div id="adminRoleStats" class="admin-role-list">
+              <div class="admin-role-card"><h4>管理员</h4><p>可管理账号、全局设置、API 路由与本地知识库。</p></div>
+              <div class="admin-role-card"><h4>普通用户</h4><p>仅能访问管理员授权的模块；未授权模块在侧边栏隐藏且 API 将拒绝访问。</p></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-hd"><div class="panel-title">权限矩阵</div></div>
+            <div id="adminRoleMatrix" class="admin-role-list">
+              <div class="admin-note">正在汇总当前角色定义与任务项。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="asec" id="asec-updates">
+        <div class="page-title">更新记录</div>
+        <div class="page-sub">从 0.1.5 开始记录每次页面更新、影响模块和登录提示内容</div>
+        <div class="panel">
+          <div class="panel-hd">
+            <div><div class="panel-title">版本历史</div><div class="muted text-sm mt-xs">用户登录时只会看到自己权限相关的未读更新。</div></div>
+            <span class="badge gold" id="adminReleaseCurrent">v0.1.32</span>
+          </div>
+          <div class="release-list" id="adminReleaseHistory"></div>
+        </div>
+      </div>
+
+      <div class="asec" id="asec-settings">
+        <div class="page-title">系统设置</div>
+        <div class="page-sub">维护提示词、热点与输出说明。这里不再管理 API 路由。</div>
+        <div class="g2">
+          <div class="panel">
+            <div class="panel-hd"><div class="panel-title">分析配置</div></div>
+            <div class="col-gap-sm">
+              <!-- 提示词预设选择器 -->
+              <div style="background:var(--color-bg-2);padding:12px;border-radius:var(--radius-sm);border:1px solid var(--color-border);">
+                <div class="lbl" style="margin-bottom:8px;">提示词预设</div>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                  <select id="promptPresetSelect" class="sel" style="min-width:180px;" onchange="loadPromptPreset()">
+                    <option value="">加载预设...</option>
+                  </select>
+                  <button class="btn-outline-sm" onclick="fetchPromptPresets()">刷新预设列表</button>
+                  <span id="promptPresetName" class="badge gold hidden"></span>
+                </div>
+                <div id="promptPresetDesc" class="muted" style="font-size:11px;margin-top:8px;"></div>
+              </div>
+              <div class="lbl">当前角色默认稿 <span class="muted text-xs">（你是谁、用什么方法分析）</span></div>
+              <textarea class="textarea" id="anchorRolePrompt" rows="4" placeholder="主播角色设定"></textarea>
+              <div class="lbl">系统提示词 <span class="muted text-xs">（通用准则：引用证据、建议可执行）</span></div>
+              <textarea class="textarea" id="systemPrompt" rows="6" placeholder="系统提示词"></textarea>
+              <div class="lbl">任务提示词 <span class="muted text-xs">（具体要做什么、输出什么报告）</span></div>
+              <textarea class="textarea" id="userPrompt" rows="6" placeholder="任务提示词"></textarea>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div class="col-gap-sm">
+                  <div class="lbl">外部热点</div>
+                  <textarea class="textarea" id="externalHotTopics" rows="5" placeholder="每行一个热点"></textarea>
+                </div>
+                <div class="col-gap-sm">
+                  <div class="lbl">输出格式 <span class="muted text-xs">（Markdown规范）</span></div>
+                  <input class="inp" id="reportFormat" type="text" placeholder="输出 Markdown，标题清晰，表格优先">
+                  <div class="admin-note"><div class="muted text-xs">配置摘要</div><div id="adminConfigSummary" style="margin-top:8px;font-size:13px;line-height:1.7;color:var(--color-text-1);">保存后会自动更新当前工作台的全局设置。</div></div>
+                </div>
+              </div>
+              <div class="row-gap-sm">
+                <button class="btn btn-gold btn-sm" id="saveSettingsBtn" >保存设置</button>
+              </div>
+              <div id="adminStatus" class="result-box" style="min-height:auto;"></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-hd"><div class="panel-title">运营摘要</div><span class="panel-act" onclick="goDashboard()">查看工作台 →</span></div>
+            <div class="admin-stack">
+              <div class="admin-note"><div class="muted text-xs">人物库动态</div><div id="adminProfileActivity" style="margin-top:6px;font-size:13px;line-height:1.7;color:var(--color-text-0);">暂无人物档案更新。</div></div>
+              <div class="admin-note"><div class="muted text-xs">逐字稿动态</div><div id="adminTranscriptActivity" style="margin-top:6px;font-size:13px;line-height:1.7;color:var(--color-text-0);">暂无逐字稿沉淀。</div></div>
+              <div class="admin-note"><div class="muted text-xs">内容与合规沉淀</div><div id="adminKnowledgeActivity" style="margin-top:6px;font-size:13px;line-height:1.7;color:var(--color-text-0);">暂无合规或案例更新。</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="asec" id="asec-remote-db">
+        <div class="page-title">远程数据库</div>
+        <div class="page-sub">配置在线导入使用的数据源，保存后直播、短视频和客户数据会从这里拉取。</div>
+        <div class="g3">
+          <div class="panel">
+            <div class="panel-hd">
+              <div class="panel-title">连接配置</div>
+              <span id="remoteDbStatusBadge" class="badge gray">未配置</span>
+            </div>
+            <div class="col-gap-md">
+              <label style="display:flex;align-items:center;gap:8px;color:var(--color-text-1);font-size:13px;">
+                <input id="remoteDbEnabled" type="checkbox" checked style="accent-color:var(--color-accent);">
+                启用在线导入数据源
+              </label>
+              <div style="display:grid;grid-template-columns:2fr 120px;gap:10px;">
+                <div>
+                  <label class="lbl">数据库主机</label>
+                  <input class="inp" id="remoteDbHost" type="text" placeholder="例如 10.0.0.12 或 db.example.com" autocomplete="off">
+                </div>
+                <div>
+                  <label class="lbl">端口</label>
+                  <input class="inp" id="remoteDbPort" type="number" min="1" max="65535" placeholder="3306">
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div>
+                  <label class="lbl">数据库名</label>
+                  <input class="inp" id="remoteDbDatabase" type="text" placeholder="远程库 database" autocomplete="off">
+                </div>
+                <div>
+                  <label class="lbl">用户名</label>
+                  <input class="inp" id="remoteDbUser" type="text" placeholder="只读账号优先" autocomplete="off">
+                </div>
+              </div>
+              <div>
+                <label class="lbl">密码</label>
+                <input class="inp full-w" id="remoteDbPassword" type="password" placeholder="保留 ******** 表示不修改已保存密码" autocomplete="new-password" >
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <button class="btn btn-outline btn-sm" id="testRemoteDbBtn" >测试连接</button>
+                <button class="btn btn-gold btn-sm" id="saveRemoteDbBtn" >保存配置</button>
+              </div>
+              <div id="remoteDbStatus" class="result-box" style="min-height:auto;"></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-hd"><div class="panel-title">导入说明</div></div>
+            <div class="admin-stack">
+              <div class="admin-note"><div class="muted text-xs">安全建议</div><div style="margin-top:6px;color:var(--color-text-0);">建议使用只读账号，并只开放在线导入需要的远程表权限。</div></div>
+              <div class="admin-note"><div class="muted text-xs">当前来源</div><div id="remoteDbSource" style="margin-top:6px;color:var(--color-text-0);">正在读取配置。</div></div>
+              <div class="admin-note"><div class="muted text-xs">生效范围</div><div style="margin-top:6px;color:var(--color-text-0);">运营数据导入页的一键导入、直播导入、短视频导入、客户档案与客户会话导入。</div></div>
+              <button class="btn btn-outline" onclick="showAdminSec('operation-import',null)" style="justify-content:center;">去在线导入</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="asec" id="asec-tushare">
+        <div class="page-title">TuShare 行情配置</div>
+        <div class="page-sub">配置 TuShare token、指数/股票代码和后台定时取数间隔。</div>
+        <div id="tushareAdminMount"></div>
+      </div>
+
+      <div class="asec" id="asec-feishu">
+        <div class="page-title">飞书推送配置</div>
+        <div class="page-sub">把热点板块雷达推送到飞书群机器人，支持手动测试和每天固定时间自动推送。</div>
+        <div id="feishuAdminMount"></div>
+      </div>
+
+      <div class="asec" id="asec-logs">
+        <div class="page-title">操作日志</div>
+        <div class="page-sub">系统所有操作记录，包括登录、导入、删除、错误等</div>
+        <div class="panel">
+          <div class="panel-hd">
+            <div class="panel-title">最近操作</div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <select id="log-type-filter" class="sel-sm" onchange="loadActionLogs()">
+                <option value="">全部类型</option>
+                <option value="login">登录</option>
+                <option value="logout">登出</option>
+                <option value="import">导入</option>
+                <option value="delete">删除</option>
+                <option value="create">创建</option>
+                <option value="update">更新</option>
+                <option value="error">错误</option>
+              </select>
+              <select id="log-module-filter" class="sel-sm" onchange="loadActionLogs()">
+                <option value="">全部模块</option>
+                <option value="auth">认证</option>
+                <option value="operation">运营数据</option>
+                <option value="customers">客户</option>
+                <option value="profiles">人物档案</option>
+              </select>
+              <button class="btn btn-outline-sm" onclick="loadActionLogs()">刷新</button>
+            </div>
+          </div>
+          <div id="adminLogsList" class="admin-log-list">
+            <div class="admin-log-item"><div class="admin-log-meta"><span>LOG</span><span>--</span></div><div class="admin-log-title">正在加载操作日志</div><div class="admin-log-desc">请稍候...</div></div>
+          </div>
+          <div id="logs-pagination" style="display:flex;justify-content:center;gap:8px;margin-top:12px;"></div>
+        </div>
+      </div>
+
+      <div class="asec" id="asec-operation-import">
+        <div class="page-title">运营数据导入</div>
+        <div class="page-sub">上传 CSV 文件导入直播、短视频和客户数据</div>
+        <div class="panel mb" style="padding:16px;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <span style="font-weight:500;">导入模式：</span>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="radio" name="import-mode" value="increment" checked style="accent-color:var(--color-accent);">
+              <span>增量导入（追加数据）</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="radio" name="import-mode" value="overwrite" style="accent-color:var(--color-accent);">
+              <span>覆盖导入（清空后重新导入）</span>
+            </label>
+          </div>
+          <div class="muted" style="font-size:12px;margin-top:8px;">增量导入会追加/更新数据，覆盖导入会先清空表再导入（谨慎使用）</div>
+        </div>
+        <div class="panel mb online-import-panel" style="padding:16px;">
+          <div class="panel-hd mb-md"><div class="panel-title">在线导入</div></div>
+          <div class="muted text-sm mb-md">直接从远程数据库拉取直播、短视频和客户数据，无需上传 CSV 文件。远程库连接可在后台“远程数据库”页面维护。</div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;">
+            <button class="btn btn-outline" onclick="onlineImportLiveData()">导入直播数据</button>
+            <button class="btn btn-outline" onclick="onlineImportVideoData()">导入短视频数据</button>
+            <button class="btn btn-outline" onclick="onlineImportCustomerProfiles()">导入客户档案</button>
+            <button class="btn btn-outline" onclick="onlineImportCustomerSessions()">导入客户会话</button>
+            <button class="btn btn-gold online-import-primary" onclick="onlineImportAllData()">一键导入全部数据</button>
+            <button class="btn btn-outline" onclick="showAdminSec('remote-db',null)">配置远程库</button>
+          </div>
+          <div id="online-import-result" class="text-13 mt-md"></div>
+        </div>
+        <div class="g2 mb">
+          <div class="panel">
+            <div class="panel-hd"><div class="panel-title">直播数据导入</div><button class="btn btn-outline-sm" onclick="downloadLiveTemplate()">下载模板</button></div>
+            <div class="muted text-sm mb-md">支持字段：账号名称、直播ID、开播时间、观看人数、涨粉数等。自动识别中英字段名。</div>
+            <input class="op-csv-input" type="file" id="op-live-csv-input" accept=".csv">
+            <button class="btn btn-gold full-w" onclick="uploadOperationLiveCSV()">上传直播数据 CSV</button>
+            <div id="op-live-result" class="text-13 mt-md"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-hd"><div class="panel-title">短视频数据导入</div><button class="btn btn-outline-sm" onclick="downloadVideoTemplate()">下载模板</button></div>
+            <div class="muted text-sm mb-md">支持字段：账号名称、作品名称、发布时间、播放量、涨粉数等。</div>
+            <input class="op-csv-input" type="file" id="op-video-csv-input" accept=".csv">
+            <button class="btn btn-gold full-w" onclick="uploadOperationVideoCSV()">上传短视频数据 CSV</button>
+            <div id="op-video-result" class="text-13 mt-md"></div>
+          </div>
+        </div>
+        <div class="g2 mb">
+          <div class="panel">
+            <div class="panel-hd"><div class="panel-title">客户档案导入</div><button class="btn btn-outline-sm" onclick="downloadCustomerProfileTemplate()">下载模板</button></div>
+            <div class="muted text-sm mb-md">支持字段：客户ID、客户名称、主播名称、最近分析时间、最佳排名、平均观看时长等。</div>
+            <input class="op-csv-input" type="file" id="customer-profile-csv-input" accept=".csv">
+            <button class="btn btn-gold full-w" onclick="uploadCustomerProfileCSV()">上传客户档案 CSV</button>
+            <div id="customer-profile-result" class="text-13 mt-md"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-hd"><div class="panel-title">客户会话导入</div><button class="btn btn-outline-sm" onclick="downloadCustomerSessionTemplate()">下载模板</button></div>
+            <div class="muted text-sm mb-md">支持字段：场次ID、客户ID、主播名称、直播间ID、观看排名、观看时长秒等。</div>
+            <input class="op-csv-input" type="file" id="customer-session-csv-input" accept=".csv">
+            <button class="btn btn-gold full-w" onclick="uploadCustomerSessionCSV()">上传客户会话 CSV</button>
+            <div id="customer-session-result" class="text-13 mt-md"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-hd"><div class="panel-title">导入历史记录</div><button class="btn btn-outline-sm" onclick="loadOperationImportLogs()">刷新</button></div>
+          <div id="op-import-logs" class="admin-log-list">
+            <div class="muted pad-md">正在加载导入记录...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="asec" id="asec-api">
+        <div class="page-title">API 管理</div>
+        <div class="page-sub">统一维护 AI 路由池、回退顺序和当前工作台的模型服务策略</div>
+        <div class="g2 mb">
+          <div class="panel">
+            <div class="panel-hd"><div class="panel-title">路由概览</div></div>
+            <div class="admin-stack">
+              <div class="admin-note"><div class="muted text-xs">当前路由策略</div><div id="adminApiHealthSummary" style="margin-top:8px;font-size:13px;line-height:1.7;color:var(--color-text-0);">后台还没有可用 AI 路由。</div></div>
+              <div class="admin-note"><div class="muted text-xs">回退说明</div><div style="margin-top:8px;font-size:13px;line-height:1.7;color:var(--color-text-1);">直播分析页不再单独维护 API Key 和模型。当前任务会优先走主路由，主路由失败后自动切到启用中的下一条路由。流式首包失败时会自动回退到普通生成接口继续执行。</div></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-hd"><div class="panel-title">路由池状态</div></div>
+            <div id="adminApiOverview" class="admin-role-list">
+              <div class="admin-note">正在读取路由池配置。</div>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-hd"><div class="panel-title">AI 路由池</div></div>
+          <div class="muted" style="font-size:12px;margin-bottom:8px;">按优先级顺序尝试。主路由失败时会自动切到下一条启用中的路由。</div>
+          <div class="admin-note" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+            <div>
+              <div style="font-size:13px;font-weight:600;color:var(--color-text-0);">配置文件迁移</div>
+              <div class="muted text-sm mt-xs">支持 JSON / .env 导入 AI Base URL、模型、路由优先级和 API Key。导出文件包含真实 Key，请妥善保存。</div>
+            </div>
+            <div class="flex-wrap gap-sm">
+              <input id="aiConfigFileInput" type="file" accept=".json,.env,.txt" hidden>
+              <button class="btn-outline-sm" id="aiConfigImportBtn" type="button" >上传 AI 配置</button>
+              <button class="btn-outline-sm" id="aiConfigExportBtn" type="button" >下载当前配置</button>
+              <button class="btn-outline-sm" id="aiConfigTemplateBtn" type="button" >下载模板</button>
+            </div>
+          </div>
+          <div id="adminAiProviders" class="col-gap-sm"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;">
+            <button class="btn-outline-sm" id="addAiProviderBtn" >新增 AI 路由</button>
+            <button class="btn btn-gold btn-sm" onclick="saveSettings()">保存 API 配置</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="asec" id="asec-backup">
+        <div class="page-title">备份管理</div>
+        <div class="page-sub">当前为本地开发模式，先管理本地数据导出与恢复</div>
+        <div class="panel mb">
+          <div class="panel-hd">
+            <div>
+              <div class="panel-title">FinVue 总配置包</div>
+              <div class="muted text-sm mt-xs">一个文件汇总 TuShare、飞书推送和 AI 路由池，适合部署更新后一次恢复所有外部服务配置。</div>
+            </div>
+          </div>
+          <div class="admin-note" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div style="font-size:13px;line-height:1.8;color:var(--color-text-1);">
+              导出文件包含 TuShare Token、飞书 Webhook 和 AI API Key。导入模板里的占位密钥或 <code>********</code> 会自动保留服务端已有密钥。
+            </div>
+            <div class="flex-wrap gap-sm">
+              <input id="configBundleFileInput" type="file" accept=".json,.env,.txt" hidden>
+              <button class="btn-outline-sm" id="configBundleImportBtn" type="button" >上传总配置</button>
+              <button class="btn-outline-sm" id="configBundleExportBtn" type="button" >下载当前总配置</button>
+              <button class="btn-outline-sm" id="configBundleTemplateBtn" type="button" >下载总模板</button>
+            </div>
+          </div>
+          <div id="configBundleStatus" class="result-box" style="min-height:auto;margin-top:12px;">可下载模板后填写，也可以直接上传已有总配置文件。</div>
+        </div>
+        <div class="g2">
+          <div class="panel">
+            <div class="panel-hd"><div class="panel-title">本地备份建议</div></div>
+            <div class="admin-stack">
+              <div class="admin-note">推荐周期性备份 MySQL 与对象存储目录，当前人物档案、逐字稿、合规库、案例库和后台设置都沉淀在服务端。</div>
+              <div class="admin-note" id="adminBackupSummary">最近沉淀时间：--</div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-hd"><div class="panel-title">备份策略</div></div>
+            <div class="admin-stack">
+              <div class="admin-role-card"><h4>建议保留</h4><p>每日快照一份，关键版本另存一份，改提示词前先备份。</p></div>
+              <div class="admin-role-card"><h4>恢复方式</h4><p>恢复 MySQL 备份和对象存储目录后重启服务，即可恢复人物库、逐字稿库、合规库和案例库。</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="asec" id="asec-monitor">
+        <div class="page-title">性能监控</div>
+        <div class="page-sub">本地服务、AI 路由池和知识资产的运行概况</div>
+        <div class="g4 mb">
+          <div class="kpi" style="--accent:var(--color-green)"><div class="kpi-lbl">服务进程</div><div class="kpi-val text-20" id="adminMonitorService">正常</div><div class="kpi-delta green">FastAPI / systemd / Nginx</div></div>
+          <div class="kpi" style="--accent:var(--color-accent)"><div class="kpi-lbl">AI 路由</div><div class="kpi-val gold text-20" id="adminMonitorRoutes">0</div><div class="kpi-delta">启用中的可用路由</div></div>
+          <div class="kpi" style="--accent:var(--color-blue)"><div class="kpi-lbl">知识资产</div><div class="kpi-val blue text-20" id="adminMonitorAssets">0</div><div class="kpi-delta">本地沉淀条目</div></div>
+          <div class="kpi" style="--accent:var(--color-red)"><div class="kpi-lbl">需复查风险</div><div class="kpi-val red text-20" id="adminMonitorRisks">0</div><div class="kpi-delta">灰区 / 红区</div></div>
+        </div>
+        <div class="g2">
+          <div class="panel">
+            <div class="panel-hd"><div class="panel-title">健康摘要</div></div>
+            <div id="adminMonitorSummary" class="admin-log-list">
+              <div class="admin-log-item"><div class="admin-log-title">正在汇总本地性能指标</div><div class="admin-log-desc">这里会展示当前服务、路由池和资产沉淀的摘要状态。</div></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-hd"><div class="panel-title">工作台影响面</div></div>
+            <div class="admin-stack">
+              <div class="admin-note">系统设置会直接影响当前工作台分析输出；API 管理会影响直播分析与批量任务的回退策略。</div>
+              <div class="admin-note">建议先在后台配置至少两条可用 AI 路由，再进行批量逐字稿分析，降低免费路由失败导致的中断风险。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="passwordModal">
+  <div class="modal-panel" style="max-width:460px;">
+    <div class="panel-hd" style="padding-bottom:10px;">
+      <div>
+        <div class="panel-title">修改登录密码</div>
+        <div class="muted text-sm mt-xs" id="passwordModalUser" >当前账号</div>
+      </div>
+      <button class="btn-outline-sm" id="passwordModalClose" type="button" >关闭</button>
+    </div>
+    <div class="password-hint">修改后当前登录会继续有效，下次登录请使用新密码。</div>
+    <div class="password-form">
+      <label>
+        <span class="lbl">当前密码</span>
+        <input class="inp full-w" id="currentPasswordInput" type="password" autocomplete="current-password" placeholder="请输入当前密码" >
+      </label>
+      <label>
+        <span class="lbl">新密码</span>
+        <input class="inp full-w" id="newPasswordInput" type="password" autocomplete="new-password" placeholder="至少 6 位" >
+      </label>
+      <label>
+        <span class="lbl">确认新密码</span>
+        <input class="inp full-w" id="confirmPasswordInput" type="password" autocomplete="new-password" placeholder="再次输入新密码" >
+      </label>
+      <div id="passwordStatus" class="muted" style="font-size:12px;min-height:18px;"></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;">
+      <button class="btn btn-outline" id="passwordCancelBtn" type="button" style="font-size:12px;padding:7px 14px;">取消</button>
+      <button class="btn-primary" id="passwordSaveBtn" type="button" style="font-size:13px;padding:8px 18px;">保存新密码</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="permissionModal">
+  <div class="modal-panel">
+    <div class="panel-hd" style="padding-bottom:10px;">
+      <div>
+        <div class="panel-title">模块授权</div>
+        <div class="muted text-sm mt-xs" id="permissionModalUser" >选择普通用户可访问的功能模块</div>
+      </div>
+      <button class="btn-outline-sm" id="permissionModalClose" type="button" >关闭</button>
+    </div>
+    <div class="perm-grid" id="permissionModalGrid"></div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;">
+      <button class="btn btn-outline" id="permissionSelectAllBtn" type="button" style="font-size:12px;padding:7px 14px;">全选</button>
+      <button class="btn btn-outline" id="permissionClearBtn" type="button" style="font-size:12px;padding:7px 14px;">清空</button>
+      <button class="btn-primary" id="permissionSaveBtn" type="button" style="font-size:13px;padding:8px 18px;">保存授权</button>
+    </div>
+  </div>
+</div>
+
+<dialog id="opsAssistant" aria-labelledby="opsAssistantTitle">
+  <div class="ops-head"><h2 id="opsAssistantTitle">运营助手</h2><button class="ops-btn" onclick="closeAiDrawer()">关闭</button></div>
+  <div class="ops-actions" id="opsQuestions"></div>
+  <div id="opsAnswers" aria-live="polite"></div>
+  <form id="opsAsk">
+    <label><input type="checkbox" id="opsContext"> 附带运营汇总和热点标题</label>
+    <textarea class="textarea" id="opsQuestion" rows="3" required maxlength="2000" placeholder="输入问题，或选择上面的常用问题"></textarea>
+    <div class="ops-head"><button type="button" class="ops-btn" onclick="openFullAiChat()">完整对话</button><button class="ops-btn ops-primary" id="opsSend">发送</button></div>
+  </form>
+</dialog>
+<div class="modal-backdrop" id="releaseModal">
+  <div class="modal-panel release-modal-panel">
+    <div class="panel-hd">
+      <div>
+        <div class="panel-title" id="releaseModalTitle">版本更新</div>
+        <div class="muted text-sm mt-xs" id="releaseModalSub" >以下是与你当前权限相关的更新内容</div>
+      </div>
+      <button class="btn-outline-sm" id="releaseModalClose" type="button" onclick="closeReleaseModal(false)" >稍后再看</button>
+    </div>
+    <div class="release-list" id="releaseModalList"></div>
+    <div class="release-modal-actions">
+      <button class="btn-primary" id="releaseModalAck" type="button" onclick="closeReleaseModal(this.dataset.markRead !== '0')" style="font-size:13px;padding:8px 18px;">知道了</button>
+    </div>
+  </div>
+</div>

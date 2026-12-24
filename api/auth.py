@@ -1,20 +1,17 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 
 import config
 import security
 import store
 import logger
-from services import feishu_push
+from services import feishu_push, login_guard
 
 
 router = APIRouter()
-LOGIN_FAILURE_LIMIT = 5
-LOGIN_LOCK_MINUTES = 10
-_LOGIN_FAILURES: dict[str, dict] = {}
+LOGIN_FAILURE_LIMIT = login_guard.LOGIN_FAILURE_LIMIT
+LOGIN_LOCK_MINUTES = login_guard.LOGIN_LOCK_MINUTES
 
 
 def get_client_ip(request: Request) -> str:
@@ -25,35 +22,16 @@ def get_client_ip(request: Request) -> str:
     return request.client.host if request.client else ""
 
 
-def _login_key(ip: str, username: str) -> str:
-    return f"{ip or 'unknown'}:{username or 'unknown'}".lower()
-
-
 def _check_login_limit(ip: str, username: str) -> None:
-    key = _login_key(ip, username)
-    entry = _LOGIN_FAILURES.get(key) or {}
-    locked_until = entry.get("locked_until")
-    now = datetime.now(timezone.utc)
-    if isinstance(locked_until, datetime) and now < locked_until:
-        remain = int((locked_until - now).total_seconds() // 60) + 1
-        raise HTTPException(status_code=429, detail=f"登录失败次数过多，请 {remain} 分钟后再试")
-    if isinstance(locked_until, datetime) and now >= locked_until:
-        _LOGIN_FAILURES.pop(key, None)
+    login_guard.check(ip, username)
 
 
 def _record_login_failure(ip: str, username: str) -> None:
-    key = _login_key(ip, username)
-    now = datetime.now(timezone.utc)
-    entry = _LOGIN_FAILURES.get(key) or {"count": 0}
-    count = int(entry.get("count") or 0) + 1
-    payload = {"count": count, "last_failed_at": now}
-    if count >= LOGIN_FAILURE_LIMIT:
-        payload["locked_until"] = now + timedelta(minutes=LOGIN_LOCK_MINUTES)
-    _LOGIN_FAILURES[key] = payload
+    login_guard.record_failure(ip, username)
 
 
 def _clear_login_failures(ip: str, username: str) -> None:
-    _LOGIN_FAILURES.pop(_login_key(ip, username), None)
+    login_guard.clear(ip, username)
 
 
 DEFAULT_REGISTER_PERMISSIONS = {

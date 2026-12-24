@@ -39,6 +39,9 @@ tmp/
 output/
 outputs/
 
+# 部署构建产物（本地打包，不入库）
+finvue-deploy-source.zip
+
 # 个人 / 商务文件：配置包含真实凭据，报价单与简历为个人资料
 finvue-config-bundle-*.json
 finvue-private-deployment-quote.html
