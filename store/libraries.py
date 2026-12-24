@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 import db
-from .utils import parse_json, safe_object, safe_array, text, to_int, paginate, _id, _json
+from .utils import parse_json, safe_object, safe_array, text, to_int, paginate, _id, _json, set_kv
 
 def _library_get(key: str, table: str, item_key: str, page: int | None = None, page_size: int | None = None, q: str = "") -> dict[str, Any]:
     page, page_size = paginate(page or 1, page_size or 100)

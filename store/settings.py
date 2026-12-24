@@ -10,7 +10,7 @@ from typing import Any
 import db
 from ._common import DEFAULT_SETTINGS
 from .prompts import PROMPT_PRESETS, get_prompt_by_id
-from .utils import parse_json, safe_object, safe_array, text, to_int, merge_ai_providers
+from .utils import parse_json, safe_object, safe_array, text, to_int, merge_ai_providers, get_kv, set_kv
 
 def get_settings() -> dict[str, Any]:
     saved = get_kv("settings", {})

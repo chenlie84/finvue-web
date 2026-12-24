@@ -8,8 +8,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 import db
-from .utils import parse_json, safe_object, safe_array, text, to_int, paginate, iso, _id, _json, _dt
+from .utils import parse_json, safe_object, safe_array, text, to_int, paginate, iso, _id, _json, _dt, set_kv
 from .libraries import upsert_anchor_profiles, append_compliance_entries, append_case_entries, append_transcript_entry, save_report
+from .anchors import _report_snapshot_from_raw
 
 def get_customer_library(page: int | None = None, page_size: int | None = None, q: str = "", mode: str = "") -> dict[str, Any]:
     if mode == "anchors":

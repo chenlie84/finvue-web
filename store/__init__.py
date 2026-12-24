@@ -20,3 +20,17 @@ from .utils import _id, _json, _dt  # noqa: F401
 
 # internal default content, kept for parity with the original module surface
 from .prompts import _DEFAULT_PROMPT_CONTENT  # noqa: F401
+
+# private helpers kept for full surface parity with the original store.py
+from .prompts import _load_prompt_file  # noqa: F401
+from .libraries import _library_get  # noqa: F401
+from .anchors import (  # noqa: F401
+    _report_snapshot_from_raw,
+    _merge_profile_report_snapshots,
+)
+from .customers import (  # noqa: F401
+    _customer_latest_session,
+    _compute_anchor_group_stats,
+    _add_months,
+    _month_of_date,
+)
