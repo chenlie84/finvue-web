@@ -15,11 +15,14 @@
 
   const API = '/api/venture/overview';
   const WKEY = 'finvue.venture.watch';
-  const TABS = ['map', 'funds', 'chain'];
+  const CKEY = 'finvue.venture.compare';
+  const TABS = ['map', 'funds', 'compare', 'chain'];
+  const CMP_MAX = 3;
 
   const state = {
     data: null, tab: 'map', cat: 'all', q: '',
-    onlyWatch: false, fundId: null, chainId: null, openRow: -1
+    onlyWatch: false, fundId: null, chainId: null, openRow: -1,
+    compare: []
   };
 
   const $ = (s, r) => (r || document).querySelector(s);
@@ -42,6 +45,28 @@
   function toggleWatch(id) {
     watch = watch.includes(id) ? watch.filter((x) => x !== id) : watch.concat(id);
     saveWatch();
+  }
+
+  /* ── 对比集（本地存储，最多 3 家） ── */
+  function loadCompare() {
+    try {
+      const v = JSON.parse(localStorage.getItem(CKEY) || '[]');
+      return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, CMP_MAX) : [];
+    } catch (e) { return []; }
+  }
+  function saveCompare() { try { localStorage.setItem(CKEY, JSON.stringify(state.compare)); } catch (e) {} }
+  /** 切换对比集；返回 'added' | 'removed' | 'full'。 */
+  function toggleCompare(id) {
+    if (!id) return 'noop';
+    const i = state.compare.indexOf(id);
+    let r;
+    if (i >= 0) { state.compare.splice(i, 1); r = 'removed'; }
+    else {
+      if (state.compare.length >= CMP_MAX) return 'full';
+      state.compare.push(id); r = 'added';
+    }
+    saveCompare();
+    return r;
   }
 
   /* ── 顶部工具条 / 页签状态 ── */
@@ -248,6 +273,7 @@
     const picks = f.picks || [];
     const hi = picks.filter((p) => p.hi).length;
     const on = watch.includes(f.id);
+    const cmpOn = state.compare.includes(f.id);
     const cells = picks.map((p) => `
     <div class="pi"><span class="pn${p.hi ? ' hi' : ''}">${esc(p.n)}</span><span class="rd">${esc(p.round || '')}</span></div>`).join('');
 
@@ -258,6 +284,10 @@
           <h2>${esc(f.name)}<em>${esc(f.en)} · ${esc(f.stage)}</em></h2>
           <button class="star${on ? ' on' : ''}" data-star="${esc(f.id)}" aria-pressed="${on}"
               title="${on ? '取消关注' : '加入关注'}" aria-label="${on ? '取消关注' : '加入关注'}${esc(f.name)}">★</button>
+        </div>
+        <div class="acts" style="margin-top:14px">
+          <button class="pill${cmpOn ? ' on' : ''}" data-cmp="${esc(f.id)}" aria-pressed="${cmpOn}">${cmpOn ? '✓ 已加入对比' : '＋ 加入对比'}</button>
+          <button class="pill" data-tab="compare">查看对比${state.compare.length ? '（' + state.compare.length + '）' : ''}</button>
         </div>
         <p class="lede">${esc(f.style)}</p>
 
@@ -283,6 +313,149 @@
         </div>
       </aside>
     </div>`;
+  }
+
+  /* ══════════ 机构交叉对比 ══════════ */
+  function allDirs() {
+    const set = new Set();
+    (state.data.funds || []).forEach((f) => (f.dirs || []).forEach((d) => set.add(d)));
+    return [...set];
+  }
+  function pickNames(f) { return (f.picks || []).map((p) => p.n); }
+
+  function renderCompare() {
+    const funds = state.data.funds || [];
+    // 清理失效 id
+    state.compare = state.compare.filter((id) => funds.some((f) => f.id === id));
+
+    const picker = funds.map((f) => {
+      const on = state.compare.includes(f.id);
+      return `<button class="pick${on ? ' on' : ''}" data-cmp="${esc(f.id)}" aria-pressed="${on}"
+          title="${on ? '移出对比' : '加入对比'}">${on ? '<span class="mk">✓</span>' : ''}${esc(f.name)}</button>`;
+    }).join('');
+
+    const head = `
+      <section class="head slim">
+        <div class="wrap head-grid">
+          <div>
+            <h1 class="big"><span>放在一起</span><span>才看得清</span></h1>
+            <p class="sub">单看一家机构只知道它押了什么；并排看，才看得出谁在同一个方向重仓、谁的出手彼此重叠。</p>
+          </div>
+          <div class="head-c">
+            <svg class="mtx" viewBox="0 0 120 96" aria-hidden="true">
+              ${[0, 1, 2, 3].map((r) => [0, 1, 2, 3].map((c) =>
+                `<rect x="${c * 30}" y="${r * 26}" width="13" height="13" opacity="${(r + c) % 4 === 3 ? '.18' : '1'}"/>`).join('')).join('')}
+            </svg>
+          </div>
+          <div class="head-r">
+            <span class="lb">Side by side</span>
+            <p>最多并排 ${CMP_MAX} 家</p>
+            <p>方向重合即高亮</p>
+            <p>共同出手单独标出</p>
+          </div>
+        </div>
+      </section>`;
+
+    const pickerBar = `
+      <div class="sh" style="margin-top:0"><i>01</i><h2>选择对比机构</h2>
+        <em>${state.compare.length} / ${CMP_MAX} 已选</em></div>
+      <div class="cmp-pick">
+        <span class="lbl">选择</span>${picker}
+        ${state.compare.length ? '<button class="cmp-clear" data-action="cmp-clear">清空对比</button>' : ''}
+      </div>`;
+
+    if (state.compare.length === 0) {
+      $('#view').innerHTML = `${head}${pickerBar}
+        <div class="wrap">
+          <div class="emptybox" style="padding:92px 0">
+            <h3>先选机构</h3>
+            <p>点上面任意机构加入对比（最多 ${CMP_MAX} 家）。并排后会显示：主投方向重合、出手阶段、代表案例，以及两家是否押过同一个项目。</p>
+          </div>
+        </div>`;
+      return;
+    }
+
+    const cols = state.compare.map((id) => funds.find((f) => f.id === id)).filter(Boolean);
+    const dirs = allDirs();
+    // 每个方向命中了哪些列
+    const dirHit = {};
+    dirs.forEach((d) => { dirHit[d] = cols.filter((f) => (f.dirs || []).includes(d)).map((f) => f.id); });
+    const sharedDirs = dirs.filter((d) => dirHit[d].length > 1);
+
+    // 项目 -> 参与的列
+    const projMap = {};
+    cols.forEach((f) => pickNames(f).forEach((n) => { (projMap[n] = projMap[n] || []).push(f.id); }));
+    const sharedProj = Object.keys(projMap).filter((n) => projMap[n].length > 1);
+
+    const th = cols.map((f) => `
+      <th class="fcol" data-gofund="${esc(f.id)}" scope="col">
+        <div class="fcol-h" style="display:flex;align-items:baseline;gap:8px">
+          <div>
+            <div class="fh"><span class="fn">${esc(f.name)}</span><span class="fe">${esc(f.en)}</span></div>
+            <div class="fs">${esc(f.stage)}</div>
+          </div>
+          <button class="rm" data-cmp="${esc(f.id)}" title="移出对比" aria-label="移出对比${esc(f.name)}">✕</button>
+        </div>
+      </th>`).join('');
+
+    const rowStage = cols.map((f) => `<td><span class="num">${esc(['', '最早', '早期', '中早期'][f.stage_rank] || '—')}</span><div class="sub">${esc(f.stage)}</div></td>`).join('');
+
+    const rowDirs = cols.map((f) => {
+      const own = (f.dirs || []).map((d) => {
+        const sh = dirHit[d].length > 1;
+        return `<span class="chip${sh ? ' sh' : ' own'}"${sh ? ' title="与所选机构重合"' : ''}>${esc(d)}</span>`;
+      }).join('');
+      return `<td><div class="pillrow">${own}</div></td>`;
+    }).join('');
+
+    const rowPicks = cols.map((f) => {
+      const own = pickNames(f).map((n) => {
+        const sh = (projMap[n] || []).length > 1;
+        return `<span class="chip${sh ? ' sh' : ' own'}"${sh ? ' title="共同出手"' : ''}>${esc(n)}</span>`;
+      }).join('');
+      const hi = (f.picks || []).filter((p) => p.hi).length;
+      return `<td><div class="pillrow">${own}</div><div class="sub">${(f.picks || []).length} 个案例 · ${hi} 重点</div></td>`;
+    }).join('');
+
+    const rowNote = cols.map((f) => `<td><p class="note">${esc(f.style)}</p></td>`).join('');
+    const rowSignal = cols.map((f) => `<td><p class="note">${esc(f.signal)}</p></td>`).join('');
+
+    // 汇总段：重合方向 + 共同出手
+    const summary = [];
+    if (sharedDirs.length) {
+      summary.push(`<p class="note"><b style="color:var(--fg)">重合方向</b>　${sharedDirs.map((d) =>
+        `${esc(d)}（${dirHit[d].map((id) => esc((cols.find((c) => c.id === id) || {}).name || id)).join(' / ')}）`).join('；')}</p>`);
+    } else {
+      summary.push('<p class="note"><b style="color:var(--fg)">重合方向</b>　这几家没有重合的主投方向。</p>');
+    }
+    if (sharedProj.length) {
+      summary.push(`<p class="note" style="margin-top:10px"><b style="color:var(--fg)">共同出手</b>　${sharedProj.map((n) =>
+        `${esc(n)}（${projMap[n].map((id) => esc((cols.find((c) => c.id === id) || {}).name || id)).join(' / ')}）`).join('；')}</p>`);
+    } else {
+      summary.push('<p class="note" style="margin-top:10px"><b style="color:var(--fg)">共同出手</b>　这几家没有押中同一个项目。</p>');
+    }
+
+    $('#view').innerHTML = `${head}${pickerBar}
+      <div class="wrap">
+        <div class="sh" style="margin-top:36px"><i>02</i><h2>并排对照</h2>
+          <em>${cols.length} 家 · ${sharedDirs.length} 处方向重合 · ${sharedProj.length} 个共同项目</em></div>
+        <div class="cmp-wrap">
+          <table class="cmp">
+            <thead><tr><th class="lab">机构</th>${th}</tr></thead>
+            <tbody>
+              <tr><td class="lab">出手阶段</td>${rowStage}</tr>
+              <tr><td class="lab">主投方向</td>${rowDirs}</tr>
+              <tr><td class="lab">代表案例</td>${rowPicks}</tr>
+              <tr><td class="lab">风格</td>${rowNote}</tr>
+              <tr><td class="lab">顺着找</td>${rowSignal}</tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="cmp-hint"><span class="k">深色</span> 表示与所选机构重合的方向 / 共同押中的项目。</p>
+
+        <div class="sh" style="margin-top:52px"><i>03</i><h2>重合读数</h2><em>Overlap</em></div>
+        ${summary.join('')}
+      </div>`;
   }
 
   /* ══════════ 产业链 ══════════ */
@@ -390,11 +563,31 @@
   </div></div>`;
   }
 
+  /* 轻量提示：复用页脚 .meta 区域下方临时插入，避免全局 toast 依赖 */
+  let flashTimer = null;
+  function flash(msg) {
+    let el = document.getElementById('cmpFlash');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'cmpFlash';
+      el.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);' +
+        'background:var(--solid);color:var(--solid-fg);font-size:12px;padding:9px 16px;' +
+        'border-radius:999px;z-index:60;box-shadow:0 6px 24px rgba(0,0,0,.18);opacity:0;' +
+        'transition:opacity .18s;pointer-events:none';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    requestAnimationFrame(() => { el.style.opacity = '1'; });
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => { el.style.opacity = '0'; }, 1600);
+  }
+
   /* ══════════ 调度 ══════════ */
   function render() {
     if (!state.data) return;
     if (state.tab === 'map') renderMap();
     else if (state.tab === 'funds') renderFunds();
+    else if (state.tab === 'compare') renderCompare();
     else renderChain();
     syncChrome();
   }
@@ -403,6 +596,23 @@
   document.addEventListener('click', (e) => {
     const tb = e.target.closest('[data-tab]');
     if (tb) { navigate(tb.dataset.tab); return; }
+
+    // 加入/移出对比（列表、详情按钮、对比页 picker、表头 ✕ 共用）
+    const cmpb = e.target.closest('[data-cmp]');
+    if (cmpb) {
+      e.stopPropagation();
+      const r = toggleCompare(cmpb.dataset.cmp);
+      if (r === 'full') { flash('最多同时对比 ' + CMP_MAX + ' 家'); return; }
+      if (state.tab === 'compare') { renderCompare(); return; }
+      if (state.tab === 'funds') { paintFundDetail(); syncChrome(); return; }
+      // 其它页：同步所有 picker 按钮态
+      document.querySelectorAll('[data-cmp]').forEach((b) => {
+        const on = state.compare.includes(b.dataset.cmp);
+        b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+        if (b.classList.contains('pick')) b.innerHTML = (on ? '<span class="mk">✓</span>' : '') + esc((state.data.funds.find((f) => f.id === b.dataset.cmp) || {}).name || '');
+      });
+      return;
+    }
 
     const star = e.target.closest('[data-star]');
     if (star) {
@@ -452,6 +662,7 @@
     if (act) {
       const a = act.dataset.action;
       if (a === 'reset') { resetFilters(); return; }
+      if (a === 'cmp-clear') { state.compare = []; saveCompare(); renderCompare(); return; }
       if (a === 'reload') { location.reload(); return; }
       if (a === 'home') { location.href = '/index.html'; return; }
     }
@@ -548,6 +759,7 @@
   /* 初始化页签：hash 优先，其次默认 map；监听 hashchange 支持前进/后退与直接落地 */
   const initTab = tabFromHash();
   if (initTab) state.tab = initTab;
+  state.compare = loadCompare();
   window.addEventListener('hashchange', () => {
     const t = tabFromHash();
     if (t && t !== state.tab) { state.tab = t; state.openRow = -1; render(); }
