@@ -109,3 +109,13 @@ python -m pytest tests -q          # 后端单测
 node --test tests/ops-metrics.test.cjs   # 前端指标算法单测
 node scripts/verify_frontend.mjs   # 前端结构校验
 ```
+
+### 5. 创投雷达（venture）迭代
+
+- 内联脚本抽到 `app/static/modules/venture.js`（`app/venture.html` 810→约 380 行）。
+- 交互优化：深链 `#map|funds|chain`（现含 `compare`）、hashchange/popstate 前进后退、
+  中文归一化搜索、aria/键盘无障碍、局部重绘（切机构/链条不再重建整页）。
+- **机构交叉对比**（`#compare`）：最多并排 3 家，对照出手阶段/主投方向/代表案例/风格/
+  顺着找；自动识别「方向重合」与「共同出手项目」并高亮，底部给出重合读数。
+  选择持久化在 `localStorage['finvue.venture.compare']`。
+- API 冒烟：`tests/test_venture.py`（鉴权、q/cat 过滤、详情/404、meta 计数）。
