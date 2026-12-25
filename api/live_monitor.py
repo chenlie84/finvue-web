@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import FileResponse
 
 import config
 import security
@@ -182,6 +183,40 @@ def get_monitor_chunks(
     _: dict = Depends(security.require_permission("live")),
 ) -> dict[str, Any]:
     return {"ok": True, "chunks": live_monitor.list_chunks(monitor_id, session_id=session_id or "", limit=limit)}
+
+
+@router.get("/api/live-monitor/monitors/{monitor_id}/chunks/{chunk_id}/media")
+def download_chunk_media(
+    monitor_id: str,
+    chunk_id: str,
+    kind: str = Query("video", description="video 或 audio"),
+    _: dict = Depends(security.require_permission("live")),
+) -> FileResponse:
+    try:
+        path = live_monitor.resolve_chunk_media_path(monitor_id, chunk_id, kind)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    media_type = "video/mp4" if kind == "video" else "audio/mpeg"
+    ext = "mp4" if kind == "video" else "mp3"
+    return FileResponse(path, media_type=media_type, filename=f"{chunk_id}.{ext}")
+
+
+@router.post("/api/live-monitor/monitors/{monitor_id}/chunks/{chunk_id}/transcribe")
+async def transcribe_chunk(
+    monitor_id: str,
+    chunk_id: str,
+    _: dict = Depends(security.require_permission("live")),
+) -> dict[str, Any]:
+    try:
+        return await asyncio.to_thread(live_monitor.transcribe_existing_chunk, monitor_id, chunk_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.post("/api/live-monitor/poll-now")

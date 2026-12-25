@@ -1,8 +1,20 @@
 // FinVue release metadata.
 // Keep version history here instead of app/index.html so UI shell changes and release-note updates do not fight each other.
 (function () {
-  const APP_VERSION = "0.1.108";
+  const APP_VERSION = "0.1.109";
   const APP_RELEASES = [
+  {
+    version: "0.1.109",
+    date: "2026-12-25",
+    title: "直播监控支持录制视频、拆出音频及后续转文字",
+    permissions: ["live","admin-api","transcript-library","compliance-library"],
+    summary: "完善抖音直播房间 SSR 解析（roomInfo.anchor / web_stream_url / 万级人数），支持下载直播视频片段（.mp4）并拆分音频（.mp3）本地保存，即便暂未启用 ASR 也能先录后转。",
+    items: [
+      "修复真实抖音直播间 HTML 解析：兼容 roomInfo.anchor 昵称与 sec_uid、web_stream_url 流地址及「1.2万」格式在线人数。",
+      "直播视频下载与音频拆分：录制时先将直播流保存为 MP4 视频片段，再从中抽离 16kHz 单声道 MP3 音频，支持直接在页面下载回看或一键补跑「音频转文字」。",
+      "增强离线与无 ASR 容错：未配 ASR 时点击「录视频拆音频」仍可落盘视频与音频切片并保留最近 20 份自动清理。"
+    ]
+  },
   {
     version: "0.1.108",
     date: "2026-12-25",

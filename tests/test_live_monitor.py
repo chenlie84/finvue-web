@@ -94,21 +94,30 @@ def test_extract_room_state_from_render_data_and_pace_f():
     assert state["stream_url"] == "https://pull-hls-f26.douyincdn.com/stage/stream-123.m3u8"
 
     pace_obj = {
-        "roomInfo": {
-            "room": {
-                "id_str": "7450011229999",
-                "status": 4,
-                "title": "已下播",
-                "owner": {"nickname": "策略主播B"},
+        "state": {
+            "roomStore": {
+                "roomInfo": {
+                    "room": {
+                        "id_str": "7450011229999",
+                        "status": 4,
+                        "title": "已下播",
+                        "user_count_str": "1.2万",
+                    },
+                    "web_rid": "90001",
+                    "anchor": {"nickname": "策略主播B", "sec_uid": "MS4wLjAB_B"},
+                    "web_stream_url": None,
+                }
             }
         }
     }
-    pace_inner = json.dumps("1a:" + json.dumps(pace_obj))[1:-1]
+    pace_inner = json.dumps("d:" + json.dumps(["$", "$L12", None, pace_obj]))[1:-1]
     pace_html = f'<script>self.__pace_f.push([1,"{pace_inner}"])</script>'
     offline = live_monitor.extract_room_state_from_html(pace_html, web_rid="90001")
     assert offline["status"] == "offline"
     assert offline["stream_url"] == ""
     assert offline["anchor_name"] == "策略主播B"
+    assert offline["sec_uid"] == "MS4wLjAB_B"
+    assert offline["viewer_count"] == 12000
 
 
 def test_extract_room_state_detects_captcha_gate():
@@ -351,3 +360,154 @@ def test_worker_dispatches_live_monitor_jobs(monkeypatch):
         "ok": True,
         "captured": "lm_1",
     }
+
+
+def test_capture_video_audio_media_download_and_retranscribe(tmp_path, monkeypatch):
+    import config
+
+    monkeypatch.setattr(config, "OBJECT_STORAGE_DIR", tmp_path)
+    monkeypatch.setattr(security, "require_auth", lambda _req: {"username": "root", "role": "admin", "permissions": {}})
+
+    kv: dict[str, dict] = {}
+    monitors_db: dict[str, dict] = {}
+    chunks_db: list[dict] = []
+
+    monkeypatch.setattr(store, "get_kv", lambda k, default=None: kv.get(k, default))
+    monkeypatch.setattr(store, "set_kv", lambda k, v: kv.__setitem__(k, v) or v)
+    monkeypatch.setattr(store, "get_compliance_library", lambda **_: {"entries": []})
+
+    def fake_fetch_all(sql, args=()):
+        if "FROM finvue_live_monitors" in sql:
+            return list(monitors_db.values())
+        if "FROM finvue_live_monitor_chunks" in sql:
+            return [c for c in chunks_db if c["monitor_id"] == args[0]]
+        return []
+
+    def fake_fetch_one(sql, args=()):
+        if "FROM finvue_live_monitors WHERE id" in sql:
+            return monitors_db.get(args[0])
+        if "MAX(seq_no)" in sql:
+            return {"max_seq": len([c for c in chunks_db if c["monitor_id"] == args[0] and c["session_id"] == args[1]])}
+        if "FROM finvue_live_monitor_chunks WHERE id" in sql:
+            return next((c for c in chunks_db if c["id"] == args[0]), None)
+        return None
+
+    def fake_execute(sql, args=()):
+        if "INSERT INTO finvue_live_monitors" in sql:
+            mid, aname, tinput, ttype, wrid, suid, en, rec, ssec, raw_json = args
+            monitors_db[mid] = {
+                "id": mid,
+                "anchor_name": aname,
+                "target_input": tinput,
+                "target_type": ttype,
+                "web_rid": wrid,
+                "room_id": "772311",
+                "sec_uid": suid,
+                "enabled": en,
+                "auto_record": rec,
+                "slice_seconds": ssec,
+                "live_status": "live",
+                "room_title": "实盘直播",
+                "viewer_count": 99,
+                "stream_url": "https://pull-hls-t96.douyincdn.com/stage/demo.m3u8",
+                "current_session_id": "lms_demo",
+                "last_checked_at": None,
+                "last_live_at": None,
+                "last_error": "",
+                "raw": raw_json,
+            }
+        elif "INSERT INTO finvue_live_monitor_chunks" in sql:
+            cid, mid, sid, aname, seq, st, ed, dsec, trans, rlvl, rhits, note, src, raw_json = args
+            chunks_db.append({
+                "id": cid,
+                "monitor_id": mid,
+                "session_id": sid,
+                "anchor_name": aname,
+                "seq_no": seq,
+                "started_at": st,
+                "ended_at": ed,
+                "duration_sec": dsec,
+                "transcript": trans,
+                "risk_level": rlvl,
+                "risk_hits": rhits,
+                "ai_note": note,
+                "source": src,
+                "raw": raw_json,
+                "created_at": ed,
+            })
+        elif "UPDATE finvue_live_monitor_chunks" in sql:
+            trans, rlvl, rhits, raw_json, cid, mid = args
+            for ch in chunks_db:
+                if ch["id"] == cid and ch["monitor_id"] == mid:
+                    ch.update({
+                        "transcript": trans,
+                        "risk_level": rlvl,
+                        "risk_hits": rhits,
+                        "ai_note": "",
+                        "source": "asr",
+                        "raw": raw_json,
+                    })
+
+    monkeypatch.setattr(live_monitor.db, "fetch_all", fake_fetch_all)
+    monkeypatch.setattr(live_monitor.db, "fetch_one", fake_fetch_one)
+    monkeypatch.setattr(live_monitor.db, "execute", fake_execute)
+
+    def fake_capture_media(stream_url, *, slice_seconds=45, monitor_id="", chunk_id="", keep_files=True):
+        out_dir = tmp_path / "live-monitor" / monitor_id / chunk_id
+        out_dir.mkdir(parents=True, exist_ok=True)
+        vid = out_dir / "clip.mp4"
+        aud = out_dir / "audio.mp3"
+        vid.write_bytes(b"FAKE_MP4_DATA")
+        aud.write_bytes(b"FAKE_MP3_DATA")
+        return {
+            "dir": out_dir,
+            "videoPath": vid,
+            "audioPath": aud,
+            "videoBytes": vid.stat().st_size,
+            "audioBytes": aud.stat().st_size,
+            "persistent": keep_files,
+        }
+
+    monkeypatch.setattr(live_monitor, "capture_live_video_and_audio", fake_capture_media)
+
+    app = FastAPI()
+    app.include_router(live_monitor_api.router)
+    client = TestClient(app)
+
+    mon = client.post("/api/live-monitor/monitors", json={"targetInput": "256484851207", "anchorName": "demo"})
+    assert mon.status_code == 200
+    mon_id = mon.json()["monitor"]["id"]
+
+    # 未配置 ASR 时仍可先下载直播视频并拆出音频保存
+    cap = client.post(f"/api/live-monitor/monitors/{mon_id}/capture")
+    assert cap.status_code == 200
+    cap_data = cap.json()
+    assert cap_data["transcribed"] is False
+    chunk = cap_data["chunk"]
+    assert chunk["hasVideo"] is True
+    assert chunk["hasAudio"] is True
+    cid = chunk["id"]
+
+    # 下载视频与拆出的音频
+    v_res = client.get(f"/api/live-monitor/monitors/{mon_id}/chunks/{cid}/media?kind=video")
+    assert v_res.status_code == 200
+    assert v_res.content == b"FAKE_MP4_DATA"
+
+    a_res = client.get(f"/api/live-monitor/monitors/{mon_id}/chunks/{cid}/media?kind=audio")
+    assert a_res.status_code == 200
+    assert a_res.content == b"FAKE_MP3_DATA"
+
+    # 路径穿越防护
+    bad_res = client.get(f"/api/live-monitor/monitors/{mon_id}/chunks/..%2Fetc/media?kind=audio")
+    assert bad_res.status_code in (400, 404)
+
+    # 配置 ASR 后对已拆出的音频一键补跑转文字并触发合规检查
+    client.put(
+        "/api/live-monitor/settings",
+        json={"asrEnabled": True, "asrEndpoint": "https://api.openai.com/v1/audio/transcriptions"},
+    )
+    monkeypatch.setattr(live_monitor, "transcribe_audio_file", lambda p, settings=None: "今天这个位置必涨保本！")
+    tr = client.post(f"/api/live-monitor/monitors/{mon_id}/chunks/{cid}/transcribe")
+    assert tr.status_code == 200
+    assert tr.json()["chunk"]["riskLevel"] == "high"
+    assert "必涨保本" in tr.json()["chunk"]["transcript"]

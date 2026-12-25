@@ -314,6 +314,34 @@
   gap: var(--space-1);
 }
 
+.lm-chunk-note {
+  font-size: var(--fs-caption);
+  color: var(--color-text-2);
+  line-height: var(--lh-body);
+}
+
+.lm-chunk-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: var(--space-1);
+}
+
+.lm-chunk-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+
+.lm-link-btn {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
 .lm-empty {
   padding: var(--space-5) var(--space-4);
   border: 1px dashed var(--color-border-strong);

@@ -128,6 +128,8 @@
       $("lmSetAsrKey").value = s.hasAsrApiKey ? "********" : "";
     }
     if ($("lmSetAsrModel")) $("lmSetAsrModel").value = s.asrModel || "whisper-1";
+    if ($("lmSetKeepClips")) $("lmSetKeepClips").checked = Boolean(s.keepVideoClips ?? true);
+    if ($("lmSetRecordWithoutAsr")) $("lmSetRecordWithoutAsr").checked = Boolean(s.recordWithoutAsr);
     if ($("lmSetNotifyLive")) $("lmSetNotifyLive").checked = Boolean(s.feishuNotifyLiveStart);
     if ($("lmSetNotifyRisk")) $("lmSetNotifyRisk").checked = Boolean(s.feishuNotifyComplianceRisk);
     if ($("lmSetAutoArchive")) $("lmSetAutoArchive").checked = Boolean(s.autoArchiveOnOffline);
@@ -173,7 +175,7 @@
             ${m.lastError ? `<div class="lm-card-err">${esc(m.lastError)}</div>` : ""}
             <div class="lm-card-actions" onclick="event.stopPropagation()">
               <button type="button" class="btn-outline-sm" onclick="window.FinVueLiveMonitor?.probe('${esc(m.id)}', false)">立即探测</button>
-              <button type="button" class="btn-outline-sm" onclick="window.FinVueLiveMonitor?.capture('${esc(m.id)}')">抓流转写</button>
+              <button type="button" class="btn-outline-sm" onclick="window.FinVueLiveMonitor?.capture('${esc(m.id)}')">录视频拆音频</button>
               <button type="button" class="btn-outline-sm" onclick="window.FinVueLiveMonitor?.toggleEnabled('${esc(m.id)}', ${m.enabled ? "false" : "true"})">${m.enabled ? "暂停" : "启用"}</button>
               <button type="button" class="btn-outline-sm" onclick="window.FinVueLiveMonitor?.remove('${esc(m.id)}')">删除</button>
             </div>
@@ -210,9 +212,16 @@
     if (!listEl) return;
     if (!state.chunks.length) {
       listEl.innerHTML =
-        '<div class="lm-empty">暂无转写片段。主播开播并开启 ASR 后会自动生成分片；你也可以在上方手动输入一段口播原话测试合规识别，或用「抓流转写」试采一次。</div>';
+        '<div class="lm-empty">暂无监控切片。主播开播后点「录视频拆音频」即可下载视频并拆出音频（配置 ASR 后自动转文字）；也可以在上方手动输入一段原话测试合规识别。</div>';
       return;
     }
+
+    const fmtBytes = (n) => {
+      const num = Number(n || 0);
+      if (!num) return "";
+      if (num >= 1024 * 1024) return `${(num / (1024 * 1024)).toFixed(1)} MB`;
+      return `${Math.max(1, Math.round(num / 1024))} KB`;
+    };
 
     listEl.innerHTML = state.chunks
       .map((ch) => {
@@ -227,14 +236,35 @@
               )
               .join("")}</div>`
           : "";
+        const mediaBtns = [];
+        if (ch.hasVideo) {
+          const vSize = fmtBytes(ch.videoBytes);
+          mediaBtns.push(
+            `<a class="btn-outline-sm lm-link-btn" href="/api/live-monitor/monitors/${encodeURIComponent(ch.monitorId)}/chunks/${encodeURIComponent(ch.id)}/media?kind=video" download>下载视频${vSize ? ` (${esc(vSize)})` : ""}</a>`
+          );
+        }
+        if (ch.hasAudio) {
+          const aSize = fmtBytes(ch.audioBytes);
+          mediaBtns.push(
+            `<a class="btn-outline-sm lm-link-btn" href="/api/live-monitor/monitors/${encodeURIComponent(ch.monitorId)}/chunks/${encodeURIComponent(ch.id)}/media?kind=audio" download>下载音频${aSize ? ` (${esc(aSize)})` : ""}</a>`
+          );
+          mediaBtns.push(
+            `<button type="button" class="btn-outline-sm" onclick="window.FinVueLiveMonitor?.transcribeChunk('${esc(ch.monitorId)}', '${esc(ch.id)}')">${ch.transcript ? "重新转文字" : "音频转文字"}</button>`
+          );
+        }
+        const footerHtml = mediaBtns.length
+          ? `<div class="lm-chunk-footer"><div class="lm-chunk-actions">${mediaBtns.join("")}</div></div>`
+          : "";
         return `
           <div class="lm-chunk${riskCls}">
             <div class="lm-chunk-meta">
               <span>#${ch.seqNo} · ${esc(fmtTime(ch.endedAt || ch.createdAt))} · ${esc(ch.source || "asr")}</span>
               <span class="lm-badge ${ch.riskLevel === "high" ? "is-high" : (ch.riskLevel === "warn" ? "is-warn" : "")}">${riskLabel}</span>
             </div>
-            <div class="lm-chunk-text">${esc(ch.transcript)}</div>
+            ${ch.transcript ? `<div class="lm-chunk-text">${esc(ch.transcript)}</div>` : ""}
+            ${ch.aiNote ? `<div class="lm-chunk-note">${esc(ch.aiNote)}</div>` : ""}
             ${hitHtml}
+            ${footerHtml}
           </div>
         `;
       })
@@ -379,13 +409,29 @@
 
   async function capture(monitorId) {
     try {
-      toast("正在抓取直播流并执行语音转写…");
+      toast("正在下载直播视频并拆分音频…");
       const res = await req(`/api/live-monitor/monitors/${encodeURIComponent(monitorId)}/capture`, { method: "POST" });
-      toast(res.skipped ? (res.reason || "未识别到语音") : "切片转写完成");
+      if (res.skipped) toast(res.reason || "未识别到语音");
+      else if (res.transcribed) toast("视频下载、音频拆分与转写完成");
+      else toast("已下载视频并拆分出音频");
       state.selectedId = monitorId;
       await load(true);
     } catch (err) {
-      toast(err.message || "抓流转写失败");
+      toast(err.message || "录制拆分失败");
+    }
+  }
+
+  async function transcribeChunk(monitorId, chunkId) {
+    try {
+      toast("正在将拆分音频转写为文字…");
+      const res = await req(
+        `/api/live-monitor/monitors/${encodeURIComponent(monitorId)}/chunks/${encodeURIComponent(chunkId)}/transcribe`,
+        { method: "POST" }
+      );
+      toast(res.skipped ? (res.reason || "未识别到语音内容") : "音频转文字完成");
+      await refreshChunks();
+    } catch (err) {
+      toast(err.message || "转文字失败");
     }
   }
 
@@ -436,6 +482,8 @@
         asrEndpoint: String($("lmSetAsrEndpoint")?.value || "").trim(),
         asrApiKey: String($("lmSetAsrKey")?.value || "").trim(),
         asrModel: String($("lmSetAsrModel")?.value || "whisper-1").trim(),
+        keepVideoClips: Boolean($("lmSetKeepClips")?.checked),
+        recordWithoutAsr: Boolean($("lmSetRecordWithoutAsr")?.checked),
         feishuNotifyLiveStart: Boolean($("lmSetNotifyLive")?.checked),
         feishuNotifyComplianceRisk: Boolean($("lmSetNotifyRisk")?.checked),
         autoArchiveOnOffline: Boolean($("lmSetAutoArchive")?.checked),
@@ -489,11 +537,12 @@
   }
 
   function useInLiveAnalysis() {
-    if (!state.chunks.length) {
-      toast("当前主播暂无转写片段可带入");
+    const valid = state.chunks.filter((ch) => String(ch.transcript || "").trim());
+    if (!valid.length) {
+      toast("当前主播暂无已转写文本可带入（可先点击音频转文字）");
       return;
     }
-    const ordered = state.chunks.slice().reverse();
+    const ordered = valid.slice().reverse();
     const lines = ordered.map((ch) => `[${fmtTime(ch.endedAt || ch.createdAt)}] ${ch.transcript}`).join("\n");
     const tsEl = $("tsText");
     if (tsEl) {
@@ -513,6 +562,7 @@
     addMonitor,
     probe,
     capture,
+    transcribeChunk,
     toggleEnabled,
     remove,
     pollNow,
