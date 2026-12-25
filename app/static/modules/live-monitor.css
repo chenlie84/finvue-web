@@ -1,5 +1,21 @@
 /* FinVue 抖音直播监控模块（严格遵循 DESIGN_SPEC 4px 间距与 9 级字阶，仅引用语义 token） */
 
+.lm-page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-3);
+}
+
+.lm-preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
 .lm-panel {
   display: flex;
   flex-direction: column;
@@ -290,6 +306,11 @@
   background: color-mix(in srgb, var(--color-amber) 6%, var(--color-bg-0));
 }
 
+.lm-chunk.is-focused {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+
 .lm-chunk-meta {
   display: flex;
   align-items: center;
@@ -322,10 +343,9 @@
 
 .lm-chunk-footer {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: stretch;
   gap: var(--space-2);
-  flex-wrap: wrap;
   margin-top: var(--space-1);
 }
 
@@ -340,6 +360,167 @@
   text-decoration: none;
   display: inline-flex;
   align-items: center;
+}
+
+.lm-chart-box {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-0);
+  padding: var(--space-2) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.lm-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.lm-chart-title {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--color-text-0);
+}
+
+.lm-chart-stats {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  font-size: var(--fs-caption);
+  color: var(--color-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.lm-chart-svg {
+  width: 100%;
+  height: 96px;
+  display: block;
+  overflow: visible;
+}
+
+.lm-chart-line {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.lm-chart-area {
+  fill: color-mix(in srgb, var(--color-accent) 14%, transparent);
+}
+
+.lm-chart-grid {
+  stroke: var(--color-border);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+
+.lm-chart-axis {
+  fill: var(--color-text-2);
+  font-size: var(--fs-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.lm-chart-dot {
+  fill: var(--color-bg-0);
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  cursor: pointer;
+}
+
+.lm-chart-dot:hover,
+.lm-chart-dot.is-active {
+  fill: var(--color-accent);
+}
+
+.lm-chart-dot:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.lm-filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.lm-filter-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.lm-search-inp {
+  min-width: 0;
+}
+
+.lm-stage-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.lm-stage-chip {
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-0);
+  color: var(--color-text-1);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-tight);
+  padding: var(--space-1) var(--space-2);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.lm-stage-chip:hover {
+  background: var(--color-bg-2);
+  color: var(--color-text-0);
+}
+
+.lm-stage-chip.active {
+  border-color: var(--color-accent);
+  background: var(--color-accent-dim);
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.lm-stage-tag {
+  border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-bg-1));
+  color: var(--color-accent);
+}
+
+.lm-mark {
+  background: color-mix(in srgb, var(--color-accent) 24%, transparent);
+  color: var(--color-text-0);
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-1);
+}
+
+.lm-audio-player {
+  width: 100%;
+  height: 32px;
+  display: block;
+}
+
+.lm-video-wrap {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-2);
+  overflow: hidden;
+}
+
+.lm-video-player {
+  width: 100%;
+  max-height: 240px;
+  display: block;
 }
 
 .lm-empty {

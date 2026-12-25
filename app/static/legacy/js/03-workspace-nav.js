@@ -13,8 +13,9 @@ const WORKSPACE_GROUPS = {
     label: "直播分析",
     tabs: [
       { sec: "live", label: "直播分析", permission: "live" },
-      { sec: "data-collection", label: "数据采集", permission: "data-collection" },
-      { sec: "export", label: "报告导出", permission: "export" }
+      { sec: "data-collection", label: "短视频采集", permission: "data-collection" },
+      { sec: "live-monitor", label: "直播采集", permission: "data-collection" },
+      { sec: "live-monitor-config", label: "API 配置", permission: "data-collection" }
     ]
   },
   anchor: {
@@ -49,8 +50,9 @@ const SECTION_TITLES = {
   "daily-review": "市场与热点 / 行情复盘",
   backtest: "市场与热点 / 历史回测",
   live: "直播分析",
-  "data-collection": "直播分析 / 数据采集",
-  export: "直播分析 / 报告导出",
+  "data-collection": "数据采集 / 短视频采集",
+  "live-monitor": "数据采集 / 直播采集",
+  "live-monitor-config": "数据采集 / API 配置",
   "anchor-library": "主播中心 / 主播资料库",
   "transcript-library": "主播中心 / 逐字稿库",
   "distill-library": "主播中心 / 主播蒸馏库",
@@ -66,7 +68,8 @@ const SECTION_TITLES = {
 const LEGACY_SECTION_REDIRECTS = {
   research: "daily-review",
   portrait: "anchor-library",
-  compliance: "compliance-library"
+  compliance: "compliance-library",
+  export: "live"
 };
 
 function findWorkspaceGroupBySec(secId) {
@@ -95,7 +98,8 @@ const workspaceIcons = {
   backtest:"M3 4v6h6M3 10a9 9 0 1 1 2 8m7-11v5l3 2",
   live:"M3 5h18v14H3zM10 9l5 3-5 3z",
   "data-collection":"M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",
-  export:"M5 3h10l4 4v6m-9 8H5V3m7 14h9m-4-4 4 4-4 4",
+  "live-monitor":"M4 6h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Zm14 3.5 4-2.5v10l-4-2.5",
+  "live-monitor-config":"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z",
   "anchor-library":"M15 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a7 7 0 0 1 14 0M19 6v6m-3-3h6",
   "transcript-library":"M5 3h14v18H5zM9 8h6m-6 4h6m-6 4h4",
   "distill-library":"M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4Z",

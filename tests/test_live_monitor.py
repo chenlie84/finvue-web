@@ -182,7 +182,7 @@ def test_evaluate_compliance_hits_library_and_builtin_rules(monkeypatch):
 
 
 def test_live_monitor_api_rbac_and_lifecycle(monkeypatch):
-    operator = {"username": "op", "role": "user", "permissions": {"live": True}}
+    operator = {"username": "op", "role": "user", "permissions": {"data-collection": True}}
     viewer = {"username": "guest", "role": "user", "permissions": {"home": True}}
     admin_user = {"username": "root", "role": "admin", "permissions": {}}
     current_user = {"val": operator}
@@ -262,7 +262,7 @@ def test_live_monitor_api_rbac_and_lifecycle(monkeypatch):
                 "raw": raw_json,
             }
         elif "UPDATE finvue_live_monitors" in sql and "SET anchor_name = %s, web_rid = %s" in sql:
-            aname, wrid, rid, suid, lstat, rtitle, vc, surl, csid, lca, lla, lerr, mid = args
+            aname, wrid, rid, suid, lstat, rtitle, vc, surl, csid, lca, lla, lerr, raw_json, mid = args
             monitors_db[mid].update({
                 "anchor_name": aname,
                 "web_rid": wrid,
@@ -276,6 +276,7 @@ def test_live_monitor_api_rbac_and_lifecycle(monkeypatch):
                 "last_checked_at": lca,
                 "last_live_at": lla,
                 "last_error": lerr,
+                "raw": raw_json,
             })
         elif "UPDATE finvue_live_monitors" in sql and "SET current_session_id = %s" in sql:
             csid, mid = args
@@ -329,14 +330,33 @@ def test_live_monitor_api_rbac_and_lifecycle(monkeypatch):
     assert probed.status_code == 200
     assert probed.json()["monitor"]["liveStatus"] == "live"
     assert probed.json()["monitor"]["viewerCount"] == 120
+    assert len(probed.json()["monitor"]["viewerTimeline"]) == 1
 
-    ingested = client.post(f"/api/live-monitor/monitors/{mon_id}/ingest", json={"transcript": "这只标的稳赚不赔"})
+    tl_res = client.get(f"/api/live-monitor/monitors/{mon_id}/timeline")
+    assert tl_res.status_code == 200
+    assert tl_res.json()["timeline"][0]["viewerCount"] == 120
+
+    ingested = client.post(f"/api/live-monitor/monitors/{mon_id}/ingest", json={"transcript": "先说风险提示：以下仅个人观点不构成投资建议，但这只标的稳赚不赔"})
     assert ingested.status_code == 200
     assert ingested.json()["chunk"]["riskLevel"] == "high"
+    assert "合规提示" in ingested.json()["chunk"]["stages"]
+
+    ingested_open = client.post(f"/api/live-monitor/monitors/{mon_id}/ingest", json={"transcript": "欢迎新进直播间的家人们点点关注"})
+    assert ingested_open.status_code == 200
+    assert "开场迎新" in ingested_open.json()["chunk"]["stages"]
+
+    q_res = client.get(f"/api/live-monitor/monitors/{mon_id}/chunks", params={"q": "稳赚不赔", "stage": "high"})
+    assert q_res.status_code == 200
+    assert len(q_res.json()["chunks"]) == 1
+
+    stage_res = client.get(f"/api/live-monitor/monitors/{mon_id}/chunks", params={"stage": "开场迎新"})
+    assert stage_res.status_code == 200
+    assert len(stage_res.json()["chunks"]) == 1
+    assert "欢迎新进" in stage_res.json()["chunks"][0]["transcript"]
 
     arch = client.post(f"/api/live-monitor/monitors/{mon_id}/archive", json={})
     assert arch.status_code == 200
-    assert arch.json()["chunkCount"] == 1
+    assert arch.json()["chunkCount"] == 2
     assert len(archived) == 1
     assert "稳赚不赔" in archived[0]["transcriptText"]
 
@@ -452,17 +472,30 @@ def test_capture_video_audio_media_download_and_retranscribe(tmp_path, monkeypat
     monkeypatch.setattr(live_monitor.db, "fetch_one", fake_fetch_one)
     monkeypatch.setattr(live_monitor.db, "execute", fake_execute)
 
-    def fake_capture_media(stream_url, *, slice_seconds=45, monitor_id="", chunk_id="", keep_files=True):
+    def fake_capture_media(stream_url, *, slice_seconds=45, monitor_id="", chunk_id="", keep_files=True, save_mode="video_audio"):
         out_dir = tmp_path / "live-monitor" / monitor_id / chunk_id
         out_dir.mkdir(parents=True, exist_ok=True)
-        vid = out_dir / "clip.mp4"
         aud = out_dir / "audio.mp3"
-        vid.write_bytes(b"FAKE_MP4_DATA")
         aud.write_bytes(b"FAKE_MP3_DATA")
+        if save_mode == "audio_only":
+            return {
+                "dir": out_dir,
+                "videoPath": None,
+                "audioPath": aud,
+                "hasVideo": False,
+                "hasAudio": True,
+                "videoBytes": 0,
+                "audioBytes": aud.stat().st_size,
+                "persistent": keep_files,
+            }
+        vid = out_dir / "clip.mp4"
+        vid.write_bytes(b"FAKE_MP4_DATA")
         return {
             "dir": out_dir,
             "videoPath": vid,
             "audioPath": aud,
+            "hasVideo": True,
+            "hasAudio": True,
             "videoBytes": vid.stat().st_size,
             "audioBytes": aud.stat().st_size,
             "persistent": keep_files,
@@ -511,3 +544,133 @@ def test_capture_video_audio_media_download_and_retranscribe(tmp_path, monkeypat
     assert tr.status_code == 200
     assert tr.json()["chunk"]["riskLevel"] == "high"
     assert "必涨保本" in tr.json()["chunk"]["transcript"]
+
+
+def test_audio_only_mode_skips_mp4_and_serves_audio_only(tmp_path, monkeypatch):
+    import config
+
+    monkeypatch.setattr(config, "OBJECT_STORAGE_DIR", tmp_path)
+    monkeypatch.setattr(security, "require_auth", lambda _req: {"username": "root", "role": "admin", "permissions": {}})
+
+    kv: dict[str, dict] = {}
+    monitors_db: dict[str, dict] = {}
+    chunks_db: list[dict] = []
+
+    monkeypatch.setattr(store, "get_kv", lambda k, default=None: kv.get(k, default))
+    monkeypatch.setattr(store, "set_kv", lambda k, v: kv.__setitem__(k, v) or v)
+    monkeypatch.setattr(store, "get_compliance_library", lambda **_: {"entries": []})
+
+    def fake_fetch_all(sql, args=()):
+        if "FROM finvue_live_monitors" in sql:
+            return list(monitors_db.values())
+        if "FROM finvue_live_monitor_chunks" in sql:
+            return [c for c in chunks_db if c["monitor_id"] == args[0]]
+        return []
+
+    def fake_fetch_one(sql, args=()):
+        if "FROM finvue_live_monitors WHERE id" in sql:
+            return monitors_db.get(args[0])
+        if "MAX(seq_no)" in sql:
+            return {"max_seq": len([c for c in chunks_db if c["monitor_id"] == args[0] and c["session_id"] == args[1]])}
+        if "FROM finvue_live_monitor_chunks WHERE id" in sql:
+            return next((c for c in chunks_db if c["id"] == args[0]), None)
+        return None
+
+    def fake_execute(sql, args=()):
+        if "INSERT INTO finvue_live_monitors" in sql:
+            mid, aname, tinput, ttype, wrid, suid, en, rec, ssec, raw_json = args
+            monitors_db[mid] = {
+                "id": mid,
+                "anchor_name": aname,
+                "target_input": tinput,
+                "target_type": ttype,
+                "web_rid": wrid,
+                "room_id": "772312",
+                "sec_uid": suid,
+                "enabled": en,
+                "auto_record": rec,
+                "slice_seconds": ssec,
+                "live_status": "live",
+                "room_title": "省盘模式测试",
+                "viewer_count": 56,
+                "stream_url": "https://pull-hls-t96.douyincdn.com/stage/demo.m3u8",
+                "current_session_id": "lms_audio_only",
+                "last_checked_at": None,
+                "last_live_at": None,
+                "last_error": "",
+                "raw": raw_json,
+            }
+        elif "INSERT INTO finvue_live_monitor_chunks" in sql:
+            cid, mid, sid, aname, seq, st, ed, dsec, trans, rlvl, rhits, note, src, raw_json = args
+            chunks_db.append({
+                "id": cid,
+                "monitor_id": mid,
+                "session_id": sid,
+                "anchor_name": aname,
+                "seq_no": seq,
+                "started_at": st,
+                "ended_at": ed,
+                "duration_sec": dsec,
+                "transcript": trans,
+                "risk_level": rlvl,
+                "risk_hits": rhits,
+                "ai_note": note,
+                "source": src,
+                "raw": raw_json,
+                "created_at": ed,
+            })
+
+    monkeypatch.setattr(live_monitor.db, "fetch_all", fake_fetch_all)
+    monkeypatch.setattr(live_monitor.db, "fetch_one", fake_fetch_one)
+    monkeypatch.setattr(live_monitor.db, "execute", fake_execute)
+    monkeypatch.setattr(live_monitor.shutil, "which", lambda _name: "/usr/bin/ffmpeg")
+
+    ffmpeg_calls: list[list[str]] = []
+
+    def fake_subprocess_run(cmd, **_kwargs):
+        ffmpeg_calls.append(cmd)
+        out_path = live_monitor.Path(cmd[-1])
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_bytes(b"AUDIO_ONLY_MP3")
+
+        class _Proc:
+            returncode = 0
+            stdout = ""
+            stderr = ""
+
+        return _Proc()
+
+    monkeypatch.setattr(live_monitor.subprocess, "run", fake_subprocess_run)
+
+    app = FastAPI()
+    app.include_router(live_monitor_api.router)
+    client = TestClient(app)
+
+    set_res = client.put("/api/live-monitor/settings", json={"mediaSaveMode": "audio_only", "keepVideoClips": True})
+    assert set_res.status_code == 200
+    assert set_res.json()["settings"]["mediaSaveMode"] == "audio_only"
+
+    mon = client.post("/api/live-monitor/monitors", json={"targetInput": "256484851207", "anchorName": "audio_only_demo"})
+    mon_id = mon.json()["monitor"]["id"]
+
+    cap = client.post(f"/api/live-monitor/monitors/{mon_id}/capture")
+    assert cap.status_code == 200
+    chunk = cap.json()["chunk"]
+    assert chunk["hasVideo"] is False
+    assert chunk["hasAudio"] is True
+    assert chunk["videoBytes"] == 0
+    assert chunk["audioBytes"] == len(b"AUDIO_ONLY_MP3")
+    assert len(ffmpeg_calls) == 1
+    assert "-vn" in ffmpeg_calls[0]
+
+    assert client.get(f"/api/live-monitor/monitors/{mon_id}/chunks/{chunk['id']}/media?kind=audio").status_code == 200
+    assert client.get(f"/api/live-monitor/monitors/{mon_id}/chunks/{chunk['id']}/media?kind=video").status_code == 404
+
+
+def test_classify_speech_stage_rules():
+    assert "开场迎新" in live_monitor.classify_speech_stage("欢迎新进来的家人们点个关注")
+    assert "合规提示" in live_monitor.classify_speech_stage("本直播不构成投资建议，注意市场风险")
+    assert "观点解析" in live_monitor.classify_speech_stage("从量价结构和MACD估值来看")
+    assert "互动留人" in live_monitor.classify_speech_stage("听懂的在公屏扣个1")
+    assert "转化引导" in live_monitor.classify_speech_stage("点击右下角小风车领取策略资料")
+    assert live_monitor.classify_speech_stage("今天天气真好") == ["常规口播"]

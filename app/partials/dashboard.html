@@ -293,15 +293,18 @@
       
       <!-- 已移除重复的右侧 AI 抽屉，统一使用独立「AI 对话」工作区 -->
 
-      <!-- ══ 数据采集 ══ -->
+      <!-- ══ 数据采集：短视频采集 ══ -->
       <div class="sec" id="sec-data-collection">
         <div class="data-collection-page">
           <div class="data-collection-header">
             <div>
-              <div class="page-title">数据采集</div>
-              <div class="page-sub">粘贴公开抖音分享链接，提取博主资料、互动数据和视频信息。</div>
+              <div class="page-title">短视频采集</div>
+              <div class="page-sub">粘贴公开抖音短视频分享链接或视频 ID，提取博主资料、互动数据、视频与音频。</div>
             </div>
-            <button class="btn btn-outline" type="button" onclick="window.FinVueDataCollection?.load?.()">刷新记录</button>
+            <div class="lm-head-actions">
+              <button class="btn btn-outline" type="button" onclick="window.FinVueDataCollection?.load?.()">刷新记录</button>
+              <button class="btn btn-outline" type="button" onclick="showSec('live-monitor',null)">切换到直播采集 →</button>
+            </div>
           </div>
 
           <div class="data-collection-layout">
@@ -342,6 +345,155 @@
         </div>
       </div>
 
+      <!-- ══ 数据采集：直播采集 ══ -->
+      <div class="sec" id="sec-live-monitor">
+        <div class="lm-page-head">
+          <div>
+            <div class="page-title">直播采集</div>
+            <div class="page-sub">配置主播直播间房间号或链接，实时探测开播、下载直播视频、拆出音频并转录合规监控。</div>
+          </div>
+          <div class="lm-head-actions">
+            <button type="button" class="btn-outline-sm" id="lmPollNowBtn" onclick="window.FinVueLiveMonitor?.pollNow()" hidden>立即巡检</button>
+            <button type="button" class="btn-outline-sm" onclick="showSec('data-collection',null)">短视频采集</button>
+            <button type="button" class="btn-outline-sm" onclick="showSec('live-monitor-config',null)">API 配置</button>
+          </div>
+        </div>
+
+        <section class="panel mb lm-panel" id="liveMonitorPanel">
+          <div class="lm-head">
+            <div class="lm-head-left">
+              <div class="panel-title">监控总览</div>
+              <div id="lmSummaryBadges" class="lm-head-left"></div>
+            </div>
+            <button type="button" class="btn-outline-sm" onclick="window.FinVueLiveMonitor?.load(false)">刷新状态</button>
+          </div>
+
+          <div id="lmErrorBanner" class="lm-error-banner" hidden></div>
+
+          <div class="lm-add-bar">
+            <input class="inp" id="lmAnchorName" type="text" placeholder="主播名称（可选，探测后自动补全）" />
+            <input class="inp" id="lmTargetInput" type="text" placeholder="直播间房间号（如 80017709309）或 https://live.douyin.com/房间号" />
+            <label class="lm-check">
+              <input id="lmAutoRecord" type="checkbox" checked />
+              <span>自动切片转写</span>
+            </label>
+            <button type="button" class="btn btn-gold btn-sm" onclick="window.FinVueLiveMonitor?.addMonitor()">添加监控</button>
+          </div>
+
+          <div class="lm-workspace">
+            <div class="lm-list-pane">
+              <div class="lm-pane-head">
+                <span class="lm-pane-title">监控主播列表</span>
+                <button type="button" class="btn-outline-sm" onclick="window.FinVueLiveMonitor?.load(false)">刷新</button>
+              </div>
+              <div id="lmMonitorList" class="lm-monitor-list"></div>
+            </div>
+
+            <div class="lm-stream-pane">
+              <div class="lm-pane-head">
+                <span class="lm-pane-title" id="lmStreamTitle">实时口播与合规流水</span>
+                <div class="lm-head-actions">
+                  <button type="button" class="btn-outline-sm" id="lmArchiveBtn" onclick="window.FinVueLiveMonitor?.archiveCurrent()">归档至逐字稿库</button>
+                  <button type="button" class="btn btn-gold btn-sm" id="lmUseInLiveBtn" onclick="window.FinVueLiveMonitor?.useInLiveAnalysis()">带入直播分析</button>
+                </div>
+              </div>
+              <div id="lmViewerChart" class="lm-chart-box" hidden></div>
+              <div class="lm-ingest-row">
+                <input class="inp flex-1" id="lmIngestInput" type="text" placeholder="可手动录入/测试一段口播文本，即时走合规词检测…" onkeydown="if(event.key==='Enter')window.FinVueLiveMonitor?.ingestManual()" />
+                <button type="button" class="btn-outline-sm" id="lmIngestBtn" onclick="window.FinVueLiveMonitor?.ingestManual()">写入检测</button>
+              </div>
+              <div class="lm-filter-bar" id="lmFilterBar">
+                <div class="lm-filter-top">
+                  <input class="inp flex-1 lm-search-inp" id="lmSearchInput" type="search" placeholder="搜索口播关键词 / 合规命中词…" oninput="window.FinVueLiveMonitor?.setSearchQuery(this.value)" />
+                  <button type="button" class="btn-outline-sm" id="lmClearFilterBtn" hidden onclick="window.FinVueLiveMonitor?.clearFilters()">清空筛选</button>
+                </div>
+                <div id="lmStageChips" class="lm-stage-chips" role="tablist" aria-label="话术阶段与风险筛选"></div>
+              </div>
+              <div id="lmChunkList" class="lm-chunk-list"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ══ 数据采集：API 配置 ══ -->
+      <div class="sec" id="sec-live-monitor-config">
+        <div class="lm-page-head">
+          <div>
+            <div class="page-title">采集 API 配置</div>
+            <div class="page-sub">配置抖音 Cookie 与语音转写（ASR）接口；支持一键填入免费 ASR 预设。</div>
+          </div>
+          <div class="lm-head-actions">
+            <button type="button" class="btn-outline-sm" onclick="showSec('live-monitor',null)">← 返回直播采集</button>
+          </div>
+        </div>
+
+        <section class="panel mb lm-panel">
+          <div class="lm-head">
+            <div class="lm-head-left">
+              <div class="panel-title">免费 / 兼容 ASR 快速预设</div>
+              <span class="lm-badge is-accent">OpenAI /v1/audio/transcriptions 协议</span>
+            </div>
+          </div>
+          <div class="lm-preset-bar">
+            <button type="button" class="btn-outline-sm" onclick="window.FinVueLiveMonitor?.applyAsrPreset('siliconflow')">
+              硅基流动 · SenseVoiceSmall（国内直连免费）
+            </button>
+            <button type="button" class="btn-outline-sm" onclick="window.FinVueLiveMonitor?.applyAsrPreset('groq')">
+              Groq · whisper-large-v3-turbo（高限额免费层）
+            </button>
+            <button type="button" class="btn-outline-sm" onclick="window.FinVueLiveMonitor?.applyAsrPreset('openai')">
+              OpenAI · whisper-1（标准接口）
+            </button>
+          </div>
+
+          <div id="lmSettingsBox" class="lm-settings-box">
+            <div class="lm-settings-grid">
+              <div class="lm-field">
+                <label for="lmSetPollSec">巡检间隔（秒，30~3600）</label>
+                <input class="inp" id="lmSetPollSec" type="number" min="30" max="3600" value="60" />
+              </div>
+              <div class="lm-field">
+                <label for="lmSetSliceSec">单次切片时长（秒，15~120）</label>
+                <input class="inp" id="lmSetSliceSec" type="number" min="15" max="120" value="45" />
+              </div>
+              <div class="lm-field">
+                <label for="lmSetAsrModel">ASR 模型名</label>
+                <input class="inp" id="lmSetAsrModel" type="text" value="FunAudioLLM/SenseVoiceSmall" placeholder="FunAudioLLM/SenseVoiceSmall" />
+              </div>
+              <div class="lm-field lm-field-span-2">
+                <label for="lmSetAsrEndpoint">ASR 转写接口（OpenAI 兼容 /v1/audio/transcriptions）</label>
+                <input class="inp" id="lmSetAsrEndpoint" type="url" placeholder="https://api.siliconflow.cn/v1/audio/transcriptions" />
+              </div>
+              <div class="lm-field">
+                <label for="lmSetAsrKey">ASR API Key</label>
+                <input class="inp" id="lmSetAsrKey" type="password" autocomplete="off" placeholder="sk-..." />
+              </div>
+              <div class="lm-field lm-field-span-2">
+                <label for="lmSetCookie">抖音 Cookie（建议浏览器登录 live.douyin.com 后复制，降低风控概率）</label>
+                <input class="inp" id="lmSetCookie" type="password" autocomplete="off" placeholder="粘贴 Cookie（已配置则显示 ********）" />
+              </div>
+              <div class="lm-field">
+                <label for="lmSetMediaMode">录制保存模式</label>
+                <select class="sel full-w" id="lmSetMediaMode">
+                  <option value="video_audio">视频 + 音频（下载 .mp4 并拆 .mp3）</option>
+                  <option value="audio_only">仅录音频（直接抽 .mp3，省约 95% 空间）</option>
+                </select>
+              </div>
+            </div>
+            <div class="lm-settings-switches">
+              <label class="lm-check"><input id="lmSetEnabled" type="checkbox" /><span>启用后台定时巡检</span></label>
+              <label class="lm-check"><input id="lmSetAsrEnabled" type="checkbox" /><span>启用音频切片 + ASR 转写</span></label>
+              <label class="lm-check"><input id="lmSetKeepClips" type="checkbox" checked /><span>保留录制切片（本地/对象存储）</span></label>
+              <label class="lm-check"><input id="lmSetRecordWithoutAsr" type="checkbox" /><span>未配 ASR 时巡检也自动录制切片</span></label>
+              <label class="lm-check"><input id="lmSetNotifyLive" type="checkbox" checked /><span>开播飞书提醒</span></label>
+              <label class="lm-check"><input id="lmSetNotifyRisk" type="checkbox" checked /><span>命中高风险话术飞书告警</span></label>
+              <label class="lm-check"><input id="lmSetAutoArchive" type="checkbox" checked /><span>下播自动归档至逐字稿库</span></label>
+              <button type="button" class="btn btn-gold btn-sm" id="lmSaveSettingsBtn" onclick="window.FinVueLiveMonitor?.saveSettings()">保存配置</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
       <!-- ══ 直播分析 ══ -->
       <div class="sec" id="sec-live">
         <div class="page-title">直播分析</div>
@@ -354,102 +506,6 @@
         </div>
         <div id="opsRisk" aria-live="polite"></div>
         <div id="opsMoments" aria-live="polite"></div>
-
-        <!-- 抖音主播开播监控 -->
-        <section class="panel mb lm-panel" id="liveMonitorPanel">
-          <div class="lm-head">
-            <div class="lm-head-left">
-              <div class="panel-title">抖音直播监控</div>
-              <div id="lmSummaryBadges" class="lm-head-left"></div>
-            </div>
-            <div class="lm-head-actions">
-              <button type="button" class="btn-outline-sm" id="lmPollNowBtn" onclick="window.FinVueLiveMonitor?.pollNow()" hidden>立即巡检</button>
-              <button type="button" class="btn-outline-sm" onclick="window.FinVueLiveMonitor?.toggleSettings()">监控设置</button>
-              <button type="button" class="collapse-btn" onclick="window.FinVueLiveMonitor?.toggleExpand()">
-                <span class="caret" id="lmCollapseCaret">▸</span>
-                <span id="lmCollapseLabel">展开</span>
-              </button>
-            </div>
-          </div>
-
-          <div id="lmBody" class="lm-body" hidden>
-            <div id="lmErrorBanner" class="lm-error-banner" hidden></div>
-
-            <div class="lm-add-bar">
-              <input class="inp" id="lmAnchorName" type="text" placeholder="主播名称（可选，探测后自动补全）" />
-              <input class="inp" id="lmTargetInput" type="text" placeholder="直播间房间号（如 80017709309）、抖音号 ID 或直播/主页链接" />
-              <label class="lm-check">
-                <input id="lmAutoRecord" type="checkbox" checked />
-                <span>自动切片转写</span>
-              </label>
-              <button type="button" class="btn btn-gold btn-sm" onclick="window.FinVueLiveMonitor?.addMonitor()">添加监控</button>
-            </div>
-
-            <div id="lmSettingsBox" class="lm-settings-box" hidden>
-              <div class="lm-settings-grid">
-                <div class="lm-field">
-                  <label for="lmSetPollSec">巡检间隔（秒，30~3600）</label>
-                  <input class="inp" id="lmSetPollSec" type="number" min="30" max="3600" value="60" />
-                </div>
-                <div class="lm-field">
-                  <label for="lmSetSliceSec">单次切片时长（秒，15~120）</label>
-                  <input class="inp" id="lmSetSliceSec" type="number" min="15" max="120" value="45" />
-                </div>
-                <div class="lm-field">
-                  <label for="lmSetAsrModel">ASR 模型名</label>
-                  <input class="inp" id="lmSetAsrModel" type="text" value="whisper-1" placeholder="whisper-1" />
-                </div>
-                <div class="lm-field lm-field-span-2">
-                  <label for="lmSetAsrEndpoint">ASR 转写接口（OpenAI 兼容 /v1/audio/transcriptions）</label>
-                  <input class="inp" id="lmSetAsrEndpoint" type="url" placeholder="https://api.openai.com/v1/audio/transcriptions" />
-                </div>
-                <div class="lm-field">
-                  <label for="lmSetAsrKey">ASR API Key</label>
-                  <input class="inp" id="lmSetAsrKey" type="password" autocomplete="off" placeholder="sk-..." />
-                </div>
-                <div class="lm-field lm-field-span-3">
-                  <label for="lmSetCookie">抖音 Cookie（建议在浏览器登录 live.douyin.com 后复制，降低风控概率）</label>
-                  <input class="inp" id="lmSetCookie" type="password" autocomplete="off" placeholder="粘贴 Cookie（已配置则显示 ********）" />
-                </div>
-              </div>
-              <div class="lm-settings-switches">
-                <label class="lm-check"><input id="lmSetEnabled" type="checkbox" /><span>启用后台定时巡检</span></label>
-                <label class="lm-check"><input id="lmSetAsrEnabled" type="checkbox" /><span>启用音频切片 + ASR 转写</span></label>
-                <label class="lm-check"><input id="lmSetKeepClips" type="checkbox" checked /><span>保留录制视频 (.mp4) 与音频 (.mp3)</span></label>
-                <label class="lm-check"><input id="lmSetRecordWithoutAsr" type="checkbox" /><span>未配 ASR 时巡检也自动录制切片</span></label>
-                <label class="lm-check"><input id="lmSetNotifyLive" type="checkbox" checked /><span>开播飞书提醒</span></label>
-                <label class="lm-check"><input id="lmSetNotifyRisk" type="checkbox" checked /><span>命中高风险话术飞书告警</span></label>
-                <label class="lm-check"><input id="lmSetAutoArchive" type="checkbox" checked /><span>下播自动归档至逐字稿库</span></label>
-                <button type="button" class="btn btn-gold btn-sm" id="lmSaveSettingsBtn" onclick="window.FinVueLiveMonitor?.saveSettings()">保存配置</button>
-              </div>
-            </div>
-
-            <div class="lm-workspace">
-              <div class="lm-list-pane">
-                <div class="lm-pane-head">
-                  <span class="lm-pane-title">监控主播列表</span>
-                  <button type="button" class="btn-outline-sm" onclick="window.FinVueLiveMonitor?.load(false)">刷新</button>
-                </div>
-                <div id="lmMonitorList" class="lm-monitor-list"></div>
-              </div>
-
-              <div class="lm-stream-pane">
-                <div class="lm-pane-head">
-                  <span class="lm-pane-title" id="lmStreamTitle">实时口播与合规流水</span>
-                  <div class="lm-head-actions">
-                    <button type="button" class="btn-outline-sm" id="lmArchiveBtn" onclick="window.FinVueLiveMonitor?.archiveCurrent()">归档至逐字稿库</button>
-                    <button type="button" class="btn btn-gold btn-sm" id="lmUseInLiveBtn" onclick="window.FinVueLiveMonitor?.useInLiveAnalysis()">带入直播分析</button>
-                  </div>
-                </div>
-                <div class="lm-ingest-row">
-                  <input class="inp flex-1" id="lmIngestInput" type="text" placeholder="可手动录入/测试一段口播文本，即时走合规词检测…" onkeydown="if(event.key==='Enter')window.FinVueLiveMonitor?.ingestManual()" />
-                  <button type="button" class="btn-outline-sm" id="lmIngestBtn" onclick="window.FinVueLiveMonitor?.ingestManual()">写入检测</button>
-                </div>
-                <div id="lmChunkList" class="lm-chunk-list"></div>
-              </div>
-            </div>
-          </div>
-        </section>
 
         <!-- 任务配置：路由 + 提示词下拉常显；分析模式 + 编辑区折叠 -->
         <div class="panel mb" id="advancedPromptPanel">
@@ -1296,44 +1352,6 @@
           <div class="backtest-panel">
             <div class="panel-hd"><div class="panel-title">逐场回测明细</div><span class="muted text-sm">基于报告关键词和后续 5 个交易日表现</span></div>
             <div id="backtestTable" class="backtest-empty">请选择参数后点击“开始回测”。</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- ══ 报告导出 ══ -->
-      <div class="sec" id="sec-export">
-        <div class="page-title">报告导出</div>
-        <div class="page-sub">选择分析报告、历史快照或 AI 总结，导出 HTML 或 PDF。</div>
-
-        <div class="g4 mb" id="exportSummaryCards">
-          <div class="kpi" style="--accent:var(--color-accent)"><div class="kpi-lbl">可导出报告数</div><div class="kpi-val gold" id="exportReportCount">0</div><div class="kpi-delta muted">当前工作区 + 历史沉淀</div></div>
-          <div class="kpi" style="--accent:var(--color-green)"><div class="kpi-lbl">主播历史快照</div><div class="kpi-val" id="exportSnapshotCount">0</div><div class="kpi-delta muted">资料库历史分析</div></div>
-          <div class="kpi" style="--accent:var(--color-blue)"><div class="kpi-lbl">本次排队结果</div><div class="kpi-val" id="exportBatchCount">0</div><div class="kpi-delta muted">成功与失败都会保留</div></div>
-          <div class="kpi" style="--accent:var(--color-purple)"><div class="kpi-lbl">当前选中</div><div class="kpi-val" id="exportSelectedType">—</div><div class="kpi-delta muted" id="exportSelectedMeta">请先从左侧列表选择</div></div>
-        </div>
-
-        <div class="g2 mb">
-          <div class="panel">
-            <div class="panel-hd"><div class="panel-title">快速导出</div><span class="panel-act" id="exportQuickMeta">当前没有可导出的报告</span></div>
-            <div id="exportQuickActions" class="col-gap-sm"></div>
-          </div>
-          <div class="panel">
-            <div class="panel-hd"><div class="panel-title">历史报告列表</div><span class="panel-act" id="exportHistoryMeta">0 条</span></div>
-            <div id="exportHistoryList" style="display:flex;flex-direction:column;gap:10px;max-height:420px;overflow-y:auto;padding-right:4px;"></div>
-          </div>
-        </div>
-
-        <div class="panel">
-          <div class="panel-hd">
-            <div class="panel-title">报告预览</div>
-            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-              <span class="muted text-sm" id="exportPreviewMeta">未选择报告</span>
-              <span class="panel-act" onclick="exportSelectedRecord('html')">HTML</span>
-              <span class="panel-act" onclick="exportSelectedRecord('pdf')">PDF</span>
-            </div>
-          </div>
-          <div id="exportPreviewContent" style="background:var(--color-bg-2);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:24px;font-size:13px;line-height:1.9;">
-            <div class="muted">先从上方列表选择一条报告，再在这里预览并导出。</div>
           </div>
         </div>
       </div>

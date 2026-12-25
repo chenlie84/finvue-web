@@ -1,8 +1,20 @@
 // FinVue release metadata.
 // Keep version history here instead of app/index.html so UI shell changes and release-note updates do not fight each other.
 (function () {
-  const APP_VERSION = "0.1.109";
+  const APP_VERSION = "0.1.110";
   const APP_RELEASES = [
+  {
+    version: "0.1.110",
+    date: "2026-12-25",
+    title: "拆分数据采集为「短视频采集 / 直播采集 / API 配置」并升级复盘工作台",
+    permissions: ["live","data-collection","admin-api","transcript-library"],
+    summary: "将直播监控从直播分析正文页拆出，重组「短视频采集」「直播采集」「API 配置」三个独立子页签并移除冗余报告导出页；参考爱复盘新增在线人数趋势点击定位、片段内置音视频播放、话术阶段自动打标与关键词筛选，以及仅录音频省盘模式和免费 ASR 预设。",
+    items: [
+      "导航拆分重组：顶部子页签改为「直播分析 · 短视频采集 · 直播采集 · API 配置」，原有报告导出入口整合回直播分析与主播资料库内。",
+      "直播复盘增强：新增在线人数时序曲线（点击节点定位口播片段）、流水卡片内置音视频播放器、关键词搜索与话术阶段/风险筛选标签，以及「仅录音频 (.mp3)」省盘录制模式。",
+      "独立「API 配置」与免费 ASR 预设：支持一键填入硅基流动 SenseVoiceSmall（国内直连免费）与 Groq Whisper V3 Turbo（免费额度）接口及模型。"
+    ]
+  },
   {
     version: "0.1.109",
     date: "2026-12-25",

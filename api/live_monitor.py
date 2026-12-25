@@ -19,7 +19,7 @@ TASK_NAME = "live-monitor-poll"
 
 
 @router.get("/api/live-monitor/settings")
-def get_monitor_settings(_: dict = Depends(security.require_permission("live"))) -> dict[str, Any]:
+def get_monitor_settings(_: dict = Depends(security.require_any_permission("data-collection", "live"))) -> dict[str, Any]:
     status = scheduler_guard.list_status((TASK_NAME,))
     return {
         "ok": True,
@@ -43,12 +43,12 @@ async def update_monitor_settings(request: Request, session: dict = Depends(secu
 
 
 @router.get("/api/live-monitor/monitors")
-def list_monitors(_: dict = Depends(security.require_permission("live"))) -> dict[str, Any]:
+def list_monitors(_: dict = Depends(security.require_any_permission("data-collection", "live"))) -> dict[str, Any]:
     return {"ok": True, "monitors": live_monitor.list_monitors()}
 
 
 @router.post("/api/live-monitor/monitors")
-async def create_monitor(request: Request, _: dict = Depends(security.require_permission("live"))) -> dict[str, Any]:
+async def create_monitor(request: Request, _: dict = Depends(security.require_any_permission("data-collection", "live"))) -> dict[str, Any]:
     body = await request.json()
     try:
         monitor = live_monitor.create_monitor(body if isinstance(body, dict) else {})
@@ -58,7 +58,7 @@ async def create_monitor(request: Request, _: dict = Depends(security.require_pe
 
 
 @router.patch("/api/live-monitor/monitors/{monitor_id}")
-async def patch_monitor(monitor_id: str, request: Request, _: dict = Depends(security.require_permission("live"))) -> dict[str, Any]:
+async def patch_monitor(monitor_id: str, request: Request, _: dict = Depends(security.require_any_permission("data-collection", "live"))) -> dict[str, Any]:
     body = await request.json()
     try:
         monitor = live_monitor.update_monitor(monitor_id, body if isinstance(body, dict) else {})
@@ -70,7 +70,7 @@ async def patch_monitor(monitor_id: str, request: Request, _: dict = Depends(sec
 
 
 @router.delete("/api/live-monitor/monitors/{monitor_id}")
-def delete_monitor(monitor_id: str, _: dict = Depends(security.require_permission("live"))) -> dict[str, Any]:
+def delete_monitor(monitor_id: str, _: dict = Depends(security.require_any_permission("data-collection", "live"))) -> dict[str, Any]:
     live_monitor.delete_monitor(monitor_id)
     return {"ok": True}
 
@@ -79,7 +79,7 @@ def delete_monitor(monitor_id: str, _: dict = Depends(security.require_permissio
 async def probe_monitor(
     monitor_id: str,
     capture: bool = Query(False, description="若已开播且已配置 ASR，顺便抓一片段转写"),
-    _: dict = Depends(security.require_permission("live")),
+    _: dict = Depends(security.require_any_permission("data-collection", "live")),
 ) -> dict[str, Any]:
     try:
         return await asyncio.to_thread(live_monitor.probe_monitor, monitor_id, capture=capture)
@@ -90,7 +90,7 @@ async def probe_monitor(
 
 
 @router.post("/api/live-monitor/monitors/{monitor_id}/capture")
-async def capture_monitor(monitor_id: str, _: dict = Depends(security.require_permission("live"))) -> dict[str, Any]:
+async def capture_monitor(monitor_id: str, _: dict = Depends(security.require_any_permission("data-collection", "live"))) -> dict[str, Any]:
     try:
         return await asyncio.to_thread(live_monitor.capture_monitor_slice, monitor_id)
     except KeyError as exc:
@@ -103,7 +103,7 @@ async def capture_monitor(monitor_id: str, _: dict = Depends(security.require_pe
 async def ingest_chunk(
     monitor_id: str,
     request: Request,
-    _: dict = Depends(security.require_permission("live")),
+    _: dict = Depends(security.require_any_permission("data-collection", "live")),
 ) -> dict[str, Any]:
     ctype = (request.headers.get("content-type") or "").lower()
     if "multipart/form-data" in ctype:
@@ -158,7 +158,7 @@ async def ingest_chunk(
 async def archive_monitor_session(
     monitor_id: str,
     request: Request,
-    _: dict = Depends(security.require_permission("live")),
+    _: dict = Depends(security.require_any_permission("data-collection", "live")),
 ) -> dict[str, Any]:
     session_id = ""
     try:
@@ -179,10 +179,32 @@ async def archive_monitor_session(
 def get_monitor_chunks(
     monitor_id: str,
     session_id: Optional[str] = Query(default=""),
+    q: Optional[str] = Query(default=""),
+    stage: Optional[str] = Query(default=""),
     limit: int = Query(80, ge=1, le=500),
-    _: dict = Depends(security.require_permission("live")),
+    _: dict = Depends(security.require_any_permission("data-collection", "live")),
 ) -> dict[str, Any]:
-    return {"ok": True, "chunks": live_monitor.list_chunks(monitor_id, session_id=session_id or "", limit=limit)}
+    return {
+        "ok": True,
+        "chunks": live_monitor.list_chunks(
+            monitor_id,
+            session_id=session_id or "",
+            limit=limit,
+            q=q or "",
+            stage=stage or "",
+        ),
+    }
+
+
+@router.get("/api/live-monitor/monitors/{monitor_id}/timeline")
+def get_monitor_timeline(
+    monitor_id: str,
+    _: dict = Depends(security.require_any_permission("data-collection", "live")),
+) -> dict[str, Any]:
+    mon = live_monitor.get_monitor(monitor_id)
+    if not mon:
+        raise HTTPException(status_code=404, detail="监控任务不存在")
+    return {"ok": True, "monitorId": monitor_id, "timeline": mon.get("viewerTimeline") or []}
 
 
 @router.get("/api/live-monitor/monitors/{monitor_id}/chunks/{chunk_id}/media")
@@ -190,7 +212,7 @@ def download_chunk_media(
     monitor_id: str,
     chunk_id: str,
     kind: str = Query("video", description="video 或 audio"),
-    _: dict = Depends(security.require_permission("live")),
+    _: dict = Depends(security.require_any_permission("data-collection", "live")),
 ) -> FileResponse:
     try:
         path = live_monitor.resolve_chunk_media_path(monitor_id, chunk_id, kind)
@@ -207,7 +229,7 @@ def download_chunk_media(
 async def transcribe_chunk(
     monitor_id: str,
     chunk_id: str,
-    _: dict = Depends(security.require_permission("live")),
+    _: dict = Depends(security.require_any_permission("data-collection", "live")),
 ) -> dict[str, Any]:
     try:
         return await asyncio.to_thread(live_monitor.transcribe_existing_chunk, monitor_id, chunk_id)

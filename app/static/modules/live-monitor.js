@@ -14,17 +14,50 @@
     idle: { label: "待检测", cls: "" },
   };
 
+  const ASR_PRESETS = {
+    siliconflow: {
+      label: "硅基流动 SenseVoiceSmall",
+      endpoint: "https://api.siliconflow.cn/v1/audio/transcriptions",
+      model: "FunAudioLLM/SenseVoiceSmall",
+    },
+    groq: {
+      label: "Groq Whisper V3 Turbo",
+      endpoint: "https://api.groq.com/openai/v1/audio/transcriptions",
+      model: "whisper-large-v3-turbo",
+    },
+    openai: {
+      label: "OpenAI Whisper",
+      endpoint: "https://api.openai.com/v1/audio/transcriptions",
+      model: "whisper-1",
+    },
+  };
+
+  const STAGE_FILTERS = [
+    { id: "", label: "全部" },
+    { id: "high", label: "高风险" },
+    { id: "risk", label: "全部风险" },
+    { id: "开场迎新", label: "开场迎新" },
+    { id: "合规提示", label: "合规提示" },
+    { id: "观点解析", label: "观点解析" },
+    { id: "互动留人", label: "互动留人" },
+    { id: "转化引导", label: "转化引导" },
+    { id: "常规口播", label: "常规口播" },
+  ];
+
   const state = {
     loaded: false,
     loading: false,
-    expanded: false,
-    settingsOpen: false,
     monitors: [],
     selectedId: "",
     chunks: [],
     settings: null,
     error: "",
     timer: null,
+    searchQuery: "",
+    stageFilter: "",
+    focusedChunkId: "",
+    openVideos: new Set(),
+    searchTimer: null,
   };
 
   function toast(msg) {
@@ -108,11 +141,8 @@
   }
 
   function renderSettingsForm() {
-    const box = $("lmSettingsBox");
-    if (!box) return;
-    box.hidden = !state.settingsOpen;
-    if (!state.settingsOpen || !state.settings) return;
     const s = state.settings;
+    if (!s) return;
     const admin = isAdminUser();
 
     if ($("lmSetEnabled")) $("lmSetEnabled").checked = Boolean(s.enabled);
@@ -128,6 +158,7 @@
       $("lmSetAsrKey").value = s.hasAsrApiKey ? "********" : "";
     }
     if ($("lmSetAsrModel")) $("lmSetAsrModel").value = s.asrModel || "whisper-1";
+    if ($("lmSetMediaMode")) $("lmSetMediaMode").value = s.mediaSaveMode || "video_audio";
     if ($("lmSetKeepClips")) $("lmSetKeepClips").checked = Boolean(s.keepVideoClips ?? true);
     if ($("lmSetRecordWithoutAsr")) $("lmSetRecordWithoutAsr").checked = Boolean(s.recordWithoutAsr);
     if ($("lmSetNotifyLive")) $("lmSetNotifyLive").checked = Boolean(s.feishuNotifyLiveStart);
@@ -154,6 +185,9 @@
       return;
     }
 
+    const audioOnlyMode = state.settings?.mediaSaveMode === "audio_only";
+    const captureBtnText = audioOnlyMode ? "仅录音频" : "录视频拆音频";
+
     listEl.innerHTML = state.monitors
       .map((m) => {
         const meta = STATUS_META[m.liveStatus] || STATUS_META.idle;
@@ -175,7 +209,7 @@
             ${m.lastError ? `<div class="lm-card-err">${esc(m.lastError)}</div>` : ""}
             <div class="lm-card-actions" onclick="event.stopPropagation()">
               <button type="button" class="btn-outline-sm" onclick="window.FinVueLiveMonitor?.probe('${esc(m.id)}', false)">立即探测</button>
-              <button type="button" class="btn-outline-sm" onclick="window.FinVueLiveMonitor?.capture('${esc(m.id)}')">录视频拆音频</button>
+              <button type="button" class="btn-outline-sm" onclick="window.FinVueLiveMonitor?.capture('${esc(m.id)}')">${captureBtnText}</button>
               <button type="button" class="btn-outline-sm" onclick="window.FinVueLiveMonitor?.toggleEnabled('${esc(m.id)}', ${m.enabled ? "false" : "true"})">${m.enabled ? "暂停" : "启用"}</button>
               <button type="button" class="btn-outline-sm" onclick="window.FinVueLiveMonitor?.remove('${esc(m.id)}')">删除</button>
             </div>
@@ -185,11 +219,147 @@
       .join("");
   }
 
-  function renderChunkStream() {
+  function highlightText(text, query) {
+    const raw = String(text || "");
+    const kw = String(query || "").trim();
+    if (!kw) return esc(raw);
+    const escapedRe = kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = new RegExp(`(${escapedRe})`, "gi");
+    const lowerKw = kw.toLowerCase();
+    return raw
+      .split(re)
+      .map((part) => (part.toLowerCase() === lowerKw ? `<mark class="lm-mark">${esc(part)}</mark>` : esc(part)))
+      .join("");
+  }
+
+  function hasActiveMediaPlayback() {
+    const listEl = $("lmChunkList");
+    if (!listEl) return false;
+    return Array.from(listEl.querySelectorAll("audio, video")).some((el) => !el.paused && !el.ended);
+  }
+
+  function renderViewerChart(selected) {
+    const box = $("lmViewerChart");
+    if (!box) return;
+    if (!selected) {
+      box.hidden = true;
+      box.innerHTML = "";
+      return;
+    }
+    box.hidden = false;
+    const points = Array.isArray(selected.viewerTimeline) ? selected.viewerTimeline : [];
+    if (!points.length) {
+      box.innerHTML = `
+        <div class="lm-chart-head">
+          <span class="lm-chart-title">在线人数时序曲线</span>
+          <span class="lm-chart-stats">主播开播后将自动记录在线曲线，点击节点可定位对应片段</span>
+        </div>
+      `;
+      return;
+    }
+    const vals = points.map((p) => Number(p.viewerCount || 0));
+    const maxVal = Math.max(...vals, 1);
+    const minVal = Math.min(...vals);
+    const latest = vals[vals.length - 1] || 0;
+    const avg = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+    const low = minVal === maxVal ? 0 : Math.floor(minVal * 0.8);
+    const span = Math.max(1, maxVal - low);
+
+    const w = 600;
+    const h = 96;
+    const padL = 8;
+    const padR = 8;
+    const padT = 14;
+    const padB = 18;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+
+    const coords = points.map((p, idx) => {
+      const val = Number(p.viewerCount || 0);
+      const x = points.length === 1 ? w / 2 : padL + (idx / (points.length - 1)) * plotW;
+      const y = padT + (1 - (val - low) / span) * plotH;
+      return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)), val, ts: p.ts || "" };
+    });
+
+    const linePts = coords.map((c) => `${c.x},${c.y}`).join(" ");
+    const firstX = coords[0].x;
+    const lastX = coords[coords.length - 1].x;
+    const baseY = padT + plotH;
+    const areaPts = `${firstX},${baseY} ${linePts} ${lastX},${baseY}`;
+
+    const dotsHtml = coords
+      .map(
+        (c, idx) => `
+          <circle
+            class="lm-chart-dot${idx === coords.length - 1 ? " is-active" : ""}"
+            cx="${c.x}"
+            cy="${c.y}"
+            r="4"
+            tabindex="0"
+            role="button"
+            aria-label="${esc(fmtTime(c.ts))} 在线 ${c.val} 人，点击定位口播片段"
+            onclick="window.FinVueLiveMonitor?.focusChunkAtTime('${esc(c.ts)}')"
+            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.FinVueLiveMonitor?.focusChunkAtTime('${esc(c.ts)}');}"
+          >
+            <title>${esc(fmtTime(c.ts))} · 在线 ${c.val.toLocaleString("zh-CN")} 人（点击定位片段）</title>
+          </circle>
+        `
+      )
+      .join("");
+
+    const firstLabel = fmtTime(points[0]?.ts);
+    const lastLabel = fmtTime(points[points.length - 1]?.ts);
+
+    box.innerHTML = `
+      <div class="lm-chart-head">
+        <span class="lm-chart-title">在线人数曲线（点击节点定位口播）</span>
+        <span class="lm-chart-stats">
+          <span>当前 ${latest.toLocaleString("zh-CN")}</span>
+          <span>峰值 ${maxVal.toLocaleString("zh-CN")}</span>
+          <span>均值 ${avg.toLocaleString("zh-CN")}</span>
+          <span>${points.length} 个采样</span>
+        </span>
+      </div>
+      <svg class="lm-chart-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-label="在线人数趋势图">
+        <line class="lm-chart-grid" x1="${padL}" y1="${padT}" x2="${w - padR}" y2="${padT}" />
+        <line class="lm-chart-grid" x1="${padL}" y1="${(padT + baseY) / 2}" x2="${w - padR}" y2="${(padT + baseY) / 2}" />
+        <line class="lm-chart-grid" x1="${padL}" y1="${baseY}" x2="${w - padR}" y2="${baseY}" />
+        ${coords.length > 1 ? `<polygon class="lm-chart-area" points="${areaPts}" />` : ""}
+        ${coords.length > 1 ? `<polyline class="lm-chart-line" points="${linePts}" />` : ""}
+        ${dotsHtml}
+        <text class="lm-chart-axis" x="${padL}" y="${h - 2}">${esc(firstLabel)}</text>
+        <text class="lm-chart-axis" x="${w - padR}" y="${h - 2}" text-anchor="end">${esc(lastLabel)}</text>
+      </svg>
+    `;
+  }
+
+  function renderFilterBar(disabled) {
+    const chipsEl = $("lmStageChips");
+    const searchEl = $("lmSearchInput");
+    const clearBtn = $("lmClearFilterBtn");
+    if (searchEl && document.activeElement !== searchEl && searchEl.value !== state.searchQuery) {
+      searchEl.value = state.searchQuery;
+    }
+    if (searchEl) searchEl.disabled = Boolean(disabled);
+    if (clearBtn) {
+      clearBtn.hidden = !state.searchQuery.trim() && !state.stageFilter;
+    }
+    if (!chipsEl) return;
+    chipsEl.innerHTML = STAGE_FILTERS.map((item) => {
+      const isActive = state.stageFilter === item.id;
+      return `<button type="button" class="lm-stage-chip${isActive ? " active" : ""}" data-stage="${esc(item.id)}" ${disabled ? "disabled" : ""} onclick="window.FinVueLiveMonitor?.setStageFilter('${esc(item.id)}')">${esc(item.label)}</button>`;
+    }).join("");
+  }
+
+  function renderChunkStream(options = {}) {
+    const { preservePlayingMedia = false } = options;
     const titleEl = $("lmStreamTitle");
     const listEl = $("lmChunkList");
     const actionBtns = ["lmArchiveBtn", "lmUseInLiveBtn", "lmIngestBtn"];
     const selected = state.monitors.find((m) => m.id === state.selectedId) || null;
+
+    renderViewerChart(selected);
+    renderFilterBar(!selected);
 
     if (!selected) {
       if (titleEl) titleEl.textContent = "实时口播与合规流水（请选择左侧主播）";
@@ -210,9 +380,14 @@
     });
 
     if (!listEl) return;
+    if (preservePlayingMedia && hasActiveMediaPlayback()) {
+      return;
+    }
     if (!state.chunks.length) {
-      listEl.innerHTML =
-        '<div class="lm-empty">暂无监控切片。主播开播后点「录视频拆音频」即可下载视频并拆出音频（配置 ASR 后自动转文字）；也可以在上方手动输入一段原话测试合规识别。</div>';
+      const hasFilter = Boolean(state.searchQuery.trim() || state.stageFilter);
+      listEl.innerHTML = hasFilter
+        ? '<div class="lm-empty">当前搜索词或筛选标签下暂无匹配片段，请尝试放宽关键词或点击「全部」。</div>'
+        : '<div class="lm-empty">暂无监控切片。主播开播后点击「录视频拆音频 / 仅录音频」即可抓取切片；也可以在上方手动输入一段原话测试合规识别。</div>';
       return;
     }
 
@@ -226,43 +401,57 @@
     listEl.innerHTML = state.chunks
       .map((ch) => {
         const riskCls = ch.riskLevel === "high" ? " is-high" : (ch.riskLevel === "warn" ? " is-warn" : "");
+        const focusCls = state.focusedChunkId === ch.id ? " is-focused" : "";
         const riskLabel = ch.riskLevel === "high" ? "高风险" : (ch.riskLevel === "warn" ? "关注" : "正常");
+        const stages = Array.isArray(ch.stages) ? ch.stages : [];
         const hits = Array.isArray(ch.riskHits) ? ch.riskHits : [];
-        const hitHtml = hits.length
-          ? `<div class="lm-chunk-hits">${hits
-              .map(
-                (h) =>
-                  `<span class="lm-badge ${h.level === "high" ? "is-high" : "is-warn"}" title="${esc(h.suggestion || "")}">${esc(h.title || h.phrase)}：${esc(h.phrase)}</span>`
-              )
-              .join("")}</div>`
-          : "";
+        const tagBadges = [
+          ...stages.map((st) => `<span class="lm-badge lm-stage-tag">${esc(st)}</span>`),
+          ...hits.map(
+            (h) =>
+              `<span class="lm-badge ${h.level === "high" ? "is-high" : "is-warn"}" title="${esc(h.suggestion || "")}">${esc(h.title || h.phrase)}：${esc(h.phrase)}</span>`
+          ),
+        ];
+        const hitHtml = tagBadges.length ? `<div class="lm-chunk-hits">${tagBadges.join("")}</div>` : "";
+        const mediaPlayers = [];
         const mediaBtns = [];
-        if (ch.hasVideo) {
-          const vSize = fmtBytes(ch.videoBytes);
-          mediaBtns.push(
-            `<a class="btn-outline-sm lm-link-btn" href="/api/live-monitor/monitors/${encodeURIComponent(ch.monitorId)}/chunks/${encodeURIComponent(ch.id)}/media?kind=video" download>下载视频${vSize ? ` (${esc(vSize)})` : ""}</a>`
-          );
-        }
         if (ch.hasAudio) {
+          const audioUrl = `/api/live-monitor/monitors/${encodeURIComponent(ch.monitorId)}/chunks/${encodeURIComponent(ch.id)}/media?kind=audio`;
+          mediaPlayers.push(`<audio class="lm-audio-player" controls preload="none" src="${audioUrl}"></audio>`);
           const aSize = fmtBytes(ch.audioBytes);
           mediaBtns.push(
-            `<a class="btn-outline-sm lm-link-btn" href="/api/live-monitor/monitors/${encodeURIComponent(ch.monitorId)}/chunks/${encodeURIComponent(ch.id)}/media?kind=audio" download>下载音频${aSize ? ` (${esc(aSize)})` : ""}</a>`
+            `<a class="btn-outline-sm lm-link-btn" href="${audioUrl}" download>下载音频${aSize ? ` (${esc(aSize)})` : ""}</a>`
           );
           mediaBtns.push(
             `<button type="button" class="btn-outline-sm" onclick="window.FinVueLiveMonitor?.transcribeChunk('${esc(ch.monitorId)}', '${esc(ch.id)}')">${ch.transcript ? "重新转文字" : "音频转文字"}</button>`
           );
         }
-        const footerHtml = mediaBtns.length
-          ? `<div class="lm-chunk-footer"><div class="lm-chunk-actions">${mediaBtns.join("")}</div></div>`
-          : "";
+        if (ch.hasVideo) {
+          const videoUrl = `/api/live-monitor/monitors/${encodeURIComponent(ch.monitorId)}/chunks/${encodeURIComponent(ch.id)}/media?kind=video`;
+          const videoOpen = state.openVideos.has(ch.id);
+          const vSize = fmtBytes(ch.videoBytes);
+          mediaBtns.push(
+            `<button type="button" class="btn-outline-sm" onclick="window.FinVueLiveMonitor?.toggleVideoPreview('${esc(ch.id)}')">${videoOpen ? "收起视频" : "播放视频"}</button>`
+          );
+          mediaBtns.push(
+            `<a class="btn-outline-sm lm-link-btn" href="${videoUrl}" download>下载视频${vSize ? ` (${esc(vSize)})` : ""}</a>`
+          );
+          if (videoOpen) {
+            mediaPlayers.push(`<div class="lm-video-wrap"><video class="lm-video-player" controls preload="metadata" src="${videoUrl}"></video></div>`);
+          }
+        }
+        const footerHtml =
+          mediaPlayers.length || mediaBtns.length
+            ? `<div class="lm-chunk-footer">${mediaPlayers.join("")}<div class="lm-chunk-actions">${mediaBtns.join("")}</div></div>`
+            : "";
         return `
-          <div class="lm-chunk${riskCls}">
+          <div class="lm-chunk${riskCls}${focusCls}" data-chunk-id="${esc(ch.id)}">
             <div class="lm-chunk-meta">
               <span>#${ch.seqNo} · ${esc(fmtTime(ch.endedAt || ch.createdAt))} · ${esc(ch.source || "asr")}</span>
               <span class="lm-badge ${ch.riskLevel === "high" ? "is-high" : (ch.riskLevel === "warn" ? "is-warn" : "")}">${riskLabel}</span>
             </div>
-            ${ch.transcript ? `<div class="lm-chunk-text">${esc(ch.transcript)}</div>` : ""}
-            ${ch.aiNote ? `<div class="lm-chunk-note">${esc(ch.aiNote)}</div>` : ""}
+            ${ch.transcript ? `<div class="lm-chunk-text">${highlightText(ch.transcript, state.searchQuery)}</div>` : ""}
+            ${ch.aiNote ? `<div class="lm-chunk-note">${highlightText(ch.aiNote, state.searchQuery)}</div>` : ""}
             ${hitHtml}
             ${footerHtml}
           </div>
@@ -271,13 +460,7 @@
       .join("");
   }
 
-  function render() {
-    const body = $("lmBody");
-    const caret = $("lmCollapseCaret");
-    const label = $("lmCollapseLabel");
-    if (body) body.hidden = !state.expanded;
-    if (caret) caret.textContent = state.expanded ? "▾" : "▸";
-    if (label) label.textContent = state.expanded ? "收起" : "展开";
+  function render(options = {}) {
     const pollNowBtn = $("lmPollNowBtn");
     if (pollNowBtn) pollNowBtn.hidden = !isAdminUser();
 
@@ -285,23 +468,26 @@
     renderErrorBanner();
     renderSettingsForm();
     renderMonitorList();
-    renderChunkStream();
+    renderChunkStream(options);
   }
 
-  async function refreshChunks() {
+  async function refreshChunks(options = {}) {
     if (!state.selectedId) {
       state.chunks = [];
-      renderChunkStream();
+      renderChunkStream(options);
       return;
     }
     try {
-      const data = await req(`/api/live-monitor/monitors/${encodeURIComponent(state.selectedId)}/chunks?limit=80`);
+      const qs = new URLSearchParams({ limit: "80" });
+      if (state.searchQuery.trim()) qs.set("q", state.searchQuery.trim());
+      if (state.stageFilter) qs.set("stage", state.stageFilter);
+      const data = await req(`/api/live-monitor/monitors/${encodeURIComponent(state.selectedId)}/chunks?${qs.toString()}`);
       state.chunks = Array.isArray(data.chunks) ? data.chunks : [];
     } catch (err) {
       state.error = err.message || "读取转写流水失败";
     }
     renderErrorBanner();
-    renderChunkStream();
+    renderChunkStream(options);
   }
 
   async function load(silent = false) {
@@ -320,16 +506,13 @@
       if (!state.selectedId || !state.monitors.some((m) => m.id === state.selectedId)) {
         state.selectedId = state.monitors[0]?.id || "";
       }
-      if (state.monitors.some((m) => m.liveStatus === "live") && !state.loaded) {
-        state.expanded = true;
-      }
       state.loaded = true;
-      await refreshChunks();
+      await refreshChunks({ preservePlayingMedia: silent });
     } catch (err) {
       state.error = err.message || "加载直播监控失败";
     } finally {
       state.loading = false;
-      render();
+      render({ preservePlayingMedia: silent });
     }
   }
 
@@ -338,30 +521,88 @@
     else load(true);
     if (!state.timer) {
       state.timer = setInterval(() => {
-        const sec = $("sec-live");
-        if (sec?.classList.contains("active") && state.expanded) {
+        const monSec = $("sec-live-monitor");
+        const cfgSec = $("sec-live-monitor-config");
+        if (monSec?.classList.contains("active") || cfgSec?.classList.contains("active")) {
           load(true);
         }
       }, 20000);
     }
   }
 
-  function toggleExpand() {
-    state.expanded = !state.expanded;
-    render();
-    if (state.expanded && !state.loaded) ensureLoaded();
-  }
-
-  function toggleSettings() {
-    state.settingsOpen = !state.settingsOpen;
-    if (state.settingsOpen && !state.expanded) state.expanded = true;
-    render();
+  function applyAsrPreset(key) {
+    const preset = ASR_PRESETS[key];
+    if (!preset) return;
+    if ($("lmSetAsrEndpoint")) $("lmSetAsrEndpoint").value = preset.endpoint;
+    if ($("lmSetAsrModel")) $("lmSetAsrModel").value = preset.model;
+    if ($("lmSetAsrEnabled")) $("lmSetAsrEnabled").checked = true;
+    toast(`已填入 ${preset.label}，请填入 API Key 并保存配置`);
   }
 
   async function select(monitorId) {
     state.selectedId = monitorId;
+    state.focusedChunkId = "";
     renderMonitorList();
     await refreshChunks();
+  }
+
+  function setSearchQuery(q) {
+    state.searchQuery = String(q || "");
+    if (state.searchTimer) clearTimeout(state.searchTimer);
+    state.searchTimer = setTimeout(() => {
+      state.focusedChunkId = "";
+      refreshChunks();
+    }, 220);
+  }
+
+  function setStageFilter(stage) {
+    state.stageFilter = String(stage || "");
+    state.focusedChunkId = "";
+    renderFilterBar(!state.selectedId);
+    refreshChunks();
+  }
+
+  function clearFilters() {
+    state.searchQuery = "";
+    state.stageFilter = "";
+    state.focusedChunkId = "";
+    if ($("lmSearchInput")) $("lmSearchInput").value = "";
+    refreshChunks();
+  }
+
+  function toggleVideoPreview(chunkId) {
+    if (state.openVideos.has(chunkId)) state.openVideos.delete(chunkId);
+    else state.openVideos.add(chunkId);
+    renderChunkStream();
+  }
+
+  function focusChunkAtTime(ts) {
+    if (!state.chunks.length) {
+      toast("当前暂无切片记录可定位");
+      return;
+    }
+    const targetMs = new Date(ts).getTime();
+    let best = state.chunks[0];
+    let bestDiff = Infinity;
+    for (const ch of state.chunks) {
+      const chMs = new Date(ch.endedAt || ch.createdAt).getTime();
+      const diff = Number.isFinite(targetMs) && Number.isFinite(chMs) ? Math.abs(chMs - targetMs) : Infinity;
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        best = ch;
+      }
+    }
+    state.focusedChunkId = best.id;
+    renderChunkStream();
+    requestAnimationFrame(() => {
+      const listEl = $("lmChunkList");
+      if (!listEl) return;
+      const targetEl = Array.from(listEl.querySelectorAll("[data-chunk-id]")).find(
+        (node) => node.getAttribute("data-chunk-id") === best.id
+      );
+      if (targetEl) targetEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+    toast(`已定位至 ${fmtTime(best.endedAt || best.createdAt)} 附近片段 (#${best.seqNo})`);
   }
 
   async function addMonitor() {
@@ -379,7 +620,6 @@
       });
       if ($("lmTargetInput")) $("lmTargetInput").value = "";
       if ($("lmAnchorName")) $("lmAnchorName").value = "";
-      state.expanded = true;
       state.selectedId = res.monitor?.id || state.selectedId;
       toast("已添加监控主播，正在进行首次探测…");
       await load(true);
@@ -409,11 +649,12 @@
 
   async function capture(monitorId) {
     try {
-      toast("正在下载直播视频并拆分音频…");
+      const audioOnlyMode = state.settings?.mediaSaveMode === "audio_only";
+      toast(audioOnlyMode ? "正在仅抽取直播音频切片…" : "正在下载直播视频并拆分音频…");
       const res = await req(`/api/live-monitor/monitors/${encodeURIComponent(monitorId)}/capture`, { method: "POST" });
       if (res.skipped) toast(res.reason || "未识别到语音");
-      else if (res.transcribed) toast("视频下载、音频拆分与转写完成");
-      else toast("已下载视频并拆分出音频");
+      else if (res.transcribed) toast(audioOnlyMode ? "音频抓取与转写完成" : "视频下载、音频拆分与转写完成");
+      else toast(audioOnlyMode ? "已仅录制并保存音频切片" : "已下载视频并拆分出音频");
       state.selectedId = monitorId;
       await load(true);
     } catch (err) {
@@ -482,6 +723,7 @@
         asrEndpoint: String($("lmSetAsrEndpoint")?.value || "").trim(),
         asrApiKey: String($("lmSetAsrKey")?.value || "").trim(),
         asrModel: String($("lmSetAsrModel")?.value || "whisper-1").trim(),
+        mediaSaveMode: String($("lmSetMediaMode")?.value || "video_audio").trim(),
         keepVideoClips: Boolean($("lmSetKeepClips")?.checked),
         recordWithoutAsr: Boolean($("lmSetRecordWithoutAsr")?.checked),
         feishuNotifyLiveStart: Boolean($("lmSetNotifyLive")?.checked),
@@ -548,17 +790,24 @@
     if (tsEl) {
       tsEl.value = lines;
       tsEl.dispatchEvent(new Event("input", { bubbles: true }));
+      if (typeof window.showSec === "function") {
+        window.showSec("live", null);
+      }
       tsEl.focus();
-      toast("已将实时逐字稿带入「直播分析」正文，可直接开始 AI 分析");
+      toast("已带入「直播分析」逐字稿正文，可直接点击开始分析");
     }
   }
 
   window.FinVueLiveMonitor = {
     load,
     ensureLoaded,
-    toggleExpand,
-    toggleSettings,
+    applyAsrPreset,
     select,
+    setSearchQuery,
+    setStageFilter,
+    clearFilters,
+    toggleVideoPreview,
+    focusChunkAtTime,
     addMonitor,
     probe,
     capture,

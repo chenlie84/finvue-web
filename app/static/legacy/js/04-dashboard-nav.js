@@ -44,7 +44,7 @@ function openWorkspaceGroup(groupKey, btn) {
 function getFirstAllowedSection() {
   const candidates = [
     "home", "hotspot", "market", "daily-review", "backtest",
-    "live", "data-collection", "export",
+    "live", "data-collection", "live-monitor", "live-monitor-config",
     "anchor-library", "transcript-library", "distill-library",
     "compliance-library", "case-library",
     "customer-library", "sop", "ai-chat", "notify"

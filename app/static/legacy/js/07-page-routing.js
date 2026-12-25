@@ -121,10 +121,7 @@ function showSec(id, btn) {
   if (crumbEl) crumbEl.textContent = SECTION_TITLES[id] || "工作台";
 
   if (id === "home") drawSpark("homeChart");
-  if (id === "live") {
-    FinOps.moments();
-    window.FinVueLiveMonitor?.ensureLoaded?.();
-  }
+  if (id === "live") FinOps.moments();
   if (id === "live" && ["done", "error"].includes(state.liveAnalysisNavStatus)) {
     updateLiveAnalysisNavBadge("");
   }
@@ -134,6 +131,7 @@ function showSec(id, btn) {
   if (id === "daily-review") window.FinVueDailyReview?.load?.();
   if (id === "backtest") window.FinVueBacktest?.load?.();
   if (id === "data-collection") window.FinVueDataCollection?.ensureLoaded?.();
+  if (id === "live-monitor" || id === "live-monitor-config") window.FinVueLiveMonitor?.ensureLoaded?.();
   if (id === "distill-library") renderDistillLibrary();
   if (id === "ai-chat") initAiChat();
   if (id === "export") renderExportCenter();

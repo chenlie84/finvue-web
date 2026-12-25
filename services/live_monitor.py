@@ -62,8 +62,22 @@ DEFAULT_MONITOR_SETTINGS: dict[str, Any] = {
     "feishuNotifyComplianceRisk": True,
     "autoArchiveOnOffline": True,
     "keepVideoClips": True,
+    "mediaSaveMode": "video_audio",
     "recordWithoutAsr": False,
 }
+
+SPEECH_STAGE_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("开场迎新", ("欢迎", "刚进来", "新进", "关注", "点点关注", "左上角", "早上好", "下午好", "晚上好", "大家好")),
+    ("合规提示", ("风险", "仅供参考", "不构成投资建议", "谨慎", "波动", "盈亏自负", "理性", "不承诺")),
+    ("观点解析", ("大盘", "指数", "板块", "趋势", "逻辑", "基本面", "成交量", "支撑", "压力", "财报", "宏观", "估值")),
+    ("互动留人", ("扣1", "扣个", "公屏", "评论区", "打在公屏", "点赞", "听清楚", "刷起来", "有没有")),
+    ("转化引导", ("小黄车", "右下角", "链接", "粉丝团", "私信", "名额", "课程", "领取", "下单", "预约", "卡片")),
+)
+
+
+def _normalize_media_mode(value: Any) -> str:
+    raw = str(value or "video_audio").strip().lower()
+    return "audio_only" if raw == "audio_only" else "video_audio"
 
 
 def _find_ffmpeg() -> str:
@@ -134,6 +148,7 @@ def get_settings() -> dict[str, Any]:
         "feishuNotifyComplianceRisk": _bool(merged.get("feishuNotifyComplianceRisk"), True),
         "autoArchiveOnOffline": _bool(merged.get("autoArchiveOnOffline"), True),
         "keepVideoClips": _bool(merged.get("keepVideoClips"), True),
+        "mediaSaveMode": _normalize_media_mode(merged.get("mediaSaveMode")),
         "recordWithoutAsr": _bool(merged.get("recordWithoutAsr"), False),
         "updatedAt": store.text(merged.get("updatedAt")),
         "updatedBy": store.text(merged.get("updatedBy")),
@@ -159,6 +174,7 @@ def mask_settings(settings: dict[str, Any] | None = None) -> dict[str, Any]:
         "feishuNotifyComplianceRisk": bool(current.get("feishuNotifyComplianceRisk", True)),
         "autoArchiveOnOffline": bool(current.get("autoArchiveOnOffline", True)),
         "keepVideoClips": bool(current.get("keepVideoClips", True)),
+        "mediaSaveMode": _normalize_media_mode(current.get("mediaSaveMode")),
         "recordWithoutAsr": bool(current.get("recordWithoutAsr", False)),
         "updatedAt": store.text(current.get("updatedAt")),
         "updatedBy": store.text(current.get("updatedBy")),
@@ -197,6 +213,7 @@ def save_settings(payload: dict[str, Any], username: str = "") -> dict[str, Any]
         "feishuNotifyComplianceRisk": _bool(incoming.get("feishuNotifyComplianceRisk"), current["feishuNotifyComplianceRisk"]),
         "autoArchiveOnOffline": _bool(incoming.get("autoArchiveOnOffline"), current["autoArchiveOnOffline"]),
         "keepVideoClips": _bool(incoming.get("keepVideoClips"), current["keepVideoClips"]),
+        "mediaSaveMode": _normalize_media_mode(incoming.get("mediaSaveMode") if "mediaSaveMode" in incoming else current["mediaSaveMode"]),
         "recordWithoutAsr": _bool(incoming.get("recordWithoutAsr"), current["recordWithoutAsr"]),
         "updatedAt": _now_utc().isoformat(),
         "updatedBy": store.text(username),
@@ -686,12 +703,14 @@ def capture_live_video_and_audio(
     monitor_id: str = "",
     chunk_id: str = "",
     keep_files: bool = True,
+    save_mode: str = "video_audio",
 ) -> dict[str, Any]:
     safe_url = security.validate_outbound_url(stream_url, allow_private=False)
     ffmpeg = _find_ffmpeg()
     if not ffmpeg:
         raise RuntimeError("运行环境缺少 ffmpeg，无法下载直播视频并拆分音频")
     duration = _clamp_int(slice_seconds, 45, 10, 120)
+    mode = _normalize_media_mode(save_mode)
     persistent = bool(keep_files and monitor_id and chunk_id)
     if persistent:
         safe_mid = _safe_id(monitor_id, "监控 ID")
@@ -705,6 +724,26 @@ def capture_live_video_and_audio(
     audio_path = out_dir / "audio.mp3"
     hdr = f"User-Agent: {USER_AGENT}\r\nReferer: https://live.douyin.com/\r\n"
     try:
+        if mode == "audio_only":
+            cmd_aud_direct = [
+                ffmpeg, "-y", "-headers", hdr, "-i", safe_url,
+                "-t", str(duration), "-vn", "-ac", "1", "-ar", "16000", "-b:a", "64k", str(audio_path),
+            ]
+            proc_a = subprocess.run(cmd_aud_direct, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=duration + 45, check=False)
+            if proc_a.returncode != 0 or not audio_path.exists() or audio_path.stat().st_size == 0:
+                detail = (proc_a.stderr or proc_a.stdout or "").strip()
+                raise RuntimeError(f"ffmpeg 抽取直播音频失败：{detail[:300] or proc_a.returncode}")
+            return {
+                "dir": out_dir,
+                "videoPath": None,
+                "audioPath": audio_path,
+                "hasVideo": False,
+                "hasAudio": True,
+                "videoBytes": 0,
+                "audioBytes": audio_path.stat().st_size,
+                "persistent": persistent,
+            }
+
         # 1) 先下载直播视频流切片为 MP4
         cmd_vid = [
             ffmpeg, "-y", "-headers", hdr, "-i", safe_url,
@@ -739,6 +778,8 @@ def capture_live_video_and_audio(
         "dir": out_dir,
         "videoPath": video_path,
         "audioPath": audio_path,
+        "hasVideo": True,
+        "hasAudio": True,
         "videoBytes": video_path.stat().st_size,
         "audioBytes": audio_path.stat().st_size,
         "persistent": persistent,
@@ -834,7 +875,25 @@ def evaluate_compliance(text: str) -> dict[str, Any]:
     return {"riskLevel": risk_level, "hits": hits}
 
 
+def classify_speech_stage(text: str) -> list[str]:
+    content = str(text or "").strip()
+    if not content:
+        return []
+    lowered = content.lower()
+    stages: list[str] = []
+    for label, keywords in SPEECH_STAGE_RULES:
+        if any(kw.lower() in lowered for kw in keywords):
+            stages.append(label)
+    if not stages:
+        stages.append("常规口播")
+    return stages
+
+
 def _row_to_monitor(row: dict[str, Any]) -> dict[str, Any]:
+    raw = store.parse_json(row.get("raw"), {})
+    if not isinstance(raw, dict):
+        raw = {}
+    timeline = raw.get("viewerTimeline") if isinstance(raw.get("viewerTimeline"), list) else []
     return {
         "id": store.text(row.get("id")),
         "anchorName": store.text(row.get("anchor_name")),
@@ -849,6 +908,7 @@ def _row_to_monitor(row: dict[str, Any]) -> dict[str, Any]:
         "liveStatus": store.text(row.get("live_status") or "idle"),
         "roomTitle": store.text(row.get("room_title")),
         "viewerCount": int(row.get("viewer_count") or 0),
+        "viewerTimeline": timeline[-360:],
         "hasStreamUrl": bool(store.text(row.get("stream_url"))),
         "currentSessionId": store.text(row.get("current_session_id")),
         "lastCheckedAt": _iso(row.get("last_checked_at")),
@@ -877,6 +937,8 @@ def _row_to_chunk(row: dict[str, Any]) -> dict[str, Any]:
             resolve_chunk_media_path(mid, cid, "audio")
         except Exception:
             has_audio = False
+    transcript_text = str(row.get("transcript") or "")
+    stages = raw.get("stages") if isinstance(raw.get("stages"), list) else classify_speech_stage(transcript_text)
     return {
         "id": cid,
         "monitorId": mid,
@@ -886,7 +948,8 @@ def _row_to_chunk(row: dict[str, Any]) -> dict[str, Any]:
         "startedAt": _iso(row.get("started_at")),
         "endedAt": _iso(row.get("ended_at")),
         "durationSec": int(row.get("duration_sec") or 0),
-        "transcript": str(row.get("transcript") or ""),
+        "transcript": transcript_text,
+        "stages": [str(s) for s in stages if str(s).strip()],
         "riskLevel": store.text(row.get("risk_level") or "normal"),
         "riskHits": store.parse_json(row.get("risk_hits"), []),
         "aiNote": store.text(row.get("ai_note")),
@@ -993,19 +1056,50 @@ def delete_monitor(monitor_id: str) -> None:
         pass
 
 
-def list_chunks(monitor_id: str, session_id: str = "", limit: int = 80) -> list[dict[str, Any]]:
+def list_chunks(
+    monitor_id: str,
+    session_id: str = "",
+    limit: int = 80,
+    q: str = "",
+    stage: str = "",
+) -> list[dict[str, Any]]:
     capped = _clamp_int(limit, 80, 1, 500)
+    query_limit = 500 if (q.strip() or stage.strip()) else capped
     if session_id:
         rows = db.fetch_all(
             "SELECT * FROM finvue_live_monitor_chunks WHERE monitor_id = %s AND session_id = %s ORDER BY seq_no DESC, created_at DESC LIMIT %s",
-            (monitor_id, session_id, capped),
+            (monitor_id, session_id, query_limit),
         )
     else:
         rows = db.fetch_all(
             "SELECT * FROM finvue_live_monitor_chunks WHERE monitor_id = %s ORDER BY created_at DESC, seq_no DESC LIMIT %s",
-            (monitor_id, capped),
+            (monitor_id, query_limit),
         )
-    return [_row_to_chunk(r) for r in rows]
+    items = [_row_to_chunk(r) for r in rows]
+    kw = q.strip().lower()
+    stage_filter = stage.strip()
+    if kw or stage_filter:
+        filtered: list[dict[str, Any]] = []
+        for item in items:
+            if kw:
+                hits_blob = " ".join(
+                    f"{h.get('title', '')} {h.get('phrase', '')}"
+                    for h in (item.get("riskHits") or [])
+                    if isinstance(h, dict)
+                )
+                haystack = f"{item.get('transcript', '')} {item.get('aiNote', '')} {hits_blob}".lower()
+                if kw not in haystack:
+                    continue
+            if stage_filter:
+                if stage_filter == "high" and item.get("riskLevel") != "high":
+                    continue
+                if stage_filter == "risk" and item.get("riskLevel") not in {"high", "warn"}:
+                    continue
+                if stage_filter not in {"high", "risk"} and stage_filter not in (item.get("stages") or []):
+                    continue
+            filtered.append(item)
+        items = filtered
+    return items[:capped]
 
 
 def _notify_feishu(message: str) -> None:
@@ -1052,6 +1146,7 @@ def ingest_transcript_chunk(
     )
     seq_no = int((seq_row or {}).get("max_seq") or 0) + 1
     compliance = evaluate_compliance(text) if text else {"riskLevel": "normal", "hits": []}
+    stages = classify_speech_stage(text) if text else []
     now_dt = _now_sql()
     started_dt = now_dt - timedelta(seconds=max(0, int(duration_sec or 0)))
     cid = _safe_id(chunk_id, "切片 ID") if chunk_id else f"lmc_{uuid.uuid4().hex[:12]}"
@@ -1079,7 +1174,7 @@ def ingest_transcript_chunk(
             store._json(compliance["hits"]),
             store.text(ai_note),
             store.text(source or "ingest")[:32],
-            store._json({"hitCount": len(compliance["hits"]), **extra_raw}),
+            store._json({"hitCount": len(compliance["hits"]), "stages": stages, **extra_raw}),
         ),
     )
 
@@ -1160,9 +1255,10 @@ def capture_monitor_slice(monitor_id: str, settings: dict[str, Any] | None = Non
 
     slice_seconds = _clamp_int(raw_monitor.get("slice_seconds") or cfg.get("sliceSeconds"), 45, 10, 120)
     keep_files = bool(cfg.get("keepVideoClips", True))
+    save_mode = _normalize_media_mode(cfg.get("mediaSaveMode"))
     asr_ready = bool(cfg.get("asrEnabled") and cfg.get("asrEndpoint"))
     if not keep_files and not asr_ready:
-        raise RuntimeError("请先开启「保留录制视频/音频切片」或配置并启用语音转写（ASR）接口")
+        raise RuntimeError("请先开启「保留录制切片」或配置并启用语音转写（ASR）接口")
 
     chunk_id = f"lmc_{uuid.uuid4().hex[:12]}"
     bundle = capture_live_video_and_audio(
@@ -1171,6 +1267,7 @@ def capture_monitor_slice(monitor_id: str, settings: dict[str, Any] | None = Non
         monitor_id=monitor_id,
         chunk_id=chunk_id,
         keep_files=keep_files,
+        save_mode=save_mode,
     )
     transcript = ""
     ai_note = ""
@@ -1183,9 +1280,13 @@ def capture_monitor_slice(monitor_id: str, settings: dict[str, Any] | None = Non
             except Exception as exc:
                 if not keep_files:
                     raise
-                ai_note = f"已保存视频并拆出音频，ASR 转写失败：{exc}"
+                ai_note = f"已保存音频切片，ASR 转写失败：{exc}"
         else:
-            ai_note = "已下载直播视频并拆分音频，尚未启用 ASR 转写（配置后可一键转文字）"
+            ai_note = (
+                "已仅录制音频切片（省盘模式），配置 ASR 后可一键转文字"
+                if not bundle["hasVideo"]
+                else "已下载直播视频并拆分音频，尚未启用 ASR 转写（配置后可一键转文字）"
+            )
     finally:
         if not bundle["persistent"]:
             shutil.rmtree(bundle["dir"], ignore_errors=True)
@@ -1197,8 +1298,8 @@ def capture_monitor_slice(monitor_id: str, settings: dict[str, Any] | None = Non
 
     media_meta = (
         {
-            "hasVideo": True,
-            "hasAudio": True,
+            "hasVideo": bundle["hasVideo"],
+            "hasAudio": bundle["hasAudio"],
             "videoBytes": bundle["videoBytes"],
             "audioBytes": bundle["audioBytes"],
         }
@@ -1235,10 +1336,12 @@ def transcribe_existing_chunk(monitor_id: str, chunk_id: str, settings: dict[str
         return {"ok": True, "skipped": True, "reason": "ASR 未识别到有效语音内容", "chunk": _row_to_chunk(row)}
 
     compliance = evaluate_compliance(transcript)
+    stages = classify_speech_stage(transcript)
     raw = store.parse_json(row.get("raw"), {})
     if not isinstance(raw, dict):
         raw = {}
     raw["hitCount"] = len(compliance["hits"])
+    raw["stages"] = stages
     db.execute(
         """
         UPDATE finvue_live_monitor_chunks
@@ -1288,14 +1391,27 @@ def probe_monitor(
     current_session_id = prev_session_id
     last_live_at = raw_monitor.get("last_live_at")
 
+    raw_obj = store.parse_json(raw_monitor.get("raw"), {})
+    if not isinstance(raw_obj, dict):
+        raw_obj = {}
+    timeline = list(raw_obj.get("viewerTimeline") or [])
+
     if new_status == "live":
         last_live_at = now_dt
         if prev_status != "live" or not current_session_id:
             current_session_id = f"lms_{_now_utc().strftime('%Y%m%d%H%M%S')}_{uuid.uuid4().hex[:6]}"
+            timeline = [p for p in timeline if isinstance(p, dict) and p.get("sessionId") == current_session_id]
             if cfg.get("feishuNotifyLiveStart", True):
                 _notify_feishu(
                     f"【FinVue 开播监控提醒】\n主播：{anchor_name or web_rid}\n标题：{room_title or '未获取到标题'}\n当前在线：{viewer_count}"
                 )
+        timeline.append({
+            "ts": _now_utc().isoformat(),
+            "viewerCount": viewer_count,
+            "sessionId": current_session_id,
+            "title": room_title[:80],
+        })
+        timeline = timeline[-360:]
     elif new_status == "offline" and prev_status == "live" and prev_session_id:
         if cfg.get("autoArchiveOnOffline", True):
             try:
@@ -1308,13 +1424,15 @@ def probe_monitor(
             f"【FinVue 直播监控风控提醒】\n主播：{anchor_name or web_rid}\n状态：{last_error or '触发验证，请更新 Cookie'}"
         )
 
+    raw_obj["viewerTimeline"] = timeline
+
     db.execute(
         """
         UPDATE finvue_live_monitors
         SET anchor_name = %s, web_rid = %s, room_id = %s, sec_uid = %s,
             live_status = %s, room_title = %s, viewer_count = %s, stream_url = %s,
             current_session_id = %s, last_checked_at = %s, last_live_at = %s,
-            last_error = %s, updated_at = CURRENT_TIMESTAMP
+            last_error = %s, raw = %s, updated_at = CURRENT_TIMESTAMP
         WHERE id = %s
         """,
         (
@@ -1330,6 +1448,7 @@ def probe_monitor(
             now_dt,
             last_live_at,
             last_error,
+            store._json(raw_obj),
             monitor_id,
         ),
     )
