@@ -116,11 +116,11 @@
 
 ## 8. 落地方式
 
-规范靠两层保证：
+规范靠三层保证：
 
-1. **Token 层**：`app/static/modules/design-tokens.css`（唯一数值来源）
-2. **校验层**：`scripts/check_design.mjs` —— CI 扫描新增的硬编码
-   `px` 间距 / 十六进制色值 / 半像素字号，超出阈值即失败，防止规范重新腐化。
+1. **Token 层**：`app/static/modules/design-tokens.css`（唯一数值与语义色值来源，含深浅双主题及 `html.fv-venture` 独立语义色）
+2. **校验层**：`scripts/check_design.mjs` —— 校验已纳管的模块 CSS 与 HTML 页面内联 `<style>`（支持 `--all` 审计 `app/static/modules/*.css` 与 `app/*.html` 历史债务），阻断非 4px 刻度间距 / 十六进制色值硬编码 / 非 9 级阶梯字号，防止规范重新腐化。
+3. **Agent 约束层**：`.agents/skills/finvue-design/SKILL.md` 与 `.agents/rules/design-spec.md` —— 将六大设计规范收敛为 FinVue 专属工程技能与工作区守则（单 Token 源、四态完整性、双主题与响应式校验）。
 
 ---
 

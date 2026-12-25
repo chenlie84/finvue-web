@@ -64,6 +64,8 @@
   --tone-up-bright: #d9fff0;        /* 高对比上涨强调 */
   --tone-warn-bright: #fff1c2;      /* 高对比警示强调 */
   --tone-scrim: #10131a;            /* 遮罩/深色底 */
+  --tone-scrim-alpha: rgba(0, 0, 0, 0.58);
+  --chart-bg: #181B24;
 
   /* ── 布局 ── */
   --content-max: 1180px;
@@ -95,6 +97,42 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.24);
   --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.32);
   --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.40);
+  --chart-bg: #181B24;
+}
+
+[data-theme="light"] {
+  --chart-bg: #F1F5F9;
+}
+
+/* 创投雷达独立语义色（集中于唯一 Token 源，禁止散落业务样式） */
+html.fv-venture {
+  --bg: #FFFFFF;
+  --bg2: #FAFAFA;
+  --fg: #0A0A0A;
+  --fg2: #5F5F5F;
+  --fg3: #9B9B9B;
+  --line: rgba(10, 10, 10, .11);
+  --line2: rgba(10, 10, 10, .055);
+  --hover: #F7F7F7;
+  --solid: #0A0A0A;
+  --solid-fg: #FFFFFF;
+  --sel-fg: #FFFFFF;
+  --bar-bg: rgba(255, 255, 255, .82);
+}
+
+html.fv-venture[data-theme="dark"] {
+  --bg: #08090A;
+  --bg2: #0E0F10;
+  --fg: #F4F4F4;
+  --fg2: #9B9B9B;
+  --fg3: #656565;
+  --line: rgba(255, 255, 255, .14);
+  --line2: rgba(255, 255, 255, .06);
+  --hover: #111213;
+  --solid: #F4F4F4;
+  --solid-fg: #08090A;
+  --sel-fg: #08090A;
+  --bar-bg: rgba(8, 9, 10, .78);
 }
 
 @media (max-width: 1024px) {

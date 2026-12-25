@@ -54,6 +54,11 @@
 /* ── 5. 流光边框（Magic UI 风格） ──────────────────────────────────────
    用法：给卡片加 .fm-shine，hover 时光带扫过边框。
    用 conic-gradient + mask 实现，不用额外 DOM。 */
+@property --fm-angle{
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
 .fm-shine{ position: relative; }
 .fm-shine::after{
   content: ""; position: absolute; inset: -1px; border-radius: inherit;

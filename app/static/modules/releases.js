@@ -1,8 +1,21 @@
 // FinVue release metadata.
 // Keep version history here instead of app/index.html so UI shell changes and release-note updates do not fight each other.
 (function () {
-  const APP_VERSION = "0.1.106";
+  const APP_VERSION = "0.1.107";
   const APP_RELEASES = [
+  {
+    version: "0.1.107",
+    date: "2026-12-25",
+    title: "设计规范第 3 批收敛 + 全站安全与稳定性加固",
+    permissions: ["home","live","ai-chat","hotspot","market","backtest","operation","sop","admin-api","export"],
+    summary: "外置并规范创投雷达与运营数据中心样式，收敛 7 个业务 CSS 模块与项目 Design Skill，同时完成多项接口鉴权、路径校验与前端防 XSS 加固。",
+    items: [
+      "独立页外置化：抽出 venture.css 与 operation-dashboard.css，集中创投深浅双主题语义色至 design-tokens.css，清除页面内联样式。",
+      "第 3 批排版收敛：feishu / backtest / market / operations / reports-ui / report-shell / data-collection 对齐 4px 刻度与 9 级字阶。",
+      "规范门禁与技能沉淀：check_design.mjs 新增 HTML <style> 校验，纳管文件增至 16 个，并落地 finvue-design 技能与规则。",
+      "安全与稳定性加固：补全密码散列与路径穿越边界校验、收敛前端 HTML 报告/弹窗与远程导入异常路径，清理冗余 store.py。"
+    ]
+  },
   {
     version: "0.1.106",
     date: "2026-12-24",

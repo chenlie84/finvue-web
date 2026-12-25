@@ -6,26 +6,26 @@
 <title>FinVue · 投顾分析平台</title>
 <link rel="stylesheet" href="/static/vendor/fonts/google-fonts.css?v=20260915b" />
 <script src="/static/modules/report-export.js?v=20260824a"></script>
-<script src="/static/modules/releases.js?v=105"></script>
+<script src="/static/modules/releases.js?v=20261225b"></script>
 <script src="/static/modules/theme-controller.js?v=104"></script>
 
-<link rel="stylesheet" href="/static/modules/design-tokens.css?v=20261225a" />
+<link rel="stylesheet" href="/static/modules/design-tokens.css?v=20261225b" />
 <link rel="stylesheet" href="/static/modules/theme-system.css?v=20260916a" />
-<link rel="stylesheet" href="/static/modules/report-shell.css?v=20260826b" />
+<link rel="stylesheet" href="/static/modules/report-shell.css?v=20261225b" />
 <link rel="stylesheet" href="/static/modules/hotspot.css?v=20260915a" />
-<link rel="stylesheet" href="/static/modules/market.css?v=20260914a" />
+<link rel="stylesheet" href="/static/modules/market.css?v=20261225b" />
 <link rel="stylesheet" href="/static/modules/daily-review.css?v=20260914a" />
-<link rel="stylesheet" href="/static/modules/backtest.css?v=20260914a" />
-<link rel="stylesheet" href="/static/modules/feishu.css?v=20260914a" />
-<link rel="stylesheet" href="/static/modules/data-collection.css?v=20260828g" />
+<link rel="stylesheet" href="/static/modules/backtest.css?v=20261225b" />
+<link rel="stylesheet" href="/static/modules/feishu.css?v=20261225b" />
+<link rel="stylesheet" href="/static/modules/data-collection.css?v=20261225b" />
 <link rel="stylesheet" href="/static/modules/anchor-dashboard.css?v=20260914a">
 <!-- 共享设计系统 -->
 <link rel="stylesheet" href="/static/modules/fv-design.css?v=105">
-<link rel="stylesheet" href="/static/modules/operations.css?v=104">
+<link rel="stylesheet" href="/static/modules/operations.css?v=20261225b">
 <link rel="stylesheet" href="/static/modules/indigo.css?v=104">
 <link rel="stylesheet" href="/static/modules/workspace.css?v=105">
 <link rel="stylesheet" href="/static/modules/notion.css?v=20261224a">
-<link rel="stylesheet" href="/static/modules/motion.css?v=20261225a">
+<link rel="stylesheet" href="/static/modules/motion.css?v=20261225b">
 </head>
 <body>
 <!-- ══════════════ LOGIN ══════════════ -->
@@ -35,7 +35,7 @@
 {% include "partials/admin.html" %}
 <div id="toast"></div>
 
-<script src="/static/modules/ui-core.js?v=20260826a"></script>
+<script src="/static/modules/ui-core.js?v=20261225b"></script>
 <script src="/static/modules/motion.js?v=20261225a"></script>
 <script src="/static/legacy/js/00-core-state.js?v=20261224a"></script>
 <script src="/static/legacy/js/01-app-state.js?v=20261224a"></script>
@@ -48,11 +48,11 @@
 <script src="/static/legacy/js/08-remote-db.js?v=20261224a"></script>
 <script src="/static/legacy/js/09-operation-import.js?v=20261224a"></script>
 <script src="/static/legacy/js/10-prompt-ui.js?v=20261224a"></script>
-<script src="/static/legacy/js/11-preset-library.js?v=20261224a"></script>
+<script src="/static/legacy/js/11-preset-library.js?v=20261225b"></script>
 <script src="/static/legacy/js/12-upload-chips.js?v=20261224a"></script>
-<script src="/static/legacy/js/13-report-html.js?v=20261224a"></script>
+<script src="/static/legacy/js/13-report-html.js?v=20261225b"></script>
 <script src="/static/legacy/js/14-auth-login.js?v=20261224a"></script>
-<script src="/static/legacy/js/15-settings-ocr.js?v=20261224a"></script>
+<script src="/static/legacy/js/15-settings-ocr.js?v=20261225b"></script>
 <script src="/static/legacy/js/16-analysis-extract.js?v=20261224a"></script>
 <script src="/static/legacy/js/17-transcript-library.js?v=20261224a"></script>
 <script src="/static/legacy/js/18-distill-library.js?v=20261224a"></script>
@@ -85,20 +85,36 @@
 <script>
 /* v5: 全局 count-up + stagger 注入(在所有模块渲染完后兜底) */
 (function () {
+  var _rafId = 0;
   function _fvBindAll() {
+    _rafId = 0;
     if (window.FinVueUI) {
       try { window.FinVueUI.bindCountUps(); } catch (e) {}
       try { window.FinVueUI.injectStagger(); } catch (e) {}
     }
   }
-  document.addEventListener("DOMContentLoaded", _fvBindAll);
-  // 监听 DOM 变化,模块动态插入节点后再次绑定
-  if (typeof MutationObserver !== "undefined") {
-    var obs = new MutationObserver(function () { _fvBindAll(); });
-    document.addEventListener("DOMContentLoaded", function () {
-      obs.observe(document.body, { childList: true, subtree: true });
-    });
+  function _scheduleBind(mutations) {
+    if (_rafId) return;
+    if (mutations) {
+      var hasAddedElement = false;
+      for (var i = 0; i < mutations.length; i++) {
+        var added = mutations[i].addedNodes;
+        for (var j = 0; j < added.length; j++) {
+          if (added[j].nodeType === 1) { hasAddedElement = true; break; }
+        }
+        if (hasAddedElement) break;
+      }
+      if (!hasAddedElement) return;
+    }
+    _rafId = requestAnimationFrame(_fvBindAll);
   }
+  document.addEventListener("DOMContentLoaded", function () {
+    _fvBindAll();
+    if (typeof MutationObserver !== "undefined") {
+      var obs = new MutationObserver(_scheduleBind);
+      obs.observe(document.body, { childList: true, subtree: true });
+    }
+  });
 })();
 </script>
 </body>

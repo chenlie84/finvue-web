@@ -1,48 +1,48 @@
 /* Operations reports */
-.app-shell #dataStatus {background:var(--color-accent-dim);padding:10px 14px;border-radius:10px;color:var(--color-text-1)}
-.app-shell .tab-content>.page-title {font-size:25px!important;margin:12px 0 15px}
+.app-shell #dataStatus {background:var(--color-accent-dim);padding:8px 16px;border-radius:var(--radius-md);color:var(--color-text-1)}
+.app-shell .tab-content>.page-title {font-size:22px!important;margin:12px 0 16px}
 .app-shell .tab-content .filter-bar {
-  display:flex;flex-wrap:wrap;gap:9px;background:var(--color-bg-1)!important;
-  border:1px solid var(--color-border)!important;padding:12px!important;border-radius:13px!important;
+  display:flex;flex-wrap:wrap;gap:8px;background:var(--color-bg-1)!important;
+  border:1px solid var(--color-border)!important;padding:12px!important;border-radius:var(--radius-lg)!important;
 }
 .app-shell .filter-bar>* {min-width:0;max-width:100%}
 .app-shell .tab-content .kpi {border-top:3px solid var(--accent,var(--color-accent))!important}
 .app-shell .tab-content .panel {overflow-x:auto}
-.app-shell .calendar-grid,.app-shell .calendar-header {grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
-.app-shell .calendar-day {background:var(--color-bg-2);border-radius:9px}
+.app-shell .calendar-grid,.app-shell .calendar-header {grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.app-shell .calendar-day {background:var(--color-bg-2);border-radius:var(--radius-md)}
 .app-shell .calendar-day.has-live {background:color-mix(in srgb,var(--color-green) 9%,var(--color-bg-1))}
 .app-shell .calendar-day.selected {border:2px solid var(--color-accent);background:var(--color-accent-dim)}
 @media(max-width:900px) {
   .app-shell .tab-content .g4 {grid-template-columns:repeat(2,minmax(0,1fr))!important}
   .app-shell .tab-content .g2 {grid-template-columns:minmax(0,1fr)!important}
-  .app-shell .main-content {width:100%;height:auto;min-height:0;padding:14px}
+  .app-shell .main-content {width:100%;height:auto;min-height:0;padding:16px}
   .app-shell .op-sidebar .nav-item span:last-child {display:inline}
   .app-shell .op-sidebar .nav-item .ni {display:none}
-  .app-shell .op-sidebar .nav-item {width:auto;min-height:36px;padding:6px 10px}
+  .app-shell .op-sidebar .nav-item {width:auto;min-height:36px;padding:8px 12px}
   .app-shell .op-sidebar>div:last-child {padding:0!important;margin:0!important;align-items:center}
   .app-shell .calendar-day,.app-shell .calendar-day-header {padding:4px 1px;text-align:center}
   .app-shell .calendar-day {min-height:56px}
 }
 /* Standalone keyword search */
 .sources-page {overflow:auto;background:var(--color-bg-0)}
-.sources-page .container {max-width:1560px;margin:auto;padding:20px clamp(14px,3vw,42px)}
+.sources-page .container {max-width:1560px;margin:auto;padding:24px clamp(16px,3vw,48px)}
 .sources-page :is(.topbar,.topbar-right,.header-row,.filter-row,.platform-btns,.card-header,.item-row,.item-meta) {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .sources-page :is(.topbar,.header-row,.card-header) {justify-content:space-between}
-.sources-page :is(.header-row,.filter-row) {margin:20px 0}
-.sources-page .header-row h1 {margin:0;font-size:26px}
+.sources-page :is(.header-row,.filter-row) {margin:24px 0}
+.sources-page .header-row h1 {margin:0;font-size:28px}
 .sources-page :is(.update-time,.card-count,.item-meta) {color:var(--color-text-2);font:500 12px/1.6 var(--font-display);letter-spacing:0}
-.sources-page :is(button,.search-input) {background:var(--color-bg-1);border:1px solid var(--color-border-strong);border-radius:9px;padding:8px 12px;color:var(--color-text-1);font-size:13px}
+.sources-page :is(button,.search-input) {background:var(--color-bg-1);border:1px solid var(--color-border-strong);border-radius:var(--radius-md);padding:8px 12px;color:var(--color-text-1);font-size:13px}
 .sources-page button {cursor:pointer}
 .sources-page :is(.fetch-btn,.platform-btn.active) {background:var(--action);color:white;border-color:transparent}
 .sources-page .hotspot-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));align-items:start;gap:16px}
-.sources-page .platform-card {background:var(--color-bg-1)!important;border:1px solid var(--color-border)!important;border-radius:14px!important;overflow:hidden}
+.sources-page .platform-card {background:var(--color-bg-1)!important;border:1px solid var(--color-border)!important;border-radius:var(--radius-lg)!important;overflow:hidden}
 .sources-page .card-header {background:var(--color-accent-dim);padding:12px 16px;font-weight:650}
 .sources-page .card-body {max-height:500px;overflow-y:auto}
-.sources-page .item-row {align-items:flex-start;flex-wrap:nowrap;padding:10px 14px;border-top:1px solid var(--color-border)}
+.sources-page .item-row {align-items:flex-start;flex-wrap:nowrap;padding:12px 16px;border-top:1px solid var(--color-border)}
 .sources-page .item-rank {width:28px;font-size:12px;color:var(--color-text-2)}
 .sources-page :is(.top1,.top2,.top3) {color:var(--color-red);font-weight:650}
 .sources-page .item-content {flex:1;min-width:0;overflow-wrap:anywhere}
 .sources-page .item-title {font-size:14px;color:var(--color-text-0);text-decoration:none}
 .sources-page a.item-title:hover {color:var(--color-accent)}
 .sources-page .fetch-overlay {display:none}
-.sources-page .fetch-overlay.active {display:block;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--rail);color:white;padding:14px;border-radius:12px}
+.sources-page .fetch-overlay.active {display:block;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--rail);color:white;padding:16px;border-radius:var(--radius-lg)}

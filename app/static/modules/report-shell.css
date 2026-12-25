@@ -22,7 +22,7 @@
 }
 
 .report-shell-header {
-  padding: 24px 28px 18px;
+  padding: 24px 32px 16px;
   border-bottom: var(--report-divider);
   background:
     linear-gradient(135deg, rgba(200,146,42,.08) 0%, transparent 60%),
@@ -32,7 +32,7 @@
 .report-shell-header::after {
   content: "";
   position: absolute;
-  left: 28px; bottom: -1px;
+  left: 32px; bottom: -1px;
   height: 2px; width: 56px;
   background: var(--report-accent);
   border-radius: 1px;
@@ -47,7 +47,7 @@
 }
 .report-shell-header .eyebrow {
   display: block;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--report-accent);
   letter-spacing: .12em;
   text-transform: uppercase;
@@ -73,35 +73,35 @@
 .report-shell-meta .chip {
   border: 1px solid var(--report-line);
   border-radius: 999px;
-  padding: 3px 9px;
+  padding: 4px 8px;
   background: var(--report-accent-soft);
   color: var(--report-text-1);
 }
 .report-shell-meta .chip.is-primary {
   background: var(--report-accent);
-  color: #0A0B0E;
+  color: var(--tone-scrim);
   border-color: var(--report-accent);
 }
 
 .report-shell-body {
-  padding: 24px 28px;
+  padding: 24px 32px;
   background: var(--report-surface);
   font-size: 13px;
   line-height: 1.8;
   color: var(--report-text);
 }
-.report-shell-body h1 { font-size: 20px; margin: 24px 0 10px; }
+.report-shell-body h1 { font-size: 19px; margin: 24px 0 12px; }
 .report-shell-body h2 {
-  font-size: 15px;
-  margin: 22px 0 10px;
+  font-size: 16px;
+  margin: 24px 0 12px;
   color: var(--report-accent);
   letter-spacing: .04em;
   text-transform: uppercase;
   font-weight: 700;
 }
-.report-shell-body h3 { font-size: 14px; margin: 16px 0 6px; color: var(--report-text); }
+.report-shell-body h3 { font-size: 14px; margin: 16px 0 8px; color: var(--report-text); }
 .report-shell-body p, .report-shell-body li { font-size: 13px; line-height: 1.85; }
-.report-shell-body ul, .report-shell-body ol { padding-left: 20px; margin: 8px 0 12px; }
+.report-shell-body ul, .report-shell-body ol { padding-left: 24px; margin: 8px 0 12px; }
 .report-shell-body strong { color: var(--report-text); font-weight: 700; }
 .report-shell-body em    { color: var(--report-accent-2); font-style: normal; }
 
@@ -115,7 +115,7 @@
 .report-shell-body th {
   background: var(--report-accent-soft);
   text-align: left;
-  padding: 8px 10px;
+  padding: 8px 12px;
   font-family: var(--font-display);
   letter-spacing: .04em;
   text-transform: uppercase;
@@ -124,7 +124,7 @@
   border-bottom: 1px solid var(--report-line);
 }
 .report-shell-body td {
-  padding: 8px 10px;
+  padding: 8px 12px;
   border-bottom: 1px dashed var(--report-line);
   color: var(--report-text);
 }
@@ -144,19 +144,19 @@
   font-size: 12px;
   background: var(--report-surface-soft);
   border: 1px solid var(--report-line);
-  padding: 1px 5px;
-  border-radius: 3px;
+  padding: 1px 4px;
+  border-radius: var(--radius-sm);
   color: var(--report-accent-2);
 }
 
 .report-shell-body hr {
   border: 0;
   border-top: var(--report-divider);
-  margin: 18px 0;
+  margin: 16px 0;
 }
 
 .report-shell-footer {
-  padding: 12px 28px;
+  padding: 12px 32px;
   border-top: var(--report-divider);
   background: var(--report-surface-soft);
   font-size: 11px;
@@ -169,7 +169,7 @@
   gap: 8px;
 }
 .report-shell-footer .actions { display: flex; gap: 8px; }
-.report-shell-footer .actions .btn { font-size: 11px; padding: 4px 10px; }
+.report-shell-footer .actions .btn { font-size: 11px; padding: 4px 12px; }
 
 /* 报告内 KPI 块 */
 .report-kpi-strip {
@@ -184,15 +184,15 @@
 }
 .report-kpi-cell {
   background: var(--report-surface);
-  padding: 14px 16px;
+  padding: 16px;
 }
 .report-kpi-cell .lbl {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--report-text-2);
   text-transform: uppercase;
   letter-spacing: .08em;
   font-family: var(--font-mono);
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 .report-kpi-cell .val {
   font-family: var(--font-mono);
@@ -230,10 +230,10 @@
 .report-callout.is-good   { border-left-color: var(--color-green); background: rgba(45,189,133,.06); }
 .report-callout strong    { color: var(--report-accent-2); }
 .report-callout .ct-title {
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: .1em;
   color: var(--report-accent);
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   font-weight: 700;
 }

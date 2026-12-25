@@ -6,14 +6,15 @@
  * 这是页面「不高级」的根因（不是审美问题，是没有约束）。docs/DESIGN_SPEC.md
  * 定下了标准，本脚本负责**防止规范重新腐化**。
  *
- * 检查目标（仅针对「本轮开始纳入规范」的文件，避免一次性要求全站达标）：
- *   - 间距值必须落在 4px 刻度上（4/8/12/16/24/32/48/64；1~2px 仅用于描边）
- *   - 字号必须是阶梯之一（11/12/13/14/16/19/22/28/32）
+ * 检查目标（仅针对「已纳入规范」的文件，避免一次性要求全站达标）：
+ *   - 间距值必须落在 4px 刻度上（4/8/12/16/24/32/48/64；0 与 1~2px 仅用于重置/描边）
+ *   - 字号必须是 9 级阶梯之一（11/12/13/14/16/19/22/28/32）
  *   - 不允许出现十六进制色值硬编码（应走语义 token）
  *   - 不允许半像素字号（12.5px / 9.5px 这类）
+ *   - HTML 文件会提取非 <script> 内的内联 <style>...</style> 块进行同口径检查
  *
  * 用法：node scripts/check_design.mjs [--all]
- *   默认只检查 WATCHED 列表；--all 检查全部样式文件（用于逐步清零）。
+ *   默认只检查 WATCHED 列表；--all 检查 app/static/modules/*.css 与 app/*.html（用于逐步清零）。
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,13 +22,26 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-// 本轮已纳入规范的样式文件（新增文件请加入此列表）
+// 已纳入规范的样式与页面文件（新增文件请加入此列表）
 const WATCHED = [
   'app/static/modules/design-tokens.css',
   'app/static/modules/motion.css',
-  // 第 2 批收敛（本轮）
+  // 第 2 批收敛
   'app/static/modules/daily-review.css',
   'app/static/modules/anchor-dashboard.css',
+  // 第 3 批收敛：模块样式、独立页抽出样式与 HTML 壳校验
+  'app/static/modules/feishu.css',
+  'app/static/modules/backtest.css',
+  'app/static/modules/reports-ui.css',
+  'app/static/modules/report-shell.css',
+  'app/static/modules/market.css',
+  'app/static/modules/operations.css',
+  'app/static/modules/data-collection.css',
+  'app/static/modules/venture.css',
+  'app/static/modules/operation-dashboard.css',
+  'app/index.html',
+  'app/venture.html',
+  'app/operation-dashboard.html',
 ];
 
 // 4px 刻度；另允许 1px/2px（描边、细分隔线，见 DESIGN_SPEC §4/§7）
@@ -36,6 +50,23 @@ const FONT_OK = new Set([11, 12, 13, 14, 16, 19, 22, 28, 32]);
 
 const errors = [];
 
+function extractStyleText(rel, src) {
+  let css = src;
+  if (rel.endsWith('.html')) {
+    // 先剔除 <script> 内容，避免把 JS 模板字符串里的样式片段误扫为 HTML <style>
+    const htmlWithoutScripts = src.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+    const blocks = [];
+    const styleRe = /<style(?:\s[^>]*)?>([\s\S]*?)<\/style>/gi;
+    let m;
+    while ((m = styleRe.exec(htmlWithoutScripts))) {
+      blocks.push(m[1]);
+    }
+    css = blocks.join('\n');
+  }
+  // 去掉注释，避免把说明文字里的示例当成违规
+  return css.replace(/\/\*[\s\S]*?\*\//g, '');
+}
+
 function checkFile(rel) {
   const full = path.join(ROOT, rel);
   if (!fs.existsSync(full)) {
@@ -43,8 +74,7 @@ function checkFile(rel) {
     return;
   }
   const src = fs.readFileSync(full, 'utf8');
-  // 去掉注释，避免把说明文字里的示例当成违规
-  const text = src.replace(/\/\*[\s\S]*?\*\//g, '');
+  const text = extractStyleText(rel, src);
 
   // 1) 间距：padding / margin / gap 的 px 值
   const spacePx = /(?:padding|margin|gap)(?:-(?:top|right|bottom|left|inline|block))?[^:;{}]*:\s*([^;{}]+)/gi;
@@ -67,7 +97,7 @@ function checkFile(rel) {
   while ((m = fsRe.exec(text))) {
     const v = parseFloat(m[1]);
     if (!FONT_OK.has(v)) {
-      errors.push(`${rel}: 字号 ${v}px 不在 7 级阶梯上（11/12/13/14/16/19/22/28/32）`);
+      errors.push(`${rel}: 字号 ${v}px 不在 9 级阶梯上（11/12/13/14/16/19/22/28/32）`);
     }
   }
 
@@ -85,6 +115,9 @@ const targets = process.argv.includes('--all')
       fs.readdirSync(path.join(ROOT, 'app/static/modules'))
         .filter((f) => f.endsWith('.css'))
         .map((f) => `app/static/modules/${f}`),
+      fs.readdirSync(path.join(ROOT, 'app'))
+        .filter((f) => f.endsWith('.html'))
+        .map((f) => `app/${f}`),
     ).filter((v, i, a) => a.indexOf(v) === i)
   : WATCHED;
 
