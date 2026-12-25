@@ -119,7 +119,7 @@ def chain_detail(
 
 
 @router.get("/api/venture/meta")
-def meta() -> dict[str, Any]:
+def meta(_: dict = Depends(security.require_auth)) -> dict[str, Any]:
     data = _load()
     return {
         "ok": True,

@@ -100,8 +100,10 @@ def dashboard_weekly(
 
         date_range_start = start_date.strftime("%Y-%m-%d")
         date_range_end = end_date.strftime("%Y-%m-%d")
+        start_ts = f"{date_range_start} 00:00:00"
+        end_ts_exclusive = (end_date + timedelta(days=1)).strftime("%Y-%m-%d 00:00:00")
 
-        # 1. 获取主播汇总数据（按账号聚合）
+        # 1. 获取主播汇总数据（按账号聚合，使用可命中索引的时间范围）
         anchor_rows = db.fetch_all(
             """
             SELECT
@@ -119,11 +121,11 @@ def dashboard_weekly(
                 MAX(start_time) as last_live_time,
                 MIN(start_time) as first_live_time
             FROM finvue_operation_live_stats
-            WHERE DATE(start_time) BETWEEN %s AND %s
+            WHERE start_time >= %s AND start_time < %s
             GROUP BY account
             ORDER BY total_watch DESC
             """,
-            (date_range_start, date_range_end)
+            (start_ts, end_ts_exclusive)
         )
 
         # 2. 获取全局统计
@@ -139,9 +141,9 @@ def dashboard_weekly(
                 MAX(start_time) as latest_live_time,
                 MIN(start_time) as earliest_live_time
             FROM finvue_operation_live_stats
-            WHERE DATE(start_time) BETWEEN %s AND %s
+            WHERE start_time >= %s AND start_time < %s
             """,
-            (date_range_start, date_range_end)
+            (start_ts, end_ts_exclusive)
         )
 
         # 3. 获取最新数据时间

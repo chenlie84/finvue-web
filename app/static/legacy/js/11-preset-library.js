@@ -79,7 +79,7 @@ function setTaskByKey(key) {
 
 async function loadPresetContent(presetId) {
   try {
-    const response = await apiFetch(`/api/prompts/${presetId}`);
+    const response = await apiFetch(`/api/prompts/${encodeURIComponent(presetId)}`);
     const data = await response.json();
     if (data.ok) {
       const prompt = data.prompt;

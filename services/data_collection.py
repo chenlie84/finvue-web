@@ -14,6 +14,7 @@ from typing import Any
 import requests
 
 import config
+import security
 
 
 ROOT = Path(os.getenv("FINVUE_DATA_COLLECTION_ROOT", str(Path.home() / "Documents" / "抖音数据")))
@@ -86,7 +87,9 @@ def _video_id_from_text(value: str) -> str:
 
 
 def _request_get(url: str, timeout: int = 20) -> requests.Response:
-    response = requests.get(url, headers=HEADERS, timeout=timeout, allow_redirects=True)
+    safe_url = security.validate_outbound_url(url, allow_private=False)
+    response = requests.get(safe_url, headers=HEADERS, timeout=timeout, allow_redirects=True)
+    security.validate_outbound_url(response.url, allow_private=False)
     response.raise_for_status()
     return response
 
@@ -101,7 +104,11 @@ def resolve_douyin_url(raw: str) -> tuple[str, str]:
         url = f"https://www.douyin.com/video/{video_id}"
     if not url:
         raise ValueError("没有识别到有效链接或视频 ID")
-    resolved = _request_get(url, timeout=15).url if "v.douyin.com" in url or "iesdouyin.com" in url else url
+    url = security.validate_outbound_url(url, allow_private=False, allowed_hosts=("douyin.com", "iesdouyin.com"))
+    host = (urlparse_host := __import__("urllib.parse").parse.urlparse(url).hostname or "").lower()
+    is_short_link = host == "v.douyin.com" or host.endswith(".iesdouyin.com") or host == "iesdouyin.com"
+    resolved = _request_get(url, timeout=15).url if is_short_link else url
+    resolved = security.validate_outbound_url(resolved, allow_private=False, allowed_hosts=("douyin.com", "iesdouyin.com"))
     video_id = _video_id_from_text(resolved) or video_id
     if video_id and "iesdouyin.com" not in resolved and "share/video" not in resolved:
         resolved = f"https://www.iesdouyin.com/share/video/{video_id}/?from=web_code_link"
@@ -512,7 +519,16 @@ def fetch_douyin_comments(aweme_id: str, source_url: str = "", limit: int = 50) 
     return {"ok": True, "comments": collected[:limit], "error": "", "cursor": cursor, "hasMore": True}
 
 
+def _validated_aweme_id(aweme_id: str) -> str:
+    clean = str(aweme_id or "").strip()
+    if not re.match(r"^\d{16,22}$", clean):
+        raise ValueError("视频 ID 不合法")
+    return clean
+
+
 def _extract_audio_from_url(play_url: str, aweme_id: str) -> Path:
+    aweme_id = _validated_aweme_id(aweme_id)
+    safe_play_url = security.validate_outbound_url(play_url, allow_private=False)
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         raise RuntimeError("未找到 ffmpeg，无法抽取音频")
@@ -521,7 +537,7 @@ def _extract_audio_from_url(play_url: str, aweme_id: str) -> Path:
     header_text = "".join(f"{key}: {value}\r\n" for key, value in HEADERS.items())
     try:
         subprocess.run(
-            [ffmpeg, "-y", "-headers", header_text, "-i", play_url, "-vn", "-acodec", "copy", str(audio_path)],
+            [ffmpeg, "-y", "-headers", header_text, "-i", safe_play_url, "-vn", "-acodec", "copy", str(audio_path)],
             check=True,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -596,13 +612,18 @@ def collect_douyin_video(source: str) -> dict[str, Any]:
 
 
 def info_for_aweme(aweme_id: str) -> dict[str, Any]:
-    path = METADATA_DIR / f"{aweme_id}.info.json"
+    aweme_id = _validated_aweme_id(aweme_id)
+    base = METADATA_DIR.resolve()
+    path = (base / f"{aweme_id}.info.json").resolve()
+    if base not in path.parents:
+        raise ValueError("视频信息文件路径不合法")
     if not path.exists():
         raise FileNotFoundError("没有找到该视频的采集记录，请先采集一次")
     return json.loads(path.read_text(encoding="utf-8"))
 
 
 def build_audio_download(aweme_id: str) -> Path:
+    aweme_id = _validated_aweme_id(aweme_id)
     info = info_for_aweme(aweme_id)
     play_url = _first_url_from_list(info.get("video", {}).get("play_addr"))
     if not play_url:
@@ -612,9 +633,7 @@ def build_audio_download(aweme_id: str) -> Path:
 
 def comments_file_for_aweme(aweme_id: str) -> Path:
     _ensure_dirs()
-    aweme_id = str(aweme_id or "").strip()
-    if not re.match(r"^\d{16,22}$", aweme_id):
-        raise ValueError("视频 ID 不合法")
+    aweme_id = _validated_aweme_id(aweme_id)
     path = (COMMENTS_DIR / f"{aweme_id}.comments.json").resolve()
     if COMMENTS_DIR.resolve() not in path.parents:
         raise ValueError("评论文件路径不合法")

@@ -17,11 +17,16 @@ function fmt(n) {
 }
 
 function escapeHtml(text) {
-  return String(text || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return String(text || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 function escapeHtmlAttr(text) {
-  return escapeHtml(text).replace(/"/g, "&quot;");
+  return escapeHtml(text);
 }
 
 function escapeInlineHtml(text) {
@@ -70,14 +75,58 @@ function isHtmlReportContent(content) {
   return htmlTagCount >= 6;
 }
 
-function sanitizeHtmlDocumentForIframe(content) {
-  const text = unwrapHtmlReportContent(content)
-    .replace(/\\n/g, "\n")
+function _isUnsafeUrlValue(value) {
+  const normalized = String(value || "").replace(/[\u0000-\u0020]+/g, "").toLowerCase();
+  return (
+    normalized.startsWith("javascript:") ||
+    normalized.startsWith("vbscript:") ||
+    normalized.startsWith("data:text/html") ||
+    normalized.startsWith("data:image/svg+xml")
+  );
+}
+
+function _stripUnsafeDomNodes(root) {
+  if (!root) return;
+  const blockedTags = "script,iframe,object,embed,applet,meta,base,link,form,svg";
+  root.querySelectorAll(blockedTags).forEach((el) => el.remove());
+  root.querySelectorAll("*").forEach((el) => {
+    for (const attr of Array.from(el.attributes)) {
+      const name = attr.name.toLowerCase();
+      if (name.startsWith("on") || name === "srcdoc") {
+        el.removeAttribute(attr.name);
+        continue;
+      }
+      if ((name === "href" || name === "src" || name === "xlink:href" || name === "action" || name === "formaction") && _isUnsafeUrlValue(attr.value)) {
+        el.removeAttribute(attr.name);
+      }
+    }
+  });
+}
+
+function sanitizeHtmlFragment(html) {
+  const raw = String(html || "");
+  if (typeof DOMParser !== "undefined") {
+    const doc = new DOMParser().parseFromString(`<body>${raw}</body>`, "text/html");
+    _stripUnsafeDomNodes(doc.body);
+    return doc.body.innerHTML;
+  }
+  return raw
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
-    .replace(/\son[a-z]+\s*=\s*"[^"]*"/gi, "")
-    .replace(/\son[a-z]+\s*=\s*'[^']*'/gi, "")
-    .replace(/\son[a-z]+\s*=\s*[^\s>]+/gi, "")
-    .replace(/javascript:/gi, "")
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/javascript:/gi, "");
+}
+
+function sanitizeHtmlDocumentForIframe(content) {
+  let text = unwrapHtmlReportContent(content).replace(/\\n/g, "\n");
+  if (typeof DOMParser !== "undefined") {
+    const isFullDoc = /^<!doctype\b/i.test(text) || /^<html\b/i.test(text);
+    const parsed = new DOMParser().parseFromString(isFullDoc ? text : `<body>${text}</body>`, "text/html");
+    _stripUnsafeDomNodes(parsed);
+    text = isFullDoc ? `<!DOCTYPE html>\n${parsed.documentElement.outerHTML}` : parsed.body.innerHTML;
+  } else {
+    text = sanitizeHtmlFragment(text);
+  }
+  text = text
     // 清理 AI 生成的内部样式里的硬编码深色/浅色,保留布局、字体、间距
     .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, (block) => {
       return block
@@ -252,37 +301,37 @@ function markdownToReportHtml(markdown) {
     // 提取 <body> 内容
     const bodyMatch = htmlContent.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
     if (bodyMatch) {
-      return bodyMatch[1];
+      return sanitizeHtmlFragment(bodyMatch[1]);
     }
     // 如果没有 body 标签，尝试提取 .container 内容
     if (htmlContent.includes("<!DOCTYPE") || htmlContent.includes("<html")) {
       const containerMatch = htmlContent.match(/<div[^>]*class=["']container["'][^>]*>([\s\S]*?)<\/div>/i);
       if (containerMatch) {
-        return containerMatch[1];
+        return sanitizeHtmlFragment(containerMatch[1]);
       }
       // 去掉外层 html/head/style 结构
       const headRemoved = htmlContent.replace(/<!DOCTYPE[^>]*>[\s\S]*?<\/head>/i, "").replace(/<html[^>]*>|<\/html>/gi, "").replace(/<body[^>]*>|<\/body>/gi, "").replace(/<style[^>]*>[\s\S]*?<\/style>/gi, "");
-      return headRemoved.trim();
+      return sanitizeHtmlFragment(headRemoved.trim());
     }
-    return htmlContent;
+    return sanitizeHtmlFragment(htmlContent);
   }
 
   // 检测是否直接是 HTML 内容（没有代码块标记）
   if (rawText.trim().startsWith("<!DOCTYPE") || rawText.trim().startsWith("<html")) {
     const bodyMatch = rawText.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
     if (bodyMatch) {
-      return bodyMatch[1];
+      return sanitizeHtmlFragment(bodyMatch[1]);
     }
   }
 
   // 检测是否是大量 HTML 内容（包含多个 HTML 标签，如表格、卡片等）
-  // 如果内容中 HTML 标签密度较高，直接返回 HTML 内容
+  // 如果内容中 HTML 标签密度较高，直接返回经净化后的 HTML 内容
   const htmlTagCount = (rawText.match(/<(div|table|thead|tbody|tr|td|th|h1|h2|h3|h4|p|ul|ol|li|blockquote|span|strong|em|br|hr)[^>]*>/gi) || []).length;
   const totalLength = rawText.length;
   // 如果 HTML 标签占比超过 5%（每 20 个字符就有 1 个 HTML 标签），认为是 HTML 内容
   if (htmlTagCount > 5 && htmlTagCount > totalLength / 20) {
-    // 去掉可能的 <style> 标签，保留其他 HTML 内容
-    return rawText.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, "");
+    // 去掉可能的 <style> 标签并净化危险标签/事件，保留安全 HTML 内容
+    return sanitizeHtmlFragment(rawText.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, ""));
   }
 
   let html = rawText.replace(

@@ -167,7 +167,7 @@ pip install --upgrade pip
 pip install -r requirements.txt
 
 step "代码检查"
-python -m py_compile main.py config.py migrate.py db.py worker.py security.py store.py ai_router.py api/*.py services/*.py scripts/seed_admin.py
+python -m py_compile main.py config.py migrate.py db.py worker.py security.py store/*.py ai_router.py api/*.py api/operation/*.py services/*.py scripts/seed_admin.py
 
 step "数据库迁移"
 python migrate.py

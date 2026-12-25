@@ -259,10 +259,21 @@ def save_events(events):
     import json
     import db
 
+    if not events:
+        return {"inserted": 0, "skipped": 0}
+
+    urls = [ev["url"] for ev in events if ev.get("url")]
+    existing_urls: set[str] = set()
+    if urls:
+        placeholders = ", ".join(["%s"] * len(urls))
+        rows = db.fetch_all(f"SELECT url FROM finvue_funding_events WHERE url IN ({placeholders})", tuple(urls))
+        existing_urls = {str(r.get("url") or "") for r in rows}
+
     inserted = skipped = 0
     for ev in events:
         try:
-            if db.fetch_one("SELECT id FROM finvue_funding_events WHERE url = %s", (ev["url"],)):
+            url = ev.get("url") or ""
+            if not url or url in existing_urls:
                 skipped += 1
                 continue
             db.execute(
@@ -270,13 +281,14 @@ def save_events(events):
                 " (url, title, project, `round`, amount, sector, investors, summary, source, published_at)"
                 " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                 (
-                    ev["url"], ev["title"][:500], ev["project"][:120], ev["round"][:60],
+                    url, ev["title"][:500], ev["project"][:120], ev["round"][:60],
                     ev["amount"][:60], ev["sector"][:60],
                     json.dumps(ev.get("investors") or [], ensure_ascii=False),
                     (ev.get("summary") or "")[:2000], ev.get("source", "")[:60],
                     _parse_dt(ev.get("published_at", "")),
                 ),
             )
+            existing_urls.add(url)
             inserted += 1
         except Exception:
             logger.exception("[funding] save failed url=%s", ev.get("url"))

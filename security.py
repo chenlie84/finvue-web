@@ -4,10 +4,13 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import ipaddress
 import secrets
+import socket
 import time
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional, Tuple
+from urllib.parse import urlparse
 
 from fastapi import HTTPException, Request, Response
 
@@ -163,3 +166,63 @@ def sanitize_user(user: Dict[str, Any]) -> Dict[str, Any]:
         "permissions": store.normalize_user_permissions(role, user.get("permissions")),
         "createdAt": user.get("createdAt", ""),
     }
+
+
+def _is_forbidden_ip(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address, *, allow_private: bool = False) -> bool:
+    if ip_obj.is_loopback or ip_obj.is_link_local or ip_obj.is_multicast or ip_obj.is_unspecified or ip_obj.is_reserved:
+        return True
+    if not allow_private and ip_obj.is_private:
+        return True
+    return False
+
+
+def validate_outbound_url(
+    url: str,
+    *,
+    allow_private: bool = False,
+    allowed_hosts: tuple[str, ...] | None = None,
+) -> str:
+    """Validate an outbound HTTP(S) URL against SSRF targets and optional host allowlists."""
+    raw = str(url or "").strip()
+    parsed = urlparse(raw)
+    if parsed.scheme.lower() not in {"http", "https"}:
+        raise ValueError("仅支持 http/https 协议地址")
+    host = (parsed.hostname or "").strip().lower().rstrip(".")
+    if not host:
+        raise ValueError("目标地址缺少主机名")
+    if host in {"localhost", "metadata.google.internal", "metadata"} or host.endswith(".localhost"):
+        raise ValueError("禁止访问本地或元数据地址")
+
+    if allowed_hosts:
+        normalized_allowed = tuple(item.lower().lstrip(".") for item in allowed_hosts)
+        if not any(host == suffix or host.endswith(f".{suffix}") for suffix in normalized_allowed):
+            raise ValueError(f"不支持的目标域名：{host}")
+
+    try:
+        ip_literal = ipaddress.ip_address(host)
+    except ValueError:
+        ip_literal = None
+
+    if ip_literal is not None:
+        if _is_forbidden_ip(ip_literal, allow_private=allow_private):
+            raise ValueError("禁止访问内网、回环或保留 IP 地址")
+        return raw
+
+    try:
+        addr_infos = socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme.lower() == "https" else 80), type=socket.SOCK_STREAM)
+    except OSError:
+        # Offline environments or mocked tests may not resolve external DNS; hostname checks already ran above.
+        return raw
+
+    for info in addr_infos:
+        sockaddr = info[4]
+        if not sockaddr:
+            continue
+        ip_str = str(sockaddr[0]).split("%", 1)[0]
+        try:
+            resolved_ip = ipaddress.ip_address(ip_str)
+        except ValueError:
+            continue
+        if _is_forbidden_ip(resolved_ip, allow_private=allow_private):
+            raise ValueError("目标地址解析到禁止访问的内网或保留 IP")
+    return raw

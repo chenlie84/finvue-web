@@ -7,6 +7,7 @@ import re
 from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 
 import ai_router
 import db
@@ -314,7 +315,8 @@ async def extract_library_entries(request: Request, session: dict = Depends(secu
         if kind == "compliance"
         else '{"entries":[{"category":"优秀话术|优秀逻辑|优秀互动|优秀收口","title":"标题","quote":"案例原话","context":"完整上下文","whyItWorks":"为什么值得借鉴","reusableTemplate":"可复用模板","tags":["标签"]}]}'
     )
-    ai_result = ai_router.generate(
+    ai_result = await run_in_threadpool(
+        ai_router.generate,
         {
             "systemPrompt": "你是严格的信息抽取引擎。只返回合法 JSON，不要输出 Markdown、解释或额外文本。",
             "userPrompt": "\n\n".join(
@@ -327,7 +329,7 @@ async def extract_library_entries(request: Request, session: dict = Depends(secu
                 ]
             ),
         },
-        username=str(session.get("username") or ""),
+        str(session.get("username") or ""),
     )
     entries = _normalize_library_entries(kind, _extract_json_payload(ai_result.get("markdown") or ""), source_name)
     saved = store.append_compliance_entries(entries) if kind == "compliance" else store.append_case_entries(entries)

@@ -7,6 +7,7 @@ import uuid
 from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 
 import db
 import security
@@ -237,8 +238,9 @@ def get_history_hotspots(
         args.append(start_date)
 
     if end_date:
+        end_bound = f"{end_date.strip()} 23:59:59" if re.match(r"^\d{4}-\d{2}-\d{2}$", end_date.strip()) else end_date
         where_clauses.append("last_seen_at <= %s")
-        args.append(end_date)
+        args.append(end_bound)
 
     where_sql = " AND ".join(where_clauses) if where_clauses else "1=1"
 
@@ -443,13 +445,14 @@ async def analyze_hotspot(
 
 输出格式使用 Markdown。"""
 
-    # 调用 AI
-    ai_result = ai_router.generate(
+    # 调用 AI（放入线程池，避免阻塞事件循环）
+    ai_result = await run_in_threadpool(
+        ai_router.generate,
         {
             "systemPrompt": system_prompt,
             "userPrompt": user_prompt,
         },
-        username=str(session.get("username") or ""),
+        str(session.get("username") or ""),
     )
 
     analysis_text = ai_result.get("markdown") or ""
@@ -483,7 +486,8 @@ async def analyze_hotspot_summary(
     """AI 总览最近一轮热搜，筛选重要新闻和直播选题"""
     body = await request.json()
     top_per_platform = min(10, max(3, int(body.get("topPerPlatform") or 8)))
-    result = feishu_push.generate_hotspot_summary(
+    result = await run_in_threadpool(
+        feishu_push.generate_hotspot_summary,
         top_per_platform=top_per_platform,
         username=str(session.get("username") or ""),
         prefer_cache=body.get("force") is not True,
@@ -509,9 +513,10 @@ async def related_stocks(
     """根据最近热搜与 AI 热点总览，先识别热度板块，再生成股票观察池。"""
     try:
         body = await request.json()
-        return hotspot_stock_matcher.match_related_stocks(
+        return await run_in_threadpool(
+            hotspot_stock_matcher.match_related_stocks,
             body if isinstance(body, dict) else {},
-            username=str(session.get("username") or ""),
+            str(session.get("username") or ""),
         )
     except Exception as exc:
         return {

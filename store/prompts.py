@@ -48,10 +48,21 @@ PROMPT_PRESETS = {
         "description": "六维度评分框架分析",
     },
 }
+def _resolve_prompt_path(filename: str) -> Path | None:
+    raw = str(filename or "").strip()
+    if not raw or "/" in raw or "\\" in raw or Path(raw).name != raw:
+        return None
+    root = PROMPTS_DIR.resolve()
+    filepath = (root / raw).resolve()
+    if filepath.parent != root:
+        return None
+    return filepath
+
+
 def _load_prompt_file(filename: str) -> str:
     """从 prompts 目录加载提示词文件内容."""
-    filepath = PROMPTS_DIR / filename
-    if filepath.exists():
+    filepath = _resolve_prompt_path(filename)
+    if filepath and filepath.exists() and filepath.is_file():
         return filepath.read_text(encoding="utf-8")
     return ""
 def get_available_prompts() -> list[dict[str, Any]]:
@@ -99,8 +110,10 @@ def get_prompt_by_id(prompt_id: str) -> dict[str, Any]:
             "content": content,
         }
     
-    # 如果不是预设 ID，尝试作为文件名直接加载
+    # 如果不是预设 ID，尝试作为 prompts 目录内的 .md 文件名加载（禁止路径穿越）
     if prompt_id.endswith(".md"):
+        if _resolve_prompt_path(prompt_id) is None:
+            return {}
         content = _load_prompt_file(prompt_id)
         if content:
             display_name = prompt_id.replace(".md", "")

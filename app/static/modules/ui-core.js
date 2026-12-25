@@ -36,22 +36,34 @@
     requestAnimationFrame(tick);
   }
 
+  var _countObserver = null;
+  function getCountObserver() {
+    if (_countObserver) return _countObserver;
+    _countObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          countUp(e.target, Number(e.target.dataset.countTo || 0));
+          _countObserver.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.3, rootMargin: "0px 0px -40px 0px" });
+    return _countObserver;
+  }
+
   function bindCountUps(root) {
     var scope = root || document;
     var nodes = scope.querySelectorAll("[data-count-to]");
+    if (!nodes.length) return;
     if (!("IntersectionObserver" in window)) {
       nodes.forEach(function (el) { countUp(el, Number(el.dataset.countTo || 0), 0); });
       return;
     }
-    var obs = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) {
-          countUp(e.target, Number(e.target.dataset.countTo || 0));
-          obs.unobserve(e.target);
-        }
-      });
-    }, { threshold: 0.3, rootMargin: "0px 0px -40px 0px" });
-    nodes.forEach(function (el) { obs.observe(el); });
+    var obs = getCountObserver();
+    nodes.forEach(function (el) {
+      if (el.dataset.counted === "1" || el.dataset.countBound === "1") return;
+      el.dataset.countBound = "1";
+      obs.observe(el);
+    });
   }
 
   /* ── toast ────────────────────────────────────────────────────────── */
@@ -137,13 +149,13 @@
       panel.className = "modal-panel";
       panel.style.maxWidth = "420px";
       panel.innerHTML =
-        '<div class="panel-hd"><div class="panel-title">' + (opts.title || "确认操作") + '</div></div>' +
+        '<div class="panel-hd"><div class="panel-title">' + escHtml(opts.title || "确认操作") + '</div></div>' +
         '<div style="padding:6px 0 14px;color:var(--color-text-1);font-size:13px;line-height:1.65;">' +
-          (opts.message || "") +
+          escHtml(opts.message || "") +
         '</div>' +
         '<div class="flex-end gap-sm">' +
           '<button class="btn btn-outline" data-act="cancel">取消</button>' +
-          '<button class="btn btn-gold" data-act="ok">' + (opts.okText || "确定") + '</button>' +
+          '<button class="btn btn-gold" data-act="ok">' + escHtml(opts.okText || "确定") + '</button>' +
         '</div>';
       bd.appendChild(panel);
       document.body.appendChild(bd);

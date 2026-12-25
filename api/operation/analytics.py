@@ -437,7 +437,12 @@ def get_home_overview(_: dict = Depends(security.require_any_permission("home", 
         current_month = now.strftime("%Y-%m")
         current_week_start = (now - timedelta(days=now.weekday())).strftime("%Y-%m-%d")
 
-        # 1. 主播列表（带汇总数据）
+        month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0).strftime("%Y-%m-%d %H:%M:%S")
+        next_month_start = (now.replace(day=1, hour=0, minute=0, second=0, microsecond=0) + timedelta(days=32)).replace(day=1).strftime("%Y-%m-%d %H:%M:%S")
+        seven_days_ago_dt = (now.date() - timedelta(days=7)).strftime("%Y-%m-%d 00:00:00")
+        week_start_dt = f"{current_week_start} 00:00:00"
+
+        # 1. 主播列表（带汇总数据，使用可走索引的时间区间）
         anchors = db.fetch_all(
             """
             SELECT
@@ -454,14 +459,14 @@ def get_home_overview(_: dict = Depends(security.require_any_permission("home", 
                 SUM(earn_score) as total_earn,
                 MAX(start_time) as last_live_time,
                 MIN(start_time) as first_live_time,
-                SUM(CASE WHEN DATE_FORMAT(start_time, '%%Y-%%m') = %s THEN 1 ELSE 0 END) as month_live_count,
-                SUM(CASE WHEN DATE_FORMAT(start_time, '%%Y-%%m') = %s THEN watch_ucnt ELSE 0 END) as month_watch,
-                SUM(CASE WHEN DATE_FORMAT(start_time, '%%Y-%%m') = %s THEN follow_ucnt ELSE 0 END) as month_follow
+                SUM(CASE WHEN start_time >= %s AND start_time < %s THEN 1 ELSE 0 END) as month_live_count,
+                SUM(CASE WHEN start_time >= %s AND start_time < %s THEN watch_ucnt ELSE 0 END) as month_watch,
+                SUM(CASE WHEN start_time >= %s AND start_time < %s THEN follow_ucnt ELSE 0 END) as month_follow
             FROM finvue_operation_live_stats
             GROUP BY account
             ORDER BY live_count DESC
             """,
-            (current_month, current_month, current_month)
+            (month_start, next_month_start, month_start, next_month_start, month_start, next_month_start)
         )
 
         # 2. 本月汇总
@@ -475,9 +480,9 @@ def get_home_overview(_: dict = Depends(security.require_any_permission("home", 
                 SUM(earn_score) as month_earn,
                 AVG(acu) as month_avg_acu
             FROM finvue_operation_live_stats
-            WHERE DATE_FORMAT(start_time, '%%Y-%%m') = %s
+            WHERE start_time >= %s AND start_time < %s
             """,
-            (current_month,)
+            (month_start, next_month_start)
         )
 
         # 3. 本周汇总
@@ -490,9 +495,9 @@ def get_home_overview(_: dict = Depends(security.require_any_permission("home", 
                 SUM(follow_ucnt) as week_follow,
                 SUM(earn_score) as week_earn
             FROM finvue_operation_live_stats
-            WHERE DATE(start_time) >= %s
+            WHERE start_time >= %s
             """,
-            (current_week_start,)
+            (week_start_dt,)
         )
 
         # 4. 数据总体信息
@@ -517,10 +522,11 @@ def get_home_overview(_: dict = Depends(security.require_any_permission("home", 
                 SUM(follow_ucnt) as follow,
                 AVG(acu) as avg_acu
             FROM finvue_operation_live_stats
-            WHERE DATE(start_time) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+            WHERE start_time >= %s
             GROUP BY DATE(start_time)
             ORDER BY date
-            """
+            """,
+            (seven_days_ago_dt,)
         )
 
         # 按自然日和主播预聚合。今天单列，周比较只统计完整日期。
@@ -543,10 +549,11 @@ def get_home_overview(_: dict = Depends(security.require_any_permission("home", 
             """
             SELECT DISTINCT account, MAX(start_time) as last_live
             FROM finvue_operation_live_stats
-            WHERE DATE(start_time) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+            WHERE start_time >= %s
             GROUP BY account
             ORDER BY last_live DESC
-            """
+            """,
+            (seven_days_ago_dt,)
         )
 
         return {
@@ -578,6 +585,8 @@ async def get_live_details(
 ) -> dict:
     """获取直播明细列表（分页）."""
     try:
+        page = max(1, int(page))
+        limit = max(1, min(int(limit), 500))
         # 构建查询条件
         where_clauses = []
         params = []

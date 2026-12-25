@@ -570,6 +570,7 @@ def get_daily_review_html(filename: str, _: dict = Depends(_review_permission())
         headers={
             "Cache-Control": "no-store",
             "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; frame-ancestors 'self'",
         },
     )
 

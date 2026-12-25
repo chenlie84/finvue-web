@@ -10,6 +10,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile, Depends
 from fastapi.responses import StreamingResponse
 
+import config
 import db
 import security
 import logger
@@ -47,15 +48,14 @@ def _get_remote_db_connection():
         charset='utf8mb4'
     )
 @router.post("/api/operation/online-import-live")
-async def online_import_live_data(
+def online_import_live_data(
     request: Request,
-    _: dict = Depends(security.require_permission("admin-api"))
+    session: dict = Depends(security.require_permission("admin-api"))
 ) -> dict:
     """从远程数据库在线导入直播数据."""
     if not _has_remote_db_config():
         return {"ok": False, "error": "远程数据库未配置"}
 
-    session = security.require_auth(request)
     username = session.get("username")
     ip = get_client_ip(request)
 
@@ -72,49 +72,52 @@ async def online_import_live_data(
         
         # 连接远程数据库
         remote_conn = _get_remote_db_connection()
-        remote_cursor = remote_conn.cursor()
-
-        # 构建查询：全量导入不加时间条件，增量导入只查比本地最新时间更新的数据
-        if is_full_import:
-            remote_cursor.execute("""
-                SELECT account, room_id, title, startTime, endTime, duration,
-                       pcu, acu, earnScore, fansEarnScore, nonFansEarnScore, firstEarnScore,
-                       consumeUcnt, fansConsumeUcnt, nonFansConsumeUcnt, firstConsumeUcnt,
-                       expectedTotalIncome, showUcnt, watchUcnt, fansWatchUcnt, nonFansWatchUcnt,
-                       followUcnt, unfollowUcnt, joinFansClubUcnt,
-                       avgWatchDuration, fansAvgWatchDuration, nonFansAvgWatchDuration,
-                       commentUcnt, fansCommentUcnt, nonFansCommentUcnt,
-                       likeCnt, fansLikeCnt, nonFansLikeCnt,
-                       shareCnt, fansShareCnt, nonFansShareCnt,
-                       fansInGroup, fansOutGroup,
-                       watchURate, followURate, commentURate, consumeURate,
-                       fansWatchURate, fansCommentURate, fansLikeRate, fansShareRate, fansConsumeURate, fansInGroupRate,
-                       created_at
-                FROM douyin_creator_live_overview
-                ORDER BY startTime DESC
-            """)
-        else:
-            remote_cursor.execute("""
-                SELECT account, room_id, title, startTime, endTime, duration,
-                       pcu, acu, earnScore, fansEarnScore, nonFansEarnScore, firstEarnScore,
-                       consumeUcnt, fansConsumeUcnt, nonFansConsumeUcnt, firstConsumeUcnt,
-                       expectedTotalIncome, showUcnt, watchUcnt, fansWatchUcnt, nonFansWatchUcnt,
-                       followUcnt, unfollowUcnt, joinFansClubUcnt,
-                       avgWatchDuration, fansAvgWatchDuration, nonFansAvgWatchDuration,
-                       commentUcnt, fansCommentUcnt, nonFansCommentUcnt,
-                       likeCnt, fansLikeCnt, nonFansLikeCnt,
-                       shareCnt, fansShareCnt, nonFansShareCnt,
-                       fansInGroup, fansOutGroup,
-                       watchURate, followURate, commentURate, consumeURate,
-                       fansWatchURate, fansCommentURate, fansLikeRate, fansShareRate, fansConsumeURate, fansInGroupRate,
-                       created_at
-                FROM douyin_creator_live_overview
-                WHERE startTime > %s
-                ORDER BY startTime DESC
-            """, (local_max_time,))
-        rows = remote_cursor.fetchall()
-        remote_cursor.close()
-        remote_conn.close()
+        try:
+            remote_cursor = remote_conn.cursor()
+            try:
+                # 构建查询：全量导入不加时间条件，增量导入只查比本地最新时间更新的数据
+                if is_full_import:
+                    remote_cursor.execute("""
+                        SELECT account, room_id, title, startTime, endTime, duration,
+                               pcu, acu, earnScore, fansEarnScore, nonFansEarnScore, firstEarnScore,
+                               consumeUcnt, fansConsumeUcnt, nonFansConsumeUcnt, firstConsumeUcnt,
+                               expectedTotalIncome, showUcnt, watchUcnt, fansWatchUcnt, nonFansWatchUcnt,
+                               followUcnt, unfollowUcnt, joinFansClubUcnt,
+                               avgWatchDuration, fansAvgWatchDuration, nonFansAvgWatchDuration,
+                               commentUcnt, fansCommentUcnt, nonFansCommentUcnt,
+                               likeCnt, fansLikeCnt, nonFansLikeCnt,
+                               shareCnt, fansShareCnt, nonFansShareCnt,
+                               fansInGroup, fansOutGroup,
+                               watchURate, followURate, commentURate, consumeURate,
+                               fansWatchURate, fansCommentURate, fansLikeRate, fansShareRate, fansConsumeURate, fansInGroupRate,
+                               created_at
+                        FROM douyin_creator_live_overview
+                        ORDER BY startTime DESC
+                    """)
+                else:
+                    remote_cursor.execute("""
+                        SELECT account, room_id, title, startTime, endTime, duration,
+                               pcu, acu, earnScore, fansEarnScore, nonFansEarnScore, firstEarnScore,
+                               consumeUcnt, fansConsumeUcnt, nonFansConsumeUcnt, firstConsumeUcnt,
+                               expectedTotalIncome, showUcnt, watchUcnt, fansWatchUcnt, nonFansWatchUcnt,
+                               followUcnt, unfollowUcnt, joinFansClubUcnt,
+                               avgWatchDuration, fansAvgWatchDuration, nonFansAvgWatchDuration,
+                               commentUcnt, fansCommentUcnt, nonFansCommentUcnt,
+                               likeCnt, fansLikeCnt, nonFansLikeCnt,
+                               shareCnt, fansShareCnt, nonFansShareCnt,
+                               fansInGroup, fansOutGroup,
+                               watchURate, followURate, commentURate, consumeURate,
+                               fansWatchURate, fansCommentURate, fansLikeRate, fansShareRate, fansConsumeURate, fansInGroupRate,
+                               created_at
+                        FROM douyin_creator_live_overview
+                        WHERE startTime > %s
+                        ORDER BY startTime DESC
+                    """, (local_max_time,))
+                rows = remote_cursor.fetchall()
+            finally:
+                remote_cursor.close()
+        finally:
+            remote_conn.close()
 
         # 批量插入本地数据库
         count = 0
@@ -237,15 +240,14 @@ def _insert_live_batch(batch: list) -> None:
         batch
     )
 @router.post("/api/operation/online-import-video")
-async def online_import_video_data(
+def online_import_video_data(
     request: Request,
-    _: dict = Depends(security.require_permission("admin-api"))
+    session: dict = Depends(security.require_permission("admin-api"))
 ) -> dict:
     """从远程数据库在线导入短视频数据."""
     if not _has_remote_db_config():
         return {"ok": False, "error": "远程数据库未配置"}
 
-    session = security.require_auth(request)
     username = session.get("username")
     ip = get_client_ip(request)
 
@@ -262,31 +264,34 @@ async def online_import_video_data(
         
         # 连接远程数据库
         remote_conn = _get_remote_db_connection()
-        remote_cursor = remote_conn.cursor()
-
-        # 查询远程短视频数据（匹配远程表实际字段）
-        if is_full_import:
-            remote_cursor.execute("""
-                SELECT account, id, video_title, publish_time, genre,
-                       play_count, like_count, comment_count, share_count,
-                       completion_rate, five_second_completion_rate, two_second_bounce_rate,
-                       fan_increment, created_at
-                FROM douyin_video_list
-                ORDER BY publish_time DESC
-            """)
-        else:
-            remote_cursor.execute("""
-                SELECT account, id, video_title, publish_time, genre,
-                       play_count, like_count, comment_count, share_count,
-                       completion_rate, five_second_completion_rate, two_second_bounce_rate,
-                       fan_increment, created_at
-                FROM douyin_video_list
-                WHERE publish_time > %s
-                ORDER BY publish_time DESC
-            """, (local_max_time,))
-        rows = remote_cursor.fetchall()
-        remote_cursor.close()
-        remote_conn.close()
+        try:
+            remote_cursor = remote_conn.cursor()
+            try:
+                # 查询远程短视频数据（匹配远程表实际字段）
+                if is_full_import:
+                    remote_cursor.execute("""
+                        SELECT account, id, video_title, publish_time, genre,
+                               play_count, like_count, comment_count, share_count,
+                               completion_rate, five_second_completion_rate, two_second_bounce_rate,
+                               fan_increment, created_at
+                        FROM douyin_video_list
+                        ORDER BY publish_time DESC
+                    """)
+                else:
+                    remote_cursor.execute("""
+                        SELECT account, id, video_title, publish_time, genre,
+                               play_count, like_count, comment_count, share_count,
+                               completion_rate, five_second_completion_rate, two_second_bounce_rate,
+                               fan_increment, created_at
+                        FROM douyin_video_list
+                        WHERE publish_time > %s
+                        ORDER BY publish_time DESC
+                    """, (local_max_time,))
+                rows = remote_cursor.fetchall()
+            finally:
+                remote_cursor.close()
+        finally:
+            remote_conn.close()
 
         # 批量插入本地数据库（远程字段映射到本地表）
         count = 0
@@ -366,15 +371,14 @@ def _insert_video_batch(batch: list) -> None:
         batch
     )
 @router.post("/api/operation/online-import-customer-profiles")
-async def online_import_customer_profiles(
+def online_import_customer_profiles(
     request: Request,
-    _: dict = Depends(security.require_permission("admin-api"))
+    session: dict = Depends(security.require_permission("admin-api"))
 ) -> dict:
     """从远程数据库在线导入客户档案数据（从 rank_watch 字段解析）."""
     if not _has_remote_db_config():
         return {"ok": False, "error": "远程数据库未配置"}
 
-    session = security.require_auth(request)
     username = session.get("username")
     ip = get_client_ip(request)
 
@@ -383,19 +387,22 @@ async def online_import_customer_profiles(
         
         # 连接远程数据库
         remote_conn = _get_remote_db_connection()
-        remote_cursor = remote_conn.cursor()
-
-        # 直接查询数据（不排序，避免缓冲区溢出）
-        remote_cursor.execute("""
-            SELECT account, room_id, rank_watch, rank_like, rank_first, created_at
-            FROM douyin_creator_live_room_analytics_data
-            WHERE (rank_watch IS NOT NULL AND rank_watch != '')
-               OR (rank_like IS NOT NULL AND rank_like != '')
-               OR (rank_first IS NOT NULL AND rank_first != '')
-        """)
-        rows = remote_cursor.fetchall()
-        remote_cursor.close()
-        remote_conn.close()
+        try:
+            remote_cursor = remote_conn.cursor()
+            try:
+                # 直接查询数据（不排序，避免缓冲区溢出）
+                remote_cursor.execute("""
+                    SELECT account, room_id, rank_watch, rank_like, rank_first, created_at
+                    FROM douyin_creator_live_room_analytics_data
+                    WHERE (rank_watch IS NOT NULL AND rank_watch != '')
+                       OR (rank_like IS NOT NULL AND rank_like != '')
+                       OR (rank_first IS NOT NULL AND rank_first != '')
+                """)
+                rows = remote_cursor.fetchall()
+            finally:
+                remote_cursor.close()
+        finally:
+            remote_conn.close()
 
         # 解析 rank_watch 数据并聚合客户档案
         import json
@@ -539,15 +546,14 @@ def _insert_customer_profiles_batch(batch: list) -> None:
         batch
     )
 @router.post("/api/operation/online-import-customer-sessions")
-async def online_import_customer_sessions(
+def online_import_customer_sessions(
     request: Request,
-    _: dict = Depends(security.require_permission("admin-api"))
+    session: dict = Depends(security.require_permission("admin-api"))
 ) -> dict:
     """从远程数据库在线导入客户会话数据（从 rank_watch 字段解析）."""
     if not _has_remote_db_config():
         return {"ok": False, "error": "远程数据库未配置"}
 
-    session = security.require_auth(request)
     username = session.get("username")
     ip = get_client_ip(request)
 
@@ -564,30 +570,33 @@ async def online_import_customer_sessions(
         
         # 连接远程数据库
         remote_conn = _get_remote_db_connection()
-        remote_cursor = remote_conn.cursor()
-
-        # 构建查询：全量导入不加时间条件，增量导入只查比本地最新时间更新的数据
-        # 直接查询数据（不排序，避免缓冲区溢出）
-        if is_full_import:
-            remote_cursor.execute("""
-                SELECT account, room_id, rank_watch, rank_like, rank_first, created_at
-                FROM douyin_creator_live_room_analytics_data
-                WHERE (rank_watch IS NOT NULL AND rank_watch != '')
-                   OR (rank_like IS NOT NULL AND rank_like != '')
-                   OR (rank_first IS NOT NULL AND rank_first != '')
-            """)
-        else:
-            remote_cursor.execute("""
-                SELECT account, room_id, rank_watch, rank_like, rank_first, created_at
-                FROM douyin_creator_live_room_analytics_data
-                WHERE created_at > %s
-                  AND ((rank_watch IS NOT NULL AND rank_watch != '')
-                   OR (rank_like IS NOT NULL AND rank_like != '')
-                   OR (rank_first IS NOT NULL AND rank_first != ''))
-            """, (local_max_time,))
-        rows = remote_cursor.fetchall()
-        remote_cursor.close()
-        remote_conn.close()
+        try:
+            remote_cursor = remote_conn.cursor()
+            try:
+                # 构建查询：全量导入不加时间条件，增量导入只查比本地最新时间更新的数据
+                # 直接查询数据（不排序，避免缓冲区溢出）
+                if is_full_import:
+                    remote_cursor.execute("""
+                        SELECT account, room_id, rank_watch, rank_like, rank_first, created_at
+                        FROM douyin_creator_live_room_analytics_data
+                        WHERE (rank_watch IS NOT NULL AND rank_watch != '')
+                           OR (rank_like IS NOT NULL AND rank_like != '')
+                           OR (rank_first IS NOT NULL AND rank_first != '')
+                    """)
+                else:
+                    remote_cursor.execute("""
+                        SELECT account, room_id, rank_watch, rank_like, rank_first, created_at
+                        FROM douyin_creator_live_room_analytics_data
+                        WHERE created_at > %s
+                          AND ((rank_watch IS NOT NULL AND rank_watch != '')
+                           OR (rank_like IS NOT NULL AND rank_like != '')
+                           OR (rank_first IS NOT NULL AND rank_first != ''))
+                    """, (local_max_time,))
+                rows = remote_cursor.fetchall()
+            finally:
+                remote_cursor.close()
+        finally:
+            remote_conn.close()
 
         # 解析三个榜单数据生成客户会话记录
         import json
@@ -701,19 +710,19 @@ def _insert_customer_sessions_batch(batch: list) -> None:
         batch
     )
 @router.post("/api/operation/online-import-all")
-async def online_import_all_data(
+def online_import_all_data(
     request: Request,
-    _: dict = Depends(security.require_permission("admin-api"))
+    session: dict = Depends(security.require_permission("admin-api"))
 ) -> dict:
     """一键在线导入所有数据（直播+短视频+客户档案+客户会话）."""
     if not _has_remote_db_config():
         return {"ok": False, "error": "远程数据库未配置"}
 
     # 调用四个导入接口
-    live_result = await online_import_live_data(request, _)
-    video_result = await online_import_video_data(request, _)
-    profile_result = await online_import_customer_profiles(request, _)
-    session_result = await online_import_customer_sessions(request, _)
+    live_result = online_import_live_data(request, session)
+    video_result = online_import_video_data(request, session)
+    profile_result = online_import_customer_profiles(request, session)
+    session_result = online_import_customer_sessions(request, session)
 
     live_count = live_result.get("count", 0) if live_result.get("ok") else 0
     video_count = video_result.get("count", 0) if video_result.get("ok") else 0

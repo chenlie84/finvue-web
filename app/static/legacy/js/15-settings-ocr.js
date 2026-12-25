@@ -147,7 +147,7 @@ async function loadPromptPreset() {
   if (!presetId) return;
 
   try {
-    const response = await apiFetch(`/api/prompts/${presetId}`);
+    const response = await apiFetch(`/api/prompts/${encodeURIComponent(presetId)}`);
     const data = await response.json();
     if (!data.ok) throw new Error(data.error || "获取提示词失败");
 
@@ -179,8 +179,10 @@ async function loadPromptPreset() {
 
     showToast(`已加载提示词预设：${prompt.name}`);
 
-    // 自动保存预设选择
-    await savePromptPresetSelection(presetId);
+    // 仅管理员保存为全站默认预设，普通用户仅在当前会话内生效
+    if (typeof isAdmin === "function" && isAdmin()) {
+      await savePromptPresetSelection(presetId);
+    }
 
     // 更新任务下拉框选中状态
     renderTaskPresetButtons();

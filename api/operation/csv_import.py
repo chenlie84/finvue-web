@@ -257,15 +257,14 @@ def _import_live_csv(content: str) -> dict:
             room_ids
         )
 
-        # 插入新数据
-        cols = list(records[0].keys())
-        col_names = ", ".join(cols)
+        # 插入新数据（取所有行字段并集，并加反引号保护列标识符）
+        cols = list(dict.fromkeys(k for rec in records for k in rec.keys()))
+        col_names = ", ".join(f"`{c}`" for c in cols)
         placeholders = ", ".join(["%s"] * len(cols))
         sql = f"INSERT INTO finvue_operation_live_stats ({col_names}) VALUES ({placeholders})"
 
-        for rec in records:
-            values = [rec.get(c) for c in cols]
-            cur.execute(sql, values)
+        rows_values = [[rec.get(c) for c in cols] for rec in records]
+        cur.executemany(sql, rows_values)
 
         cur.close()
     finally:
@@ -328,14 +327,13 @@ def _import_video_csv(content: str) -> dict:
                     (rec["account"], rec["title"], rec.get("publish_time"))
                 )
 
-        cols = list(records[0].keys())
-        col_names = ", ".join(cols)
+        cols = list(dict.fromkeys(k for rec in records for k in rec.keys()))
+        col_names = ", ".join(f"`{c}`" for c in cols)
         placeholders = ", ".join(["%s"] * len(cols))
         sql = f"INSERT INTO finvue_operation_video_stats ({col_names}) VALUES ({placeholders})"
 
-        for rec in records:
-            values = [rec.get(c) for c in cols]
-            cur.execute(sql, values)
+        rows_values = [[rec.get(c) for c in cols] for rec in records]
+        cur.executemany(sql, rows_values)
 
         cur.close()
     finally:

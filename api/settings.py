@@ -7,6 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import Response
 
+import config
 import security
 import store
 from api import feishu as feishu_api
@@ -313,12 +314,31 @@ def _mask_settings(settings: dict) -> dict:
             item["hasApiKey"] = True
         return item
 
-    masked = []
-    for provider in settings.get("aiProviders") or []:
-        if isinstance(provider, dict):
-            masked.append(mask_provider(provider))
-    defaults = {**store.DEFAULT_SETTINGS, "aiProviders": [mask_provider(item) for item in store.DEFAULT_SETTINGS.get("aiProviders") or [] if isinstance(item, dict)]}
-    return {**settings, "aiProviders": masked, "defaults": defaults}
+    masked = [
+        mask_provider(provider)
+        for provider in (settings.get("aiProviders") or [])
+        if isinstance(provider, dict)
+    ]
+    defaults = {
+        **store.DEFAULT_SETTINGS,
+        "aiProviders": [
+            mask_provider(item)
+            for item in (store.DEFAULT_SETTINGS.get("aiProviders") or [])
+            if isinstance(item, dict)
+        ],
+    }
+    result = {**settings, "aiProviders": masked, "defaults": defaults}
+    if isinstance(settings.get("userAiSettings"), dict):
+        user_ai = settings["userAiSettings"]
+        result["userAiSettings"] = {
+            **user_ai,
+            "aiProviders": [
+                mask_provider(item)
+                for item in (user_ai.get("aiProviders") or [])
+                if isinstance(item, dict)
+            ],
+        }
+    return result
 
 
 # ============================================
@@ -342,8 +362,8 @@ def get_prompt_content(prompt_id: str, session: dict = Depends(security.require_
 
 
 @router.put("/api/settings/prompt")
-async def set_prompt_preset(request: Request, session: dict = Depends(security.require_auth)) -> dict:
-    """切换提示词预设."""
+async def set_prompt_preset(request: Request, session: dict = Depends(security.require_admin)) -> dict:
+    """切换全站提示词预设（仅管理员）."""
     body = await request.json()
     preset_id = body.get("presetId")
     
@@ -400,6 +420,8 @@ async def import_config_bundle(
     session: dict = Depends(security.require_admin),
 ) -> dict:
     content = await file.read()
+    if len(content) > config.MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="配置文件过大")
     try:
         current_ai = store.get_settings()
         existing_ai_by_id = {p.get("id"): p for p in current_ai.get("aiProviders") or [] if isinstance(p, dict) and p.get("id")}
@@ -511,6 +533,8 @@ async def import_ai_config(
     _: dict = Depends(security.require_admin),
 ) -> dict:
     content = await file.read()
+    if len(content) > config.MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="配置文件过大")
     current = store.get_settings()
     existing_by_id = {p.get("id"): p for p in current.get("aiProviders") or [] if isinstance(p, dict) and p.get("id")}
     try:
@@ -545,13 +569,26 @@ async def put_settings(request: Request, session: dict = Depends(security.requir
                 continue
             existing = current_by_id.get(provider.get("id")) or {}
             item = {**existing, **provider}
+            base_url = str(item.get("baseUrl") or item.get("url") or "").strip()
+            if base_url:
+                try:
+                    security.validate_outbound_url(base_url, allow_private=False)
+                except ValueError as exc:
+                    raise HTTPException(status_code=400, detail=f"AI 路由地址不合法：{exc}") from exc
             if item.get("apiKey") == "********":
                 item["apiKey"] = existing.get("apiKey", "")
             providers.append(item)
         saved = store.save_user_ai_settings(session.get("username", ""), {"aiProviders": providers})
         settings = store.get_effective_settings(session.get("username"))
         masked = _mask_settings(settings)
-        return {**masked, "settings": masked, "userAiSettings": saved}
+        masked_user_ai = {
+            **saved,
+            "aiProviders": [
+                {**p, "apiKey": "********", "hasApiKey": True} if isinstance(p, dict) and p.get("apiKey") else p
+                for p in (saved.get("aiProviders") or [])
+            ],
+        }
+        return {**masked, "settings": masked, "userAiSettings": masked_user_ai}
 
     current = store.get_settings()
     providers = []

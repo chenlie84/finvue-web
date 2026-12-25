@@ -22,12 +22,19 @@ router = APIRouter()
 MASKED_API_KEY = "********"
 
 
-def _resolve_saved_provider_api_key(provider_id: str, session: dict) -> str:
+def _resolve_saved_provider_api_key(provider_id: str, session: dict, base_url: str = "", api_format: str = "finvue") -> str:
     if not provider_id:
         return ""
     settings = store.get_settings() if session.get("role") == "admin" else store.get_effective_settings(session.get("username"))
+    requested_url = ai_router.normalize_provider_url(base_url, api_format)
     for provider in settings.get("aiProviders") or []:
         if isinstance(provider, dict) and str(provider.get("id") or "") == str(provider_id):
+            saved_url = ai_router.normalize_provider_url(
+                str(provider.get("baseUrl") or provider.get("url") or ""),
+                str(provider.get("apiFormat") or api_format or "finvue"),
+            )
+            if requested_url and saved_url and requested_url != saved_url:
+                raise HTTPException(status_code=400, detail="修改上游地址后请重新输入 API Key，不能复用已保存路由的密钥")
             return str(provider.get("apiKey") or "").strip()
     return ""
 
@@ -65,17 +72,22 @@ async def openai_compatible_chat(request: Request, session: dict = Depends(secur
         "model": body.get("model", ""),
     }
 
-    # 检查是否有内联 API Key
+    # 检查是否有内联 API Key / Base URL
+    inline_url = str(body.get("baseUrl") or "").strip()
+    if inline_url:
+        try:
+            security.validate_outbound_url(inline_url, allow_private=(session.get("role") == "admin"))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=f"AI 路由地址不合法：{exc}") from exc
+        payload["baseUrl"] = inline_url
     if body.get("apiKey"):
         payload["apiKey"] = body.get("apiKey")
-    if body.get("baseUrl"):
-        payload["baseUrl"] = body.get("baseUrl")
     for key in ("apiFormat", "apiKeyPlacement", "useProxy"):
         if key in body:
             payload[key] = body.get(key)
 
     try:
-        result = ai_router.generate(payload, username=session.get("username"))
+        result = await run_in_threadpool(partial(ai_router.generate, payload, username=session.get("username")))
         return {
             "id": f"chatcmpl-{hash(user_prompt) % 1000000}",
             "object": "chat.completion",
@@ -139,20 +151,25 @@ async def anthropic_compatible_messages(request: Request, session: dict = Depend
         "model": model,
     }
 
-    # 检查是否有内联 API Key
+    # 检查是否有内联 API Key / Base URL
+    inline_url = str(body.get("base_url") or "").strip()
+    if inline_url:
+        try:
+            security.validate_outbound_url(inline_url, allow_private=(session.get("role") == "admin"))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=f"AI 路由地址不合法：{exc}") from exc
+        payload["baseUrl"] = inline_url
     if body.get("api_key"):
         payload["apiKey"] = body.get("api_key")
-    if body.get("base_url"):
-        payload["baseUrl"] = body.get("base_url")
     for key in ("apiFormat", "apiKeyPlacement", "useProxy"):
         if key in body:
             payload[key] = body.get(key)
 
-    # Anthropic 需要 max_tokens
-    max_tokens = body.get("max_tokens", 4096)
+    if body.get("max_tokens") is not None:
+        payload["maxOutputTokens"] = body.get("max_tokens")
 
     try:
-        result = ai_router.generate(payload, username=session.get("username"))
+        result = await run_in_threadpool(partial(ai_router.generate, payload, username=session.get("username")))
         markdown = result.get("markdown", "")
 
         return {
@@ -193,8 +210,15 @@ async def test_ai_provider(request: Request, session: dict = Depends(security.re
 
     if not base_url:
         return {"success": False, "error": "请填写上游地址"}
+    try:
+        security.validate_outbound_url(base_url, allow_private=(session.get("role") == "admin"))
+    except ValueError as exc:
+        return {"success": False, "error": f"上游地址不合法：{exc}"}
     if api_key == MASKED_API_KEY:
-        api_key = _resolve_saved_provider_api_key(str(body.get("id") or ""), session)
+        try:
+            api_key = _resolve_saved_provider_api_key(str(body.get("id") or ""), session, base_url=base_url, api_format=api_format)
+        except HTTPException as exc:
+            return {"success": False, "error": str(exc.detail)}
 
     if not api_key:
         return {"success": False, "error": "请填写 API Key"}
@@ -235,7 +259,10 @@ async def test_ai_provider(request: Request, session: dict = Depends(security.re
     proxies = {"http": proxy, "https": proxy} if proxy else None
 
     try:
-        response = req.post(request_url, headers=headers, json=payload, timeout=30, proxies=proxies)
+        request_url = security.validate_outbound_url(request_url, allow_private=(session.get("role") == "admin"))
+        response = await run_in_threadpool(
+            partial(req.post, request_url, headers=headers, json=payload, timeout=30, proxies=proxies)
+        )
         content_type = response.headers.get("content-type", "")
         if "text/html" in content_type:
             return {
@@ -385,7 +412,7 @@ async def generate_stream(request: Request, session: dict = Depends(security.req
 @router.post("/api/analysis-persist")
 async def persist_analysis(request: Request, session: dict = Depends(security.require_permission("live"))) -> dict:
     body = await request.json()
-    return store.persist_analysis_bundle(body, created_by=str(session.get("username") or ""))
+    return await run_in_threadpool(partial(store.persist_analysis_bundle, body, created_by=str(session.get("username") or "")))
 
 
 @router.post("/api/export-plugin")
@@ -399,13 +426,15 @@ async def export_report_pdf(request: Request, _: dict = Depends(security.require
     body = await request.json()
     file_name = pdf_export.safe_pdf_filename(str(body.get("fileName") or body.get("filename") or "finvue-report"))
     try:
-        data = pdf_export.render_pdf_bytes(str(body.get("html") or ""))
+        data = await run_in_threadpool(pdf_export.render_pdf_bytes, str(body.get("html") or ""))
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     headers = {"Content-Disposition": f'attachment; filename="{file_name}.pdf"'}
     if config.has_ceph_config():
         try:
-            uploaded = object_storage.upload_bytes(data, file_name=f"{file_name}.pdf", prefix=config.CEPH_KEY_PREFIX, content_type="application/pdf")
+            uploaded = await run_in_threadpool(
+                partial(object_storage.upload_bytes, data, file_name=f"{file_name}.pdf", prefix=config.CEPH_KEY_PREFIX, content_type="application/pdf")
+            )
             headers["X-FinVue-S3-Key"] = uploaded.get("key", "")
             headers["X-FinVue-S3-Url"] = uploaded.get("url", "")
         except Exception as exc:

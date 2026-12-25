@@ -112,7 +112,33 @@ def _build_full_anchor(row: dict) -> dict:
 @router.get("/api/sop/anchors")
 def list_anchors(_: dict = Depends(security.require_permission("sop"))) -> dict:
     rows = db.fetch_all("SELECT * FROM finvue_sop_anchors ORDER BY created_at DESC")
-    return {"anchors": [_build_full_anchor(row) for row in rows]}
+    if not rows:
+        return {"anchors": []}
+    progress_rows = db.fetch_all(
+        """
+        SELECT anchor_name, week, action_index, sub_index, child_index, checked, note, updated_at
+        FROM finvue_sop_action_progress
+        ORDER BY anchor_name, week, action_index, sub_index, child_index
+        """
+    )
+    completion_rows = db.fetch_all(
+        "SELECT anchor_name, week, completed_at FROM finvue_sop_week_completion"
+    )
+    progress_by_anchor: dict[str, list[dict]] = {}
+    for item in progress_rows:
+        progress_by_anchor.setdefault(item["anchor_name"], []).append(_progress_to_response(item))
+    completions_by_anchor: dict[str, dict[str, str]] = {}
+    for item in completion_rows:
+        completions_by_anchor.setdefault(item["anchor_name"], {})[str(item["week"])] = _iso(item["completed_at"])
+
+    anchors = []
+    for row in rows:
+        payload = _anchor_to_response(row)
+        name = row["anchor_name"]
+        payload["progress"] = progress_by_anchor.get(name, [])
+        payload["weekCompletions"] = completions_by_anchor.get(name, {})
+        anchors.append(payload)
+    return {"anchors": anchors}
 
 
 @router.get("/api/sop/options")

@@ -17,8 +17,7 @@ def enqueue_job(job_type: str, payload: dict[str, Any]) -> dict[str, Any]:
         (job_id, job_type, _json(payload or {})),
     )
     return get_job(job_id) or {"id": job_id, "type": job_type, "status": "queued", "progress": 0}
-def get_job(job_id: str) -> dict[str, Any] | None:
-    row = db.fetch_one("SELECT * FROM finvue_jobs WHERE id = %s", (job_id,))
+def _row_to_job(row: dict[str, Any] | None) -> dict[str, Any] | None:
     if not row:
         return None
     result = parse_json(row.get("result"), None)
@@ -43,6 +42,13 @@ def get_job(job_id: str) -> dict[str, Any] | None:
         "finishedAt": iso(row.get("finished_at")),
         "updatedAt": iso(row.get("updated_at")),
     }
+
+
+def get_job(job_id: str) -> dict[str, Any] | None:
+    row = db.fetch_one("SELECT * FROM finvue_jobs WHERE id = %s", (job_id,))
+    return _row_to_job(row)
+
+
 def list_jobs(page: int = 1, page_size: int = 20, status: str = "") -> dict[str, Any]:
     page, page_size = paginate(page, page_size)
     where = ""
@@ -52,10 +58,10 @@ def list_jobs(page: int = 1, page_size: int = 20, status: str = "") -> dict[str,
         args = (status,)
     total = db.fetch_one(f"SELECT COUNT(*) AS count FROM finvue_jobs {where}", args)["count"]
     rows = db.fetch_all(
-        f"SELECT id FROM finvue_jobs {where} ORDER BY created_at DESC LIMIT %s OFFSET %s",
+        f"SELECT * FROM finvue_jobs {where} ORDER BY created_at DESC LIMIT %s OFFSET %s",
         (*args, page_size, (page - 1) * page_size),
     )
-    return {"jobs": [get_job(row["id"]) for row in rows], "total": total, "page": page, "pageSize": page_size}
+    return {"jobs": [job for job in (_row_to_job(row) for row in rows) if job], "total": total, "page": page, "pageSize": page_size}
 def update_job(job_id: str, **fields: Any) -> None:
     allowed = {"status", "progress", "result", "error", "attempts", "started_at", "finished_at"}
     parts: list[str] = []
@@ -78,7 +84,10 @@ def retry_job(job_id: str) -> dict[str, Any] | None:
 def claim_next_job() -> dict[str, Any] | None:
     job_id = ""
     with db.cursor() as cur:
-        cur.execute("SELECT id FROM finvue_jobs WHERE status = 'queued' ORDER BY created_at ASC LIMIT 1 FOR UPDATE")
+        try:
+            cur.execute("SELECT id FROM finvue_jobs WHERE status = 'queued' ORDER BY created_at ASC LIMIT 1 FOR UPDATE SKIP LOCKED")
+        except Exception:
+            cur.execute("SELECT id FROM finvue_jobs WHERE status = 'queued' ORDER BY created_at ASC LIMIT 1 FOR UPDATE")
         row = cur.fetchone()
         if not row:
             return None

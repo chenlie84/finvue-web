@@ -18,8 +18,10 @@ def get_logs_api(
     _: dict = Depends(security.require_permission("admin-api"))
 ) -> dict:
     """获取操作日志列表."""
+    limit = max(1, min(int(limit or 100), 500))
+    offset = max(0, int(offset or 0))
     logs = logger.get_logs(
-        limit=min(limit, 500),
+        limit=limit,
         offset=offset,
         action_type=action_type,
         module=module,
@@ -32,14 +34,10 @@ def get_logs_api(
         status=status,
     )
     
-    # 格式化日志
+    # 格式化日志（不把管理员自己的 IP 回填进历史空 IP 日志）
     formatted_logs = []
     for log in logs:
-        # 获取IP地址
         ip = log.get("request_ip") or ""
-        if not ip:
-            forwarded = request.headers.get("X-Forwarded-For", "")
-            ip = forwarded.split(",")[0].strip() if forwarded else request.client.host if request.client else ""
         
         formatted_logs.append({
             "id": log.get("id"),
@@ -73,12 +71,13 @@ def get_logs_api(
 def clear_logs_api(
     request: Request,
     days: int = 30,
-    _: dict = Depends(security.require_permission("admin-api"))
+    session: dict = Depends(security.require_permission("admin-api"))
 ) -> dict:
     """清理旧日志（保留最近N天）."""
     import db
     from datetime import datetime, timedelta
     
+    days = max(1, int(days or 30))
     cutoff = datetime.now() - timedelta(days=days)
     cutoff_str = cutoff.strftime("%Y-%m-%d %H:%M:%S")
     
@@ -88,7 +87,6 @@ def clear_logs_api(
     )
     
     # 记录清理操作
-    session = security.require_auth(request)
     logger.log_action(
         action_type="delete",
         module="logs",

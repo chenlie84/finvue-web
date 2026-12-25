@@ -1104,10 +1104,10 @@
       const days = getDaysInTraining(anchor);
       if (anchor.warning) {
         trainingWarnEl.className = "warn-banner";
-        trainingWarnEl.innerHTML = `时间预警：<strong>${anchor.anchorName}</strong> 已培训 <strong>${days} 天</strong>，超过标准 4 周。当前仍停留在 <strong>第 ${anchor.currentWeek} 周</strong>，请尽快处理卡点：<strong>${escapeHtml(anchor.currentBlocker)}</strong>。`;
+        trainingWarnEl.innerHTML = `时间预警：<strong>${escapeHtml(anchor.anchorName)}</strong> 已培训 <strong>${days} 天</strong>，超过标准 4 周。当前仍停留在 <strong>第 ${anchor.currentWeek} 周</strong>，请尽快处理卡点：<strong>${escapeHtml(anchor.currentBlocker)}</strong>。`;
       } else {
         trainingWarnEl.className = "info-banner";
-        trainingWarnEl.innerHTML = `当前主播：<strong>${anchor.anchorName}</strong> ｜ 培训 <strong>${days} 天</strong> ｜ 当前在 <strong>第 ${anchor.currentWeek} 周</strong>。若本周未达标，动作会继续循环，不会自动推进。`;
+        trainingWarnEl.innerHTML = `当前主播：<strong>${escapeHtml(anchor.anchorName)}</strong> ｜ 培训 <strong>${days} 天</strong> ｜ 当前在 <strong>第 ${anchor.currentWeek} 周</strong>。若本周未达标，动作会继续循环，不会自动推进。`;
       }
     }
 

@@ -7,9 +7,11 @@ import uuid
 from typing import Any, Dict, List, Optional
 
 import ai_router
+import config
 import db
 import security
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 
 router = APIRouter()
@@ -323,19 +325,20 @@ async def send_message(request: Request, session: dict = Depends(security.requir
     if not chat_session:
         raise HTTPException(status_code=404, detail="会话不存在")
     
+    # 先检查是否首轮对话及历史上下文（避免插入当前消息后 len(history) 恒 >= 1）
+    prior_history_sql = """
+        SELECT role, content FROM finvue_ai_chat_messages
+        WHERE session_id = %s
+        ORDER BY created_at ASC
+    """
+    history = db.fetch_all(prior_history_sql, (session_id,))
+    is_first_turn = len(history) == 0
+
     # 保存用户消息
     db.execute("""
         INSERT INTO finvue_ai_chat_messages (session_id, role, content)
         VALUES (%s, 'user', %s)
     """, (session_id, user_message))
-    
-    # 获取历史消息构建上下文
-    history_sql = """
-        SELECT role, content FROM finvue_ai_chat_messages
-        WHERE session_id = %s
-        ORDER BY created_at ASC
-    """
-    history = db.fetch_all(history_sql, (session_id,))
     
     # 构建系统提示词
     system_prompt = body.get("systemPrompt") or chat_session.get("system_prompt") or ""
@@ -378,7 +381,7 @@ async def send_message(request: Request, session: dict = Depends(security.requir
                 context_parts.append(f"{role}: {content}")
             payload["userPrompt"] = f"【对话历史】\n" + "\n".join(context_parts) + f"\n\n【当前问题】\n{user_message}"
         
-        result = ai_router.generate(payload, username=username)
+        result = await asyncio.to_thread(ai_router.generate, payload, username=username)
         ai_response = result.get("markdown", "")
         
     except Exception as e:
@@ -390,8 +393,8 @@ async def send_message(request: Request, session: dict = Depends(security.requir
         VALUES (%s, 'assistant', %s, %s)
     """, (session_id, ai_response, body.get("model", "")))
     
-    # 更新会话标题（如果是第一条消息）
-    if len(history) == 0:
+    # 更新会话标题（仅首轮消息）
+    if is_first_turn:
         title = user_message[:30] + ("..." if len(user_message) > 30 else "")
         db.execute("UPDATE finvue_ai_chat_sessions SET title = %s WHERE session_id = %s", (title, session_id))
     
@@ -424,7 +427,25 @@ async def stream_message(request: Request, session: dict = Depends(security.requ
             INSERT INTO finvue_ai_chat_sessions (session_id, title, system_prompt, created_by)
             VALUES (%s, %s, %s, %s)
         """, (session_id, "新对话", body.get("systemPrompt", ""), username))
-    
+
+    # 验证会话属于当前用户（防止 IDOR 篡改他人会话）
+    chat_session = db.fetch_one(
+        "SELECT session_id, system_prompt FROM finvue_ai_chat_sessions WHERE session_id = %s AND created_by = %s AND is_deleted = 0",
+        (session_id, username),
+    )
+    if not chat_session:
+        raise HTTPException(status_code=404, detail="会话不存在")
+
+    history = db.fetch_all(
+        """
+        SELECT role, content FROM finvue_ai_chat_messages
+        WHERE session_id = %s
+        ORDER BY created_at ASC
+        """,
+        (session_id,),
+    )
+    is_first_turn = len(history) == 0
+
     # 保存用户消息
     db.execute("""
         INSERT INTO finvue_ai_chat_messages (session_id, role, content)
@@ -432,7 +453,7 @@ async def stream_message(request: Request, session: dict = Depends(security.requ
     """, (session_id, user_message))
     
     # 构建提示词
-    system_prompt = body.get("systemPrompt", "")
+    system_prompt = body.get("systemPrompt") or chat_session.get("system_prompt") or ""
     knowledge_context = ""
     kb_id = body.get("knowledgeBaseId")
     if kb_id:
@@ -452,42 +473,55 @@ async def stream_message(request: Request, session: dict = Depends(security.requ
             kb = db.fetch_one(kb_sql, (kb_id, username))
             if kb and kb.get("content"):
                 knowledge_context = f"\n\n【知识库内容】\n{kb['content']}\n"
+
+    prompt_text = user_message
+    if history:
+        context_parts = [f"{msg.get('role', 'user')}: {msg.get('content', '')}" for msg in history[-10:]]
+        prompt_text = "【对话历史】\n" + "\n".join(context_parts) + f"\n\n【当前问题】\n{user_message}"
     
     def events():
-        full_response = ""
+        full_response_parts: list[str] = []
         try:
             payload = {
                 "systemPrompt": system_prompt + knowledge_context,
-                "userPrompt": user_message,
+                "userPrompt": prompt_text,
                 "model": body.get("model", ""),
             }
-            
-            result = ai_router.generate(payload, username=username)
-            ai_response = result.get("markdown", "")
-            
-            # 流式输出
-            for i in range(0, len(ai_response), 50):
-                chunk = ai_response[i:i + 50]
-                full_response += chunk
-                yield f"data: {json.dumps({'type': 'chunk', 'content': chunk}, ensure_ascii=False)}\n\n"
-            
+            for raw_line in ai_router.generate_stream_events(payload, username=username):
+                try:
+                    evt = json.loads(raw_line)
+                except Exception:
+                    continue
+                etype = evt.get("type")
+                if etype == "chunk":
+                    chunk = str(evt.get("content") or evt.get("delta") or "")
+                    if chunk:
+                        full_response_parts.append(chunk)
+                        yield f"data: {json.dumps({'type': 'chunk', 'content': chunk}, ensure_ascii=False)}\n\n"
+                elif etype == "error":
+                    yield f"data: {json.dumps({'type': 'error', 'message': evt.get('error') or '生成失败'}, ensure_ascii=False)}\n\n"
+                    return
+
+            full_response = "".join(full_response_parts)
             # 保存AI回复
             db.execute("""
                 INSERT INTO finvue_ai_chat_messages (session_id, role, content, model)
                 VALUES (%s, 'assistant', %s, %s)
             """, (session_id, full_response, body.get("model", "")))
-            
-            # 更新会话标题
-            title = user_message[:30] + ("..." if len(user_message) > 30 else "")
-            db.execute("UPDATE finvue_ai_chat_sessions SET title = %s WHERE session_id = %s", (title, session_id))
-            
+
+            # 更新会话标题（仅首轮消息）
+            if is_first_turn:
+                title = user_message[:30] + ("..." if len(user_message) > 30 else "")
+                db.execute("UPDATE finvue_ai_chat_sessions SET title = %s WHERE session_id = %s", (title, session_id))
+            db.execute("UPDATE finvue_ai_chat_sessions SET updated_at = NOW() WHERE session_id = %s", (session_id,))
+
             yield f"data: {json.dumps({'type': 'done', 'sessionId': session_id}, ensure_ascii=False)}\n\n"
             
         except Exception as e:
             error_msg = str(e)
             yield f"data: {json.dumps({'type': 'error', 'message': error_msg}, ensure_ascii=False)}\n\n"
     
-    return StreamingResponse(events(), media_type="application/x-ndjson; charset=utf-8")
+    return StreamingResponse(events(), media_type="text/event-stream; charset=utf-8", headers={"Cache-Control": "no-cache"})
 
 
 # ══════════════ 提示词模板管理 ══════════════
@@ -603,10 +637,13 @@ async def upload_knowledge(
     """上传知识库文件"""
     username = session.get("username")
     
-    # 读取文件内容
+    # 读取文件内容并限制体积
     content = await file.read()
     file_size = len(content)
-    file_type = file.filename.split(".")[-1].lower() if "." in file.filename else ""
+    if file_size > config.MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail=f"文件超过限制：{config.MAX_UPLOAD_BYTES} bytes")
+    filename = file.filename or "knowledge.txt"
+    file_type = filename.split(".")[-1].lower() if "." in filename else ""
     
     # 尝试提取文本内容
     text_content = ""
@@ -628,17 +665,22 @@ async def upload_knowledge(
         INSERT INTO finvue_ai_knowledge_base (name, description, file_name, file_type, file_size, content, status, created_by)
         VALUES (%s, %s, %s, %s, %s, %s, 'ready', %s)
     """
-    result = db.execute(sql, (
-        file.filename,
-        "",
-        file.filename,
-        file_type,
-        file_size,
-        content_summary,
-        username
-    ))
-    
-    return {"id": result, "name": file.filename, "status": "ready"}
+    with db.cursor() as cur:
+        cur.execute(
+            sql,
+            (
+                filename,
+                "",
+                filename,
+                file_type,
+                file_size,
+                content_summary,
+                username,
+            ),
+        )
+        inserted_id = cur.lastrowid
+
+    return {"id": inserted_id, "name": filename, "status": "ready"}
 
 
 @router.delete("/api/ai-chat/knowledge/{knowledge_id}")
