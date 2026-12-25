@@ -662,6 +662,42 @@ html[data-theme="dark"] .mx-legend .i2{background:rgba(255,255,255,.2)}
   .cmp-stats b{font-size:19px}
   .cmp-stats span{font-size:9px}
 }
+
+/* ══════════ 融资雷达（实时事件流） ══════════ */
+.fd-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.fd-chips{display:flex;gap:6px;flex-wrap:wrap}
+.fd-chip{padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:none;
+  color:var(--fg2);font-size:11.5px;cursor:pointer;transition:all .14s;white-space:nowrap}
+.fd-chip:hover{color:var(--fg);border-color:var(--fg)}
+.fd-chip.on{background:var(--solid);color:var(--solid-fg);border-color:var(--solid)}
+.fd-chip b{font-weight:600;margin-left:5px;opacity:.7}
+
+.fd-list{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.fd-item{display:grid;grid-template-columns:128px minmax(0,1fr);gap:18px;
+  padding:15px 0;border-bottom:1px solid var(--line2);align-items:start}
+.fd-item:hover{background:var(--hover)}
+.fd-when{font-size:11px;color:var(--fg3);font-family:var(--mono);letter-spacing:0;line-height:1.5;padding-top:2px}
+.fd-when .ago{display:block;font-size:10px;color:var(--fg3);opacity:.75}
+.fd-main{min-width:0}
+.fd-t{font-size:13.5px;color:var(--fg);font-weight:500;letter-spacing:-.012em;line-height:1.45;margin:0}
+.fd-t a{color:inherit;text-decoration:none}
+.fd-t a:hover{text-decoration:underline;text-underline-offset:3px}
+.fd-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.fd-tag{font-size:10.5px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--fg2)}
+.fd-tag.sector{background:var(--color-accent-dim);border-color:transparent;color:var(--color-accent);font-weight:500}
+.fd-tag.round{border-color:var(--fg3)}
+.fd-tag.amt{font-variant-numeric:tabular-nums}
+.fd-inv{margin-top:8px;font-size:11.5px;color:var(--fg2);line-height:1.6}
+.fd-inv b{color:var(--fg);font-weight:500}
+.fd-inv .who{display:inline-block;margin:2px 5px 2px 0;padding:1px 8px;border-radius:999px;
+  background:var(--color-bg-2);border:1px solid var(--line);font-size:10.5px}
+.fd-inv .none{color:var(--fg3)}
+.fd-src{margin-top:7px;font-size:10px;color:var(--fg3)}
+@media (max-width:760px){
+  .fd-item{grid-template-columns:1fr;gap:6px}
+  .fd-when{display:flex;gap:8px;align-items:baseline}
+  .fd-when .ago{display:inline}
+}
 </style>
 <link rel="stylesheet" href="/static/modules/indigo.css?v=104">
 <link rel="stylesheet" href="/static/modules/motion.css?v=20261225a">
@@ -677,6 +713,7 @@ html[data-theme="dark"] .mx-legend .i2{background:rgba(255,255,255,.2)}
     </a>
     <nav class="nav">
       <button data-tab="capital" class="on">资金推演</button>
+      <button data-tab="funding">融资雷达</button>
       <button data-tab="matrix">赛道矩阵</button>
       <button data-tab="map">产业地图</button>
       <button data-tab="funds">机构图谱</button>

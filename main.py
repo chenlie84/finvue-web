@@ -19,6 +19,7 @@ import config
 import migrate
 from api import admin, ai, auth, customers, daily_review, data_collection, files, jobs, libraries, reports, settings, sop, system, logs, ai_chat, hotspot, market, backtest, feishu, venture
 from api import operation as api_operation
+from api import funding as api_funding
 
 
 logger = logging.getLogger(__name__)
@@ -35,6 +36,8 @@ async def lifespan(_: FastAPI):
     feishu_task: asyncio.Task | None = None
     daily_review_stop_event: asyncio.Event | None = None
     daily_review_task: asyncio.Task | None = None
+    funding_stop_event: asyncio.Event | None = None
+    funding_task: asyncio.Task | None = None
     print(f"[lifespan] AUTO_MIGRATE={config.AUTO_MIGRATE}, ENV={config.ENV}, has_mysql={config.has_mysql_config()}")
     if config.IS_PRODUCTION and config.AUTH_SECRET == "dev-only-local-auth-secret":
         logger.critical("[security] AUTH_SECRET is using the development default in production; override it immediately.")
@@ -65,6 +68,9 @@ async def lifespan(_: FastAPI):
         from services.daily_review_scheduler import run_scheduler as run_daily_review_scheduler
         daily_review_stop_event = asyncio.Event()
         daily_review_task = asyncio.create_task(run_daily_review_scheduler(daily_review_stop_event))
+        from services.funding_scheduler import run_scheduler as run_funding_scheduler
+        funding_stop_event = asyncio.Event()
+        funding_task = asyncio.create_task(run_funding_scheduler(funding_stop_event))
     try:
         yield
     finally:
@@ -97,6 +103,13 @@ async def lifespan(_: FastAPI):
             daily_review_task.cancel()
             try:
                 await daily_review_task
+            except asyncio.CancelledError:
+                pass
+        if funding_stop_event and funding_task:
+            funding_stop_event.set()
+            funding_task.cancel()
+            try:
+                await funding_task
             except asyncio.CancelledError:
                 pass
 
@@ -135,6 +148,7 @@ app.include_router(market.router)
 app.include_router(backtest.router)
 app.include_router(feishu.router)
 app.include_router(venture.router)
+app.include_router(api_funding.router)
 
 
 @app.exception_handler(HTTPException)

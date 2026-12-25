@@ -16,13 +16,13 @@
   const API = '/api/venture/overview';
   const WKEY = 'finvue.venture.watch';
   const CKEY = 'finvue.venture.compare';
-  const TABS = ['capital', 'matrix', 'map', 'funds', 'compare', 'timeline', 'chain'];
+  const TABS = ['capital', 'funding', 'matrix', 'map', 'funds', 'compare', 'timeline', 'chain'];
   const CMP_MAX = 4;
 
   const state = {
     data: null, tab: 'capital', cat: 'all', q: '',
     onlyWatch: false, fundId: null, chainId: null, openRow: -1,
-    compare: [], tlProject: null, tlq: '', tlCat: 'all', tlDir: null, capSector: null, mxFund: null, mxSector: null
+    compare: [], tlProject: null, tlq: '', tlCat: 'all', tlDir: null, capSector: null, mxFund: null, mxSector: null, fdSector: 'all', fdDays: 14, fdLoading: false
   };
 
   const $ = (s, r) => (r || document).querySelector(s);
@@ -93,6 +93,180 @@
     try { history.pushState(null, '', '#' + tab); } catch (e) { try { location.hash = tab; } catch (_) {} }
     render();
     window.scrollTo(0, 0);
+  }
+
+  /* ══════════ 融资雷达（实时事件流） ══════════ */
+  // 数据来自后台定时抓取的公开融资资讯（投资界），不是静态 JSON。
+  var FD_SECTORS = ['all', '具身智能 / 机器人', '算力 & 半导体', 'AI 基础模型 & Agent',
+                    'AI 硬件 / 消费电子', '医疗健康', '商业航天', '智能驾驶', '新能源 / 先进制造', '企业服务 / 消费', '其他'];
+  var _fdCache = { events: [], sectors: [], at: 0 };
+
+  function agoText(ts) {
+    if (!ts) return '';
+    var d = new Date(ts.replace(' ', 'T'));
+    if (isNaN(d.getTime())) return '';
+    var m = Math.floor((Date.now() - d.getTime()) / 60000);
+    if (m < 1) return '刚刚';
+    if (m < 60) return m + ' 分钟前';
+    var h = Math.floor(m / 60);
+    if (h < 24) return h + ' 小时前';
+    return Math.floor(h / 24) + ' 天前';
+  }
+
+  function renderFunding() {
+    var head = `
+      <section class="head cmp">
+        <div class="wrap">
+          <div class="cmp-hd">
+            <h1>融资雷达</h1>
+            <p class="cmp-sub">公开融资资讯的实时追踪：谁刚拿了钱、哪一轮、多少、谁投的。数据由后台定时抓取。</p>
+          </div>
+          <div class="cmp-stats" id="fdStats">
+            <div><b>—</b><span>事件</span></div>
+            <div><b>—</b><span>赛道</span></div>
+            <div><b>—</b><span>机构</span></div>
+            <div><b id="fdUpdated">—</b><span>最近更新</span></div>
+          </div>
+        </div>
+      </section>`;
+
+    var body = `
+      <div class="wrap">
+        <div class="fd-toolbar">
+          <div class="fd-chips" id="fdChips"></div>
+          <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+            <select class="sel" id="fdDays" style="font-size:11.5px;padding:5px 8px">
+              <option value="1">近 24 小时</option>
+              <option value="3">近 3 天</option>
+              <option value="7">近 7 天</option>
+              <option value="14" selected>近 14 天</option>
+              <option value="30">近 30 天</option>
+            </select>
+            <button class="pill" id="fdRefresh">刷新</button>
+          </div>
+        </div>
+        <div id="fdList" class="fd-list"><div style="padding:40px 0;color:var(--fg3);font-size:12px">加载中…</div></div>
+      </div>`;
+
+    $('#view').innerHTML = head + body;
+    var sel = document.getElementById('fdDays');
+    if (sel) { sel.value = String(state.fdDays || 14); }
+    paintFundingChips();
+    loadFunding();
+  }
+
+  function paintFundingChips() {
+    var host = document.getElementById('fdChips');
+    if (!host) return;
+    var counts = {};
+    (_fdCache.sectors || []).forEach(function (s) { counts[s.sector] = s.count; });
+    var total = (_fdCache.events || []).length;
+    host.innerHTML = FD_SECTORS.map(function (k) {
+      var on = (state.fdSector || 'all') === k;
+      var label = k === 'all' ? '全部' : k;
+      var n = k === 'all' ? total : (counts[k] || 0);
+      if (k !== 'all' && !n) return '';
+      return '<button class="fd-chip' + (on ? ' on' : '') + '" data-fdsec="' + esc(k) + '">'
+        + esc(label) + '<b>' + n + '</b></button>';
+    }).join('');
+  }
+
+  function paintFunding() {
+    var host = document.getElementById('fdList');
+    if (!host) return;
+    var evs = (_fdCache.events || []).filter(function (e) {
+      return (state.fdSector || 'all') === 'all' || e.sector === state.fdSector;
+    });
+
+    // 统计条
+    var stats = document.getElementById('fdStats');
+    if (stats) {
+      var invSet = {};
+      (_fdCache.events || []).forEach(function (e) { (e.investors || []).forEach(function (i) { invSet[i] = 1; }); });
+      var secSet = {};
+      (_fdCache.events || []).forEach(function (e) { secSet[e.sector] = 1; });
+      var b = stats.querySelectorAll('b');
+      if (b[0]) b[0].textContent = (_fdCache.events || []).length;
+      if (b[1]) b[1].textContent = Object.keys(secSet).length;
+      if (b[2]) b[2].textContent = Object.keys(invSet).length;
+      var up = document.getElementById('fdUpdated');
+      if (up) up.textContent = _fdCache.at ? _fdCache.at : '—';
+    }
+
+    if (!evs.length) {
+      host.innerHTML = '<div style="padding:44px 0;color:var(--fg3);font-size:12px;text-align:center">'
+        + '暂无融资事件。数据需由后台调度器抓取（FUNDING_RADAR_ENABLED=true），或点右上角「刷新」手动抓一次。</div>';
+      return;
+    }
+
+    host.innerHTML = evs.map(function (e) {
+      var inv = (e.investors || []).length
+        ? (e.investors || []).map(function (i) { return '<span class="who">' + esc(i) + '</span>'; }).join('')
+        : '<span class="none">资讯未披露投资方</span>';
+      return '<div class="fd-item" data-fm-reveal>'
+        + '<div class="fd-when">' + esc(e.publishedAt || e.fetchedAt || '') 
+        + '<span class="ago">' + esc(agoText(e.publishedAt || e.fetchedAt)) + '</span></div>'
+        + '<div class="fd-main">'
+        +   '<p class="fd-t"><a href="' + esc(e.url) + '" target="_blank" rel="noopener">' + esc(e.title) + '</a></p>'
+        +   '<div class="fd-tags">'
+        +     '<span class="fd-tag sector">' + esc(e.sector || '其他') + '</span>'
+        +     (e.round ? '<span class="fd-tag round">' + esc(e.round) + '</span>' : '')
+        +     (e.amount ? '<span class="fd-tag amt">' + esc(e.amount) + '</span>' : '')
+        +   '</div>'
+        +   '<div class="fd-inv">投资方：' + inv + '</div>'
+        +   '<div class="fd-src">' + esc(e.source || '') + ' · 抓取于 ' + esc(e.fetchedAt || '') + '</div>'
+        + '</div></div>';
+    }).join('');
+
+    if (window.FinMotion) {
+      document.querySelectorAll('#fdList [data-fm-reveal]').forEach(function (el) { el.style.opacity = '0'; });
+      window.FinMotion.revealAfter(document.getElementById('fdList'));
+    }
+  }
+
+  async function loadFunding() {
+    var host = document.getElementById('fdList');
+    if (host && !_fdCache.events.length) host.innerHTML = '<div style="padding:40px 0;color:var(--fg3);font-size:12px">加载中…</div>';
+    try {
+      var days = state.fdDays || 14;
+      var res = await fetch('/api/funding/events?days=' + days + '&limit=300', { credentials: 'include' });
+      if (!res.ok) {
+        var msg = 'HTTP ' + res.status;
+        if (res.status === 401 || res.status === 403) msg = '没有「热点」模块权限，无法查看融资雷达';
+        throw new Error(msg);
+      }
+      var data = await res.json();
+      _fdCache.events = data.events || [];
+      var d = new Date();
+      _fdCache.at = d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0');
+      // 赛道聚合从事件自行统计，少一次请求
+      var map = {};
+      _fdCache.events.forEach(function (e) {
+        var k = e.sector || '其他';
+        map[k] = (map[k] || 0) + 1;
+      });
+      _fdCache.sectors = Object.keys(map).map(function (k) { return { sector: k, count: map[k] }; });
+      paintFundingChips();
+      paintFunding();
+    } catch (err) {
+      if (host) host.innerHTML = '<div style="padding:40px 0;color:var(--red);font-size:12px">加载失败：' + esc(err.message) + '</div>';
+    }
+  }
+
+  async function refreshFunding() {
+    var btn = document.getElementById('fdRefresh');
+    if (btn) { btn.disabled = true; btn.textContent = '抓取中…'; }
+    try {
+      var res = await fetch('/api/funding/refresh', { method: 'POST', credentials: 'include' });
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok) throw new Error(data.detail || data.error || ('HTTP ' + res.status));
+      await loadFunding();
+      if (window.FinMotion && window.FinMotion.burst) window.FinMotion.burst(btn || document.body, { count: 12 });
+    } catch (err) {
+      alert('抓取失败：' + err.message);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '刷新'; }
+    }
   }
 
   /* ══════════ 资金推演（按赛道：谁在投） ══════════ */
@@ -1102,6 +1276,7 @@
   function render() {
     if (!state.data) return;
     if (state.tab === 'capital') renderCapital();
+    else if (state.tab === 'funding') renderFunding();
     else if (state.tab === 'matrix') renderMatrix();
     else if (state.tab === 'map') renderMap();
     else if (state.tab === 'funds') renderFunds();
@@ -1152,6 +1327,14 @@
     if (mxcol) { state.mxSector = mxcol.dataset.mxcol; renderMatrix(); return; }
     const mxrow = e.target.closest('[data-mxrow]');
     if (mxrow) { state.mxFund = mxrow.dataset.mxrow; renderMatrix(); return; }
+
+    // 融资雷达：切换赛道
+    const fdChip = e.target.closest('[data-fdsec]');
+    if (fdChip) { state.fdSector = fdChip.dataset.fdsec; paintFundingChips(); paintFunding(); return; }
+
+    // 融资雷达：手动刷新（抓取一轮）
+    const fdRef = e.target.closest('#fdRefresh');
+    if (fdRef) { refreshFunding(); return; }
 
     // 资金推演：选择赛道
     const capsec = e.target.closest('[data-capsec]');
@@ -1264,6 +1447,14 @@
       row.classList.toggle('open', isOpen);
       row.setAttribute('aria-expanded', String(isOpen));
       if (xp) xp.classList.toggle('show', isOpen);
+    }
+  });
+
+  /* 表单变化：融资雷达天数 */
+  document.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'fdDays') {
+      state.fdDays = Number(e.target.value) || 14;
+      loadFunding();
     }
   });
 

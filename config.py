@@ -122,3 +122,8 @@ def has_remote_db_config() -> bool:
 # 数据源使用 newsnow.busiyi.world（与 TrendRadar 项目一致的稳定 API）
 HOTSPOT_API_ENABLED = os.environ.get("HOTSPOT_API_ENABLED", "false").lower() == "true"
 HOTSPOT_API_URL = os.environ.get("HOTSPOT_API_URL", "https://newsnow.busiyi.world/api/s")
+
+# 行业融资雷达（公开融资资讯抓取）
+# 数据源：投资界 news.pedaily.cn（公开资讯页）
+FUNDING_RADAR_ENABLED = os.environ.get("FUNDING_RADAR_ENABLED", "false").lower() == "true"
+FUNDING_RADAR_INTERVAL_MINUTES = int(os.environ.get("FUNDING_RADAR_INTERVAL_MINUTES", "60"))
