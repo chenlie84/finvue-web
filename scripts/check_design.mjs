@@ -1,0 +1,103 @@
+#!/usr/bin/env node
+/**
+ * 设计规范校验 (design spec guard)
+ *
+ * 背景：体检发现代码里堆积了 35 种字号、210 个硬编码色值、43 种间距，
+ * 这是页面「不高级」的根因（不是审美问题，是没有约束）。docs/DESIGN_SPEC.md
+ * 定下了标准，本脚本负责**防止规范重新腐化**。
+ *
+ * 检查目标（仅针对「本轮开始纳入规范」的文件，避免一次性要求全站达标）：
+ *   - 间距值必须落在 4px 刻度上（4/8/12/16/24/32/48/64；1~2px 仅用于描边）
+ *   - 字号必须是 7 级阶梯之一（11/12/13/14/16/19/28）
+ *   - 不允许出现十六进制色值硬编码（应走语义 token）
+ *   - 不允许半像素字号（12.5px / 9.5px 这类）
+ *
+ * 用法：node scripts/check_design.mjs [--all]
+ *   默认只检查 WATCHED 列表；--all 检查全部样式文件（用于逐步清零）。
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+// 本轮已纳入规范的样式文件（新增文件请加入此列表）
+const WATCHED = [
+  'app/static/modules/design-tokens.css',
+  'app/static/modules/motion.css',
+];
+
+// 4px 刻度；另允许 1px/2px（描边、细分隔线，见 DESIGN_SPEC §4/§7）
+const SPACING_OK = new Set([0, 1, 2, 4, 8, 12, 16, 24, 32, 48, 64]);
+const FONT_OK = new Set([11, 12, 13, 14, 16, 19, 28]);
+
+const errors = [];
+
+function checkFile(rel) {
+  const full = path.join(ROOT, rel);
+  if (!fs.existsSync(full)) {
+    errors.push(`${rel}: 文件不存在`);
+    return;
+  }
+  const src = fs.readFileSync(full, 'utf8');
+  // 去掉注释，避免把说明文字里的示例当成违规
+  const text = src.replace(/\/\*[\s\S]*?\*\//g, '');
+
+  // 1) 间距：padding / margin / gap 的 px 值
+  const spacePx = /(?:padding|margin|gap)(?:-(?:top|right|bottom|left|inline|block))?[^:;{}]*:\s*([^;{}]+)/gi;
+  let m;
+  while ((m = spacePx.exec(text))) {
+    const decl = m[1];
+    // 只检查纯 px 值（var()/百分比/auto 等跳过）
+    const pxRe = /(-?\d+(?:\.\d+)?)px/g;
+    let p;
+    while ((p = pxRe.exec(decl))) {
+      const v = Math.abs(parseFloat(p[1]));
+      if (!SPACING_OK.has(v)) {
+        errors.push(`${rel}: 间距 ${p[0]} 不在 4px 刻度上（应用 --space-* token 或取 4/8/12/16/24/32/48/64）`);
+      }
+    }
+  }
+
+  // 2) 字号
+  const fsRe = /font-size\s*:\s*(\d+(?:\.\d+)?)px/gi;
+  while ((m = fsRe.exec(text))) {
+    const v = parseFloat(m[1]);
+    if (!FONT_OK.has(v)) {
+      errors.push(`${rel}: 字号 ${v}px 不在 7 级阶梯上（11/12/13/14/16/19/28）`);
+    }
+  }
+
+  // 3) 硬编码色值
+  const hexRe = /#[0-9a-fA-F]{3,8}\b/g;
+  while ((m = hexRe.exec(text))) {
+    errors.push(`${rel}: 硬编码色值 ${m[0]}（应改用 --color-* 语义 token）`);
+  }
+}
+
+const targets = process.argv.includes('--all')
+  ? WATCHED.concat(
+      fs.readdirSync(path.join(ROOT, 'app/static/modules'))
+        .filter((f) => f.endsWith('.css'))
+        .map((f) => `app/static/modules/${f}`),
+    ).filter((v, i, a) => a.indexOf(v) === i)
+  : WATCHED;
+
+targets.forEach(checkFile);
+
+if (errors.length) {
+  console.error('✗ 设计规范校验失败：');
+  // 同类问题聚合显示，避免刷屏
+  const byFile = {};
+  errors.forEach((e) => {
+    const [file] = e.split(':');
+    (byFile[file] = byFile[file] || []).push(e);
+  });
+  Object.keys(byFile).forEach((f) => {
+    console.error(`\n  ${f} (${byFile[f].length} 处)`);
+    byFile[f].slice(0, 8).forEach((e) => console.error('    - ' + e.split(': ')[1]));
+    if (byFile[f].length > 8) console.error(`    … 另有 ${byFile[f].length - 8} 处`);
+  });
+  process.exit(1);
+}
+console.log(`✓ 设计规范校验通过：${targets.length} 个文件符合间距/字号/配色规范。`);
