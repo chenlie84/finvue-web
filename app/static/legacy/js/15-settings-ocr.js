@@ -243,6 +243,10 @@ async function saveSettings() {
     if (els.adminStatus) els.adminStatus.textContent = isAdmin() ? "设置已保存" : "个人 API 配置已保存";
     updateAdminDashboardSummary();
     showToast(isAdmin() ? "设置已保存" : "个人 API 配置已保存");
+    // 保存成功给一次撒花反馈（尊重减少动效设置）
+    if (window.FinMotion && window.FinMotion.burst) {
+      window.FinMotion.burst(els.saveSettingsBtn || document.body, { count: 16 });
+    }
   } catch (error) {
     if (els.adminStatus) els.adminStatus.textContent = error.message;
     showToast(error.message);

@@ -1,0 +1,88 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   FinVue 动效样式 (motion.css) — 配合 motion.js 使用
+   参考：number-flow / react-rewards / Magic UI / SmoothUI 的观感，
+   全部用原生 CSS 实现，并在 prefers-reduced-motion: reduce 下禁用。
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 1. 数字逐位滚动 ─────────────────────────────────────────────────── */
+.fm-digits { font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.fm-digits .fm-digit {
+  display: inline-block;
+  min-width: 0.62em;
+  text-align: center;
+  overflow: hidden;
+}
+.fm-digits .fm-digit-static { display: inline-block; }
+
+/* ── 2. 撒花粒子 ─────────────────────────────────────────────────────── */
+.fm-burst-layer{
+  position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+  overflow: hidden;
+}
+.fm-particle{
+  position: fixed; border-radius: 1.5px; will-change: transform, opacity;
+  animation: fm-burst 900ms cubic-bezier(.2,.7,.3,1) forwards;
+}
+@keyframes fm-burst{
+  0%   { transform: translate(0,0) rotate(0deg) scale(1); opacity: 1; }
+  70%  { opacity: .9; }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(.75); opacity: 0; }
+}
+
+/* ── 3. 元素进场（淡入 + 上浮） ──────────────────────────────────────── */
+[data-fm-reveal]{ opacity: 0; }
+.fm-reveal{
+  animation: fm-reveal-in 460ms cubic-bezier(.22,.8,.24,1) forwards;
+}
+@keyframes fm-reveal-in{
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ── 4. 数值变动瞬时高亮 ─────────────────────────────────────────────── */
+.fm-up   { animation: fm-flash-up 700ms ease-out; }
+.fm-down { animation: fm-flash-down 700ms ease-out; }
+@keyframes fm-flash-up{
+  0%   { background: color-mix(in srgb, var(--color-green) 22%, transparent); }
+  100% { background: transparent; }
+}
+@keyframes fm-flash-down{
+  0%   { background: color-mix(in srgb, var(--color-red) 22%, transparent); }
+  100% { background: transparent; }
+}
+
+/* ── 5. 流光边框（Magic UI 风格） ──────────────────────────────────────
+   用法：给卡片加 .fm-shine，hover 时光带扫过边框。
+   用 conic-gradient + mask 实现，不用额外 DOM。 */
+.fm-shine{ position: relative; }
+.fm-shine::after{
+  content: ""; position: absolute; inset: -1px; border-radius: inherit;
+  padding: 1px; pointer-events: none;
+  background: conic-gradient(from var(--fm-angle, 0deg), transparent 0deg,
+              var(--color-accent) 40deg, transparent 90deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  opacity: 0; transition: opacity .25s ease;
+}
+.fm-shine:hover::after{ opacity: 1; animation: fm-shine-spin 1.6s linear infinite; }
+@keyframes fm-shine-spin{ to{ --fm-angle: 360deg; } }
+
+/* 光泽按钮（hover 一道高光扫过） */
+.fm-sheen{ position: relative; overflow: hidden; }
+.fm-sheen::before{
+  content: ""; position: absolute; top: 0; left: -120%; width: 60%; height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.45), transparent);
+  transform: skewX(-18deg); pointer-events: none;
+}
+.fm-sheen:hover::before{ animation: fm-sheen-sweep 620ms ease; }
+@keyframes fm-sheen-sweep{ to{ left: 130%; } }
+
+/* ── 6. 减少动效 ─────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce){
+  [data-fm-reveal]{ opacity: 1 !important; }
+  .fm-reveal{ animation: none !important; }
+  .fm-particle{ animation: none !important; opacity: 0 !important; }
+  .fm-up, .fm-down{ animation: none !important; }
+  .fm-shine:hover::after{ animation: none !important; }
+  .fm-sheen:hover::before{ animation: none !important; }
+}

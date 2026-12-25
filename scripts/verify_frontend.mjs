@@ -69,7 +69,7 @@ for (const p of ['login.html', 'dashboard.html', 'admin.html']) {
 }
 
 // 5) 独立页面脚本（从内联抽出、被独立 HTML 引用）语法检查
-for (const rel of ['app/static/modules/venture.js']) {
+for (const rel of ['app/static/modules/venture.js', 'app/static/modules/motion.js']) {
   const full = path.join(ROOT, rel);
   if (!fs.existsSync(full)) { errors.push(`缺少独立脚本: ${rel}`); continue; }
   try { new vm.Script(fs.readFileSync(full, 'utf8'), { filename: full }); }

@@ -162,7 +162,7 @@
       const picks = (f.picks || []).map((pk) =>
         `<span class="pk${pk.hi ? ' hi' : ''}" data-goproj="${esc(pk.n)}" title="看 ${esc(pk.n)} 时间线">${esc(pk.n)}</span>`).join('');
       const hi = (f.picks || []).filter((p) => p.hi).length;
-      return `<div class="wcard">
+      return `<div class="wcard fm-shine">
         <div class="wh"><span class="nm" data-gofund="${esc(f.id)}">${esc(f.name)}</span><span class="en">${esc(f.en)}</span></div>
         <div class="picks">${picks || '<span style="font-size:11px;color:var(--fg3)">暂无代表案例</span>'}</div>
         <div class="meta"><span>出手 <b>${(f.picks || []).length}</b></span><span>重点 <b>${hi}</b></span><span>${esc(f.stage)}</span></div>
@@ -748,7 +748,7 @@
       const hiN = picks.filter((p) => p.hi).length;
       const stageTxt = ['', '最早', '早期', '中早期'][f.stage_rank] || '—';
       return `
-      <article class="cap">
+      <article class="cap fm-shine">
         <div class="cap-hd">
           <div class="top">
             <div>
@@ -997,7 +997,7 @@
         <div class="sh" style="margin-top:30px"><i>02</i><h2>${esc(cur)} 的进入时间线</h2>
           <em>${lanes.length} 家资本 · 横轴为融资轮次</em></div>
         <div class="tl-cards">
-          <div class="tlc">
+          <div class="tlc fm-shine">
             <div class="tlc-hd">
               <span class="pn">${esc(cur)}</span>
               <span class="bd">${lanes.length} 家资本进场</span>
@@ -1148,6 +1148,23 @@
   }
 
   /* ══════════ 调度 ══════════ */
+  /** 渲染后统一挂动效：数字滚动 + 卡片依次进场。 */
+  function afterRender() {
+    const M = window.FinMotion;
+    if (!M) return;
+    // 关键数字：KPI 与涨幅数值
+    document.querySelectorAll('#view .kpi b, #view .cap-kpis b, #view .mgrid b, #view .hv b').forEach((el) => {
+      const raw = (el.textContent || '').trim();
+      const num = Number(raw.replace(/[^\d.-]/g, ''));
+      if (raw && isFinite(num) && M.digits) M.digits(el, num, { duration: 700 });
+    });
+    // 卡片/行依次进场
+    document.querySelectorAll('#view .cap, #view .tlc, #view .wcard, #view .sbar .srow, #view .logic .lg').forEach((el) => {
+      el.setAttribute('data-fm-reveal', '');
+    });
+    M.revealAfter(document.getElementById('view'));
+  }
+
   function render() {
     if (!state.data) return;
     if (state.tab === 'capital') renderCapital();
@@ -1158,6 +1175,7 @@
     else if (state.tab === 'timeline') renderTimeline();
     else renderChain();
     syncChrome();
+    afterRender();
   }
 
   /* ══════════ 事件委托 ══════════ */
@@ -1247,9 +1265,15 @@
     const star = e.target.closest('[data-star]');
     if (star) {
       const id = star.dataset.star;
+      const wasOn = watch.includes(id);
       toggleWatch(id);
       // 局部刷新：只重画列表与详情，保留 hero 与滚动
       paintFundList(); paintFundDetail(); syncChrome();
+      // 刚加入关注 -> 撒花反馈（不打扰；减少动效设置下自动跳过）
+      if (!wasOn && window.FinMotion && window.FinMotion.burst) {
+        const starEl = document.querySelector('[data-star="' + id + '"]');
+        window.FinMotion.burst(starEl || document.body, { count: 14 });
+      }
       return;
     }
 
