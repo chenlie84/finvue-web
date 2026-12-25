@@ -170,33 +170,21 @@
     }).join('') : `<div class="cap-note">这个赛道暂无可对应到「主投方向」的机构记录。</div>`;
 
     $('#view').innerHTML = `
-      <section class="head slim">
-        <div class="wrap head-grid">
-          <div>
-            <h1 class="big"><span>钱往</span><span>哪里去</span></h1>
-            <p class="sub">按赛道看资金热度排行，点任意一条，看看到底是哪几家机构在押——以及它们各自押了谁。</p>
+      <section class="head cmp">
+        <div class="wrap">
+          <div class="cmp-hd">
+            <h1>资金推演</h1>
+            <p class="cmp-sub">按赛道看资金热度排行，点任意一条看是哪几家机构在押、各自押了谁。</p>
           </div>
-          <div class="head-c">
-            <svg class="mtx" viewBox="0 0 120 96" aria-hidden="true">
-              ${[0, 1, 2, 3].map((r) => [0, 1, 2, 3].map((c) =>
-                `<rect x="${c * 30}" y="${r * 26}" width="13" height="13" opacity="${(r + c) % 4 === 3 ? '.18' : '1'}"/>`).join('')).join('')}
-            </svg>
-          </div>
-          <div class="head-r">
-            <span class="lb">Capital flow</span>
-            <p>热度＝公开融资密度</p>
-            <p>点赛道看谁在投</p>
-            <p>点项目看进入轮次</p>
+          <div class="cmp-stats">
+            <div><b>${topHeat}</b><span>最高热度 · ${esc(sorted[0] ? sorted[0].name : '—')}</span></div>
+            <div><b>${(state.data.funds || []).length}</b><span>可映射机构 · 覆盖 ${sorted.filter((t) => fundsForSector(t).length).length} 个赛道</span></div>
+            <div><b>${sorted.length}</b><span>追踪赛道</span></div>
           </div>
         </div>
       </section>
 
       <div class="wrap">
-        <div class="cap-kpis">
-          <div><b>${topHeat}</b><span>最高热度 · ${esc(sorted[0] ? sorted[0].name : '—')}</span></div>
-          <div><b>${(state.data.funds || []).length}</b><span>可映射机构 · 覆盖 ${sorted.filter((t) => fundsForSector(t).length).length} 个赛道</span></div>
-          <div><b>${sorted.length}</b><span>追踪赛道</span></div>
-        </div>
         <p class="cap-note">口径：热度为公开融资事件密度与金额的定性排序（0—100），可横向比较；「融资规模」多为定性描述，仅「具身智能」披露了明确的 735 亿元，故不把定性文字当作可比数字。</p>
 
         <div class="sh" style="margin-top:34px"><i>01</i><h2>赛道资金热度</h2><em>点击排序 / 查看</em></div>
@@ -242,23 +230,16 @@
     if (!state.mxSector || !trends.some((t) => t.name === state.mxSector)) state.mxSector = trends[best.si].name;
 
     const head = `
-      <section class="head slim">
-        <div class="wrap head-grid">
-          <div>
-            <h1 class="big"><span>哪家机构</span><span>押中哪条赛道</span></h1>
-            <p class="sub">机构 × 赛道矩阵：格子越深，说明这家机构在清单里对这条赛道覆盖的方向越多。点任意格子看具体命中方向与被投项目。</p>
+      <section class="head cmp">
+        <div class="wrap">
+          <div class="cmp-hd">
+            <h1>赛道矩阵</h1>
+            <p class="cmp-sub">机构 × 赛道覆盖：格子越深＝该机构在这条赛道覆盖的方向越多，点格子看命中方向与被投项目。</p>
           </div>
-          <div class="head-c">
-            <svg class="mtx" viewBox="0 0 120 96" aria-hidden="true">
-              ${[0, 1, 2, 3].map((r) => [0, 1, 2, 3].map((c) =>
-                `<rect x="${c * 30}" y="${r * 26}" width="13" height="13" opacity="${((r * 3 + c * 5) % 5 === 0) ? '.2' : ('.35' + '')}"/>`).join('')).join('')}
-            </svg>
-          </div>
-          <div class="head-r">
-            <span class="lb">Coverage matrix</span>
-            <p>行＝机构，列＝赛道</p>
-            <p>格深＝方向覆盖多</p>
-            <p>点格子看明细</p>
+          <div class="cmp-stats">
+            <div><b>${funds.length}</b><span>机构</span></div>
+            <div><b>${trends.length}</b><span>赛道</span></div>
+            <div><b>${m.reduce((a, r) => a + r.total, 0)}</b><span>覆盖组合数</span></div>
           </div>
         </div>
       </section>`;
@@ -373,40 +354,23 @@
     <div><b>${esc(r.title)}</b><p>${esc(r.body)}</p></div>`).join('');
 
     $('#view').innerHTML = `
-    <section class="head">
-      <div class="wrap head-grid">
-        <div>
-          <h1 class="big"><span>早期资金</span><span>流向哪里</span></h1>
-          <p class="sub"><span>一线机构的出手名单，就是一份公开的行业预判报告。</span><span>看它们押什么，再顺着产业链找进去。</span></p>
-          <div class="acts">
-            <button class="pill solid lg" data-tab="funds">看机构名单</button>
-            <button class="pill lg" data-tab="chain">找上游环节</button>
-          </div>
+    <section class="head cmp">
+      <div class="wrap">
+        <div class="cmp-hd">
+          <h1>产业地图</h1>
+          <p class="cmp-sub">一线机构的出手名单＝公开的行业预判；看它们押什么，再顺着产业链找进去。</p>
         </div>
-        <div class="head-c">
-          <svg class="mark" viewBox="0 0 100 100" aria-hidden="true">
-            <g class="st"><path d="M8 92 H25 V82 H42 V72 H59 V62 H76 V52 H93"/></g>
-            <g class="fg"><path d="M7 23L9.8 8.9L8 9.6V13H6V8.3l5.05-2.15q.35-.15.738-.175t.737.1t.663.35T13.7 7l1 1.6q.65 1.05 1.763 1.725T19 11v2q-1.75 0-3.125-.725t-2.35-1.85L12.9 13.5l2.1 2V23h-2v-6.5l-2.1-1.6L9.1 23zm5.088-18.088Q11.5 4.325 11.5 3.5t.588-1.412T13.5 1.5t1.413.588T15.5 3.5t-.587 1.413T13.5 5.5t-1.412-.587" transform="translate(14.6 45.7) scale(1.58) rotate(-5 9.1 23)"/></g>
-          </svg>
-        </div>
-        <div class="head-r">
-          <span class="lb">Reading order</span>
-          <p>机构先看方向</p>
-          <p>你再看它的上游</p>
-          <p>剩下的交给时间</p>
+        <div class="cmp-stats">
+          <div><b>${trends.length}</b><span>追踪赛道</span></div>
+          <div><b>${(d.funds || []).length}</b><span>覆盖机构</span></div>
+          <div><b>${top ? top.heat : 0}</b><span>最高热度${top ? " · " + esc(top.name) : ""}</span></div>
+          <div><b>${(d.chains || []).length}</b><span>产业链条</span></div>
         </div>
       </div>
     </section>
 
     <div class="wrap">
-      <div class="kpi">
-        <div><b>${trends.length}</b><span>追踪赛道</span></div>
-        <div><b>${(d.funds || []).length}</b><span>覆盖机构</span></div>
-        <div><b>${top ? top.heat : 0}</b><span>最高热度</span></div>
-        <div><b>${(d.chains || []).length}</b><span>产业链条</span></div>
-      </div>
-
-      <div class="sh"><i>01</i><h2>资金流向</h2><em>Funding momentum</em></div>
+      <div class="sh" style="margin-top:0"><i>01</i><h2>资金流向</h2><em>Funding momentum</em></div>
       <div class="venture-table" tabindex="0" role="region" aria-label="资金流向">
       <table class="tb map-tb">
         <thead><tr><th>赛道</th><th>热度</th><th>融资规模</th><th>事件密度</th><th>竞争</th><th>入场切口</th></tr></thead>
@@ -491,23 +455,17 @@
     const segs = CATS.map((c) => `<button class="pill${state.cat === c.k ? ' on' : ''}" data-cat="${c.k}" aria-pressed="${state.cat === c.k}">${c.n}</button>`).join('');
 
     $('#view').innerHTML = `
-    <section class="head slim">
-      <div class="wrap head-grid">
-        <div>
-          <h1 class="big"><span>谁在</span><span>下注</span></h1>
-          <p class="sub">越靠前的机构（种子、天使）越接近「幼年体」。看它的出手名单，比看它的行业报告准。</p>
+    <section class="head cmp">
+      <div class="wrap">
+        <div class="cmp-hd">
+          <h1>机构图谱</h1>
+          <p class="cmp-sub">越靠前的机构（种子、天使）越接近「幼年体」；看它的出手名单，比看行业报告准。</p>
         </div>
-        <div class="head-c">
-          <svg class="mtx" viewBox="0 0 120 96" aria-hidden="true">
-            ${[0, 1, 2, 3].map((r) => [0, 1, 2, 3].map((c) =>
-              `<rect x="${c * 30}" y="${r * 26}" width="13" height="13" opacity="${(r + c) % 4 === 3 ? '.18' : '1'}"/>`).join('')).join('')}
-          </svg>
-        </div>
-        <div class="head-r">
-          <span class="lb">Selection</span>
-          <p>${(state.data.funds || []).length} 家机构</p>
-          <p>${CATS.length - 1} 类方向</p>
-          <p>${watch.length} 家已关注</p>
+        <div class="cmp-stats">
+          <div><b>${(state.data.funds || []).length}</b><span>覆盖机构</span></div>
+          <div><b>${CATS.length - 1}</b><span>类方向</span></div>
+          <div><b>${watch.length}</b><span>已关注</span></div>
+          <div><b>${(state.data.funds || []).reduce((a, f) => a + (f.picks || []).length, 0)}</b><span>代表案例</span></div>
         </div>
       </div>
     </section>
@@ -676,23 +634,15 @@
     }).join('');
 
     const head = `
-      <section class="head slim">
-        <div class="wrap head-grid">
-          <div>
-            <h1 class="big"><span>谁投了</span><span>什么</span></h1>
-            <p class="sub">一家资本一张清单：它投了哪些项目、在什么轮次进、哪些是和别家一起押的。竖着看，不用横着对表格。</p>
+      <section class="head cmp">
+        <div class="wrap">
+          <div class="cmp-hd">
+            <h1>机构对比</h1>
+            <p class="cmp-sub">一家资本一张清单：投了哪些项目、什么轮次进、哪些与别家一起押。</p>
           </div>
-          <div class="head-c">
-            <svg class="mtx" viewBox="0 0 120 96" aria-hidden="true">
-              ${[0, 1, 2, 3].map((r) => [0, 1, 2, 3].map((c) =>
-                `<rect x="${c * 30}" y="${r * 26}" width="13" height="13" opacity="${(r + c) % 4 === 3 ? '.18' : '1'}"/>`).join('')).join('')}
-            </svg>
-          </div>
-          <div class="head-r">
-            <span class="lb">Who funded what</span>
-            <p>每家一张投资清单</p>
-            <p>点项目名看轮次</p>
-            <p>共同投资单独标注</p>
+          <div class="cmp-stats">
+            <div><b>${state.compare.length}</b><span>已选资本</span></div>
+            <div><b>${CMP_MAX}</b><span>最多并排</span></div>
           </div>
         </div>
       </section>`;
@@ -892,23 +842,15 @@
     }).join('') || '<span style="font-size:11px;color:var(--fg3)">没有匹配的项目</span>';
 
     const head = `
-      <section class="head slim">
-        <div class="wrap head-grid">
-          <div>
-            <h1 class="big"><span>谁先进</span><span>谁跟进</span></h1>
-            <p class="sub">先挑一个项目，再看各家资本分别在哪一轮进来。实心块是首次进入，虚线是后续跟投/加注。</p>
+      <section class="head cmp">
+        <div class="wrap">
+          <div class="cmp-hd">
+            <h1>进入时间线</h1>
+            <p class="cmp-sub">横向是融资轮次：实心＝首次进入，虚线＝后续跟投／加注。</p>
           </div>
-          <div class="head-c">
-            <svg class="stp" viewBox="0 0 140 96" aria-hidden="true">
-              <rect x="0" y="76" width="30" height="20"/><rect x="44" y="48" width="30" height="48"/>
-              <rect x="88" y="18" width="30" height="78"/>
-            </svg>
-          </div>
-          <div class="head-r">
-            <span class="lb">Entry timeline</span>
-            <p>横轴＝融资轮次</p>
-            <p>实心＝首次进入</p>
-            <p>虚线＝后续加注跟进</p>
+          <div class="cmp-stats">
+            <div><b>${projs.length}</b><span>可选项目</span></div>
+            <div><b>${cur ? (projs.find((x) => x.n === cur) || {}).c || 0 : 0}</b><span>当前项目资本数</span></div>
           </div>
         </div>
       </section>`;
@@ -1045,23 +987,15 @@
     <button class="${c.id === state.chainId ? 'on' : ''}" data-cid="${esc(c.id)}" aria-pressed="${c.id === state.chainId}">${esc(c.target)}</button>`).join('');
 
     $('#view').innerHTML = `
-    <section class="head slim">
-      <div class="wrap head-grid">
-        <div>
-          <h1 class="big"><span>从大厂</span><span>找到上游</span></h1>
-          <p class="sub">再牛的公司都离不开供应商。先进上游积累三年，再跳进整机厂，比直接挤校招稳。</p>
+    <section class="head cmp">
+      <div class="wrap">
+        <div class="cmp-hd">
+          <h1>产业链溯源</h1>
+          <p class="cmp-sub">从整机厂往上游找：每个环节的作用、壁垒、对口岗位与专业。</p>
         </div>
-        <div class="head-c">
-          <svg class="stp" viewBox="0 0 140 96" aria-hidden="true">
-            <rect x="0" y="76" width="30" height="20"/><rect x="44" y="48" width="30" height="48"/>
-            <rect x="88" y="18" width="30" height="78"/>
-          </svg>
-        </div>
-        <div class="head-r">
-          <span class="lb">Upstream</span>
-          <p>${chains.length} 条链条</p>
-          <p>${chains.reduce((a, c) => a + (c.links || []).length, 0)} 个环节</p>
-          <p>按环节给岗位与专业</p>
+        <div class="cmp-stats">
+          <div><b>${chains.length}</b><span>链条</span></div>
+          <div><b>${chains.reduce((a, c) => a + (c.links || []).length, 0)}</b><span>环节</span></div>
         </div>
       </div>
     </section>

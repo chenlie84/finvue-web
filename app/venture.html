@@ -639,6 +639,29 @@ html[data-theme="dark"] .mx-legend .i2{background:rgba(255,255,255,.2)}
   .mx thead th.colh .ct{height:100px;font-size:10px}
   .mx td.cell{width:62px;height:46px}
 }
+
+/* ══════════ 紧凑页头（替换占半屏的大字 hero） ══════════ */
+/* 目标：首屏直接露出数据。标题缩为一行，指标/要点占据原 hero 的位置。 */
+.head.cmp{padding:26px 0 18px}
+.head.cmp .cmp-hd{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.head.cmp h1{font-size:19px;font-weight:600;letter-spacing:-.018em;line-height:1.2;margin:0;color:var(--fg)}
+.head.cmp .cmp-sub{font-size:12px;color:var(--fg3);line-height:1.5;margin:0;letter-spacing:0}
+
+/* 关键指标条：直接嵌在页头，不用再往下翻 */
+.cmp-stats{display:flex;gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line2);margin-bottom:16px}
+.cmp-stats > div{padding:13px 22px 12px 0;margin-right:22px;border-right:1px solid var(--line2)}
+.cmp-stats > div:last-child{border-right:0;margin-right:0;padding-right:0}
+.cmp-stats b{display:block;font-size:23px;font-weight:500;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--fg)}
+.cmp-stats span{display:block;margin-top:5px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--fg3);white-space:nowrap}
+.cmp-hint{font-size:11px;color:var(--fg3);margin:0 0 14px;line-height:1.6}
+
+@media (max-width:760px){
+  .head.cmp .cmp-hd{gap:6px;margin-bottom:10px}
+  .head.cmp h1{font-size:17px}
+  .cmp-stats > div{padding:10px 14px 9px 0;margin-right:14px}
+  .cmp-stats b{font-size:19px}
+  .cmp-stats span{font-size:9px}
+}
 </style>
 <link rel="stylesheet" href="/static/modules/indigo.css?v=104">
 <link rel="stylesheet" href="/static/modules/motion.css?v=20261225a">
