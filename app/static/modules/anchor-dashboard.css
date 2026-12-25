@@ -1,35 +1,35 @@
 .anchor-dashboard-grid {
   display: grid;
-  gap: 18px;
+  gap:16px;
 }
 
 .anchor-kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  gap:16px;
 }
 
 .anchor-kpi-card {
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   background: linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0));
-  padding: 18px;
+  padding:16px;
 }
 
 .anchor-kpi-label {
   font-size: 12px;
   color: var(--text1);
-  margin-bottom: 8px;
+  margin-bottom:8px;
 }
 
 .anchor-kpi-value {
-  font-size: 32px;
+  font-size:32px;
   font-weight: 700;
   color: var(--text0);
 }
 
 .anchor-kpi-sub {
-  margin-top: 8px;
+  margin-top:8px;
   font-size: 12px;
   color: var(--text2);
 }
@@ -37,7 +37,7 @@
 .anchor-dashboard-two-col {
   display: grid;
   grid-template-columns: 1.3fr .9fr;
-  gap: 18px;
+  gap:16px;
   align-items: start;
 }
 
@@ -46,20 +46,20 @@
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   background: var(--bg1);
-  padding: 18px;
+  padding:16px;
 }
 
 .anchor-dashboard-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
+  gap:12px;
+  margin-bottom:12px;
 }
 
 .anchor-dashboard-head h3 {
   font-size: 16px;
-  margin: 0;
+  margin:0;
 }
 
 .anchor-dashboard-note {
@@ -70,13 +70,13 @@
 .anchor-toolbar {
   display: flex;
   align-items: end;
-  gap: 14px;
+  gap:12px;
   flex-wrap: wrap;
 }
 
 .anchor-field {
   display: grid;
-  gap: 8px;
+  gap:8px;
   min-width: 200px;
 }
 
@@ -88,7 +88,7 @@
 .anchor-toolbar-note {
   font-size: 12px;
   color: var(--text2);
-  padding-bottom: 10px;
+  padding-bottom:8px;
 }
 
 .anchor-summary-list,
@@ -96,7 +96,7 @@
 .anchor-queue-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap:8px;
 }
 
 .anchor-summary-row,
@@ -104,14 +104,14 @@
 .anchor-risk-row {
   border: 1px solid var(--border2);
   border-radius: 14px;
-  padding: 14px;
+  padding:12px;
   background: var(--bg2);
 }
 
 .anchor-summary-row {
   display: grid;
   grid-template-columns: 1.2fr .8fr .8fr .8fr;
-  gap: 12px;
+  gap:12px;
   align-items: center;
 }
 
@@ -136,7 +136,7 @@
 }
 
 .anchor-stat-value {
-  margin-top: 4px;
+  margin-top:4px;
   font-size: 16px;
   font-weight: 700;
   color: var(--text0);
@@ -150,17 +150,17 @@
 .anchor-pill-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
+  gap:8px;
+  margin-top:8px;
 }
 
 .anchor-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap:4px;
   border: 1px solid var(--border2);
   border-radius: 999px;
-  padding: 6px 10px;
+  padding:4px 8px;
   font-size: 12px;
   color: var(--text1);
   background: rgba(255,255,255,0.02);
@@ -168,15 +168,15 @@
 
 .anchor-status-pill {
   font-size: 12px;
-  padding: 5px 10px;
+  padding:4px 8px;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap:4px;
 }
 
 .anchor-status-pill.red {
-  color: #ff9186;
+  color: var(--tone-up-on-dark);
   border: 1px solid rgba(224,82,82,0.35);
   background: rgba(224,82,82,0.12);
 }
@@ -195,13 +195,13 @@
 
 .anchor-profile-shell {
   display: grid;
-  gap: 18px;
+  gap:16px;
 }
 
 .anchor-profile-layout {
   display: grid;
   grid-template-columns: 360px minmax(0, 1fr);
-  gap: 18px;
+  gap:16px;
   align-items: start;
 }
 
@@ -218,17 +218,17 @@
 .anchor-profile-list-body {
   max-height: calc(100vh - 260px);
   overflow-y: auto;
-  padding: 10px;
+  padding:8px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap:8px;
 }
 
 .anchor-profile-card {
   border: 1px solid var(--border2);
   border-radius: 16px;
   background: var(--bg2);
-  padding: 14px;
+  padding:12px;
   text-align: left;
   cursor: pointer;
   transition: border-color .2s ease, background .2s ease, transform .2s ease;
@@ -248,18 +248,18 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap:8px;
 }
 
 .anchor-profile-title {
-  font-size: 20px;
+  font-size:19px;
   font-weight: 700;
   color: var(--text0);
   line-height: 1.2;
 }
 
 .anchor-profile-summary {
-  margin-top: 10px;
+  margin-top:8px;
   font-size: 13px;
   line-height: 1.7;
   color: var(--text1);
@@ -268,29 +268,29 @@
 .anchor-profile-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
+  gap:8px;
+  margin-top:12px;
 }
 
 .anchor-profile-detail {
   display: grid;
-  gap: 18px;
+  gap:16px;
 }
 
 .anchor-profile-hero {
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   background: linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0));
-  padding: 20px;
+  padding:16px;
 }
 
 .anchor-profile-hero h2 {
-  margin: 0;
+  margin:0;
   font-size: 28px;
 }
 
 .anchor-profile-hero-sub {
-  margin-top: 8px;
+  margin-top:8px;
   font-size: 14px;
   color: var(--text1);
   line-height: 1.8;
@@ -299,21 +299,21 @@
 .anchor-profile-mini-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 16px;
+  gap:12px;
+  margin-top:16px;
 }
 
 .anchor-hero-metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 16px;
+  gap:12px;
+  margin-top:16px;
 }
 
 .anchor-profile-mini {
   border: 1px solid var(--border2);
   border-radius: 14px;
-  padding: 14px;
+  padding:12px;
   background: var(--bg2);
 }
 
@@ -323,8 +323,8 @@
 }
 
 .anchor-profile-mini .mini-value {
-  margin-top: 6px;
-  font-size: 18px;
+  margin-top:4px;
+  font-size:19px;
   font-weight: 700;
   color: var(--text0);
 }
@@ -333,10 +333,10 @@
   border: 1px solid var(--border2);
   border-radius: 14px;
   background: var(--bg2);
-  padding: 14px;
+  padding:12px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap:8px;
 }
 
 .anchor-hero-metric span {
@@ -345,14 +345,14 @@
 }
 
 .anchor-hero-metric strong {
-  font-size: 20px;
+  font-size:19px;
   color: var(--text0);
 }
 
 .anchor-roi-wrap,
 .roi-widget {
   display: grid;
-  gap: 14px;
+  gap:12px;
 }
 
 .roi-control-group,
@@ -361,7 +361,7 @@
   border: 1px solid var(--border2);
   border-radius: 16px;
   background: var(--bg2);
-  padding: 16px;
+  padding:16px;
 }
 
 .roi-section-title {
@@ -369,11 +369,11 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text2);
-  margin-bottom: 12px;
+  margin-bottom:12px;
 }
 
 .roi-save-status {
-  margin: -4px 0 12px;
+  margin:0px 0 12px;
   font-size: 12px;
   color: var(--text2);
 }
@@ -387,18 +387,18 @@
 }
 
 .roi-save-status.error {
-  color: #ff9186;
+  color: var(--tone-up-on-dark);
 }
 
 .roi-slider-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
+  gap:12px;
+  margin-bottom:12px;
 }
 
 .roi-slider-row:last-child {
-  margin-bottom: 0;
+  margin-bottom:0;
 }
 
 .roi-slider-label {
@@ -424,17 +424,17 @@
 .roi-cvr-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap:8px;
 }
 
 .roi-cvr-col {
   display: grid;
-  gap: 8px;
+  gap:8px;
 }
 
 .roi-cvr-tag {
   border-radius: 999px;
-  padding: 4px 10px;
+  padding:4px 8px;
   font-size: 11px;
   text-align: center;
   font-weight: 600;
@@ -442,7 +442,7 @@
 
 .roi-cvr-tag.conservative {
   background: rgba(224,82,82,0.14);
-  color: #ff9186;
+  color: var(--tone-up-on-dark);
 }
 
 .roi-cvr-tag.base {
@@ -463,9 +463,9 @@
   width: 100%;
   border: 1px solid var(--border2);
   border-radius: 10px;
-  background: #10131a;
+  background: var(--tone-scrim);
   color: var(--text0);
-  padding: 9px 26px 9px 10px;
+  padding:8px 24px 8px 8px;
   text-align: center;
 }
 
@@ -487,21 +487,21 @@
 .roi-scenario-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap:12px;
 }
 
 .roi-scenario-head {
   border-radius: 12px;
-  padding: 8px 10px;
+  padding:8px 8px;
   font-size: 11px;
   text-align: center;
   font-weight: 600;
-  margin-bottom: 10px;
+  margin-bottom:8px;
 }
 
 .roi-scenario-head.conservative {
   background: rgba(224,82,82,0.14);
-  color: #ff9186;
+  color: var(--tone-up-on-dark);
 }
 
 .roi-scenario-head.base {
@@ -517,12 +517,12 @@
 .roi-scenario-body,
 .roi-pnl-table {
   display: grid;
-  gap: 8px;
+  gap:8px;
 }
 
 .roi-s-row {
   display: grid;
-  gap: 4px;
+  gap:4px;
 }
 
 .roi-s-label {
@@ -537,7 +537,7 @@
 }
 
 .roi-s-roi {
-  font-size: 24px;
+  font-size:22px;
   font-weight: 700;
 }
 
@@ -545,8 +545,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 8px 0;
+  gap:12px;
+  padding:8px 0;
   border-bottom: 1px solid var(--border2);
 }
 
@@ -560,7 +560,7 @@
 }
 
 .roi-pnl-indent {
-  padding-left: 14px;
+  padding-left:12px;
   color: var(--text2);
 }
 
@@ -570,17 +570,17 @@
 }
 
 .roi-verdict.success {
-  color: #d9fff0;
+  color: var(--tone-up-bright);
   background: rgba(45,189,133,0.12);
 }
 
 .roi-verdict.warning {
-  color: #fff1c2;
+  color: var(--tone-warn-bright);
   background: rgba(200,146,42,0.12);
 }
 
 .roi-verdict.danger {
-  color: #ffd4cf;
+  color: var(--tone-warn-on-dark);
   background: rgba(224,82,82,0.12);
 }
 
@@ -633,8 +633,8 @@
    摆成卡片网格会挤成两列并把名字截掉。改成「名字左、数值右」的列表更清楚。 */
 .anchor-metric-list{display:flex;flex-direction:column;}
 .anchor-metric-row{
-  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
-  padding:6px 0;border-bottom:1px solid var(--border);
+  display:flex;align-items:baseline;justify-content:space-between;gap:8px;
+  padding:4px 0;border-bottom:1px solid var(--border);
 }
 .anchor-metric-row:last-child{border-bottom:none;}
 .anchor-metric-label{
@@ -645,7 +645,7 @@
   color:var(--text0);line-height:1.4;
 }
 
-.anchor-score-list{display:flex;flex-direction:column;gap:7px;}
+.anchor-score-list{display:flex;flex-direction:column;gap:8px;}
 .anchor-score-row{display:flex;align-items:center;gap:8px;font-size:12px;}
 .anchor-score-name{
   flex:0 0 68px;color:var(--text1);
@@ -660,14 +660,14 @@
 }
 .anchor-score-num{
   flex:0 0 26px;text-align:right;font-family:var(--font-mono);
-  font-size:11.5px;color:var(--text0);
+  font-size:11px;color:var(--text0);
 }
 
 /* ── 主播资料库 · 详情页 Tab ─────────────────────────────── */
 /* 详情页原有 9 个面板纵向铺开有 1400~2300px 高，找内容全靠滚轮。
    切成 5 个 Tab 后首屏就能看到画像全貌，只有切 Tab 才展开重内容。 */
 .anchor-detail-tabs{
-  display:flex;align-items:center;gap:6px;flex-wrap:nowrap;
+  display:flex;align-items:center;gap:4px;flex-wrap:nowrap;
   overflow-x:auto;overflow-y:hidden;
   padding-bottom:2px;
   border-bottom:1px solid var(--border);
@@ -675,9 +675,9 @@
 }
 .anchor-detail-tabs::-webkit-scrollbar{display:none;}
 .anchor-detail-tab{
-  display:inline-flex;align-items:center;gap:6px;
+  display:inline-flex;align-items:center;gap:4px;
   flex:0 0 auto;
-  padding:7px 14px;
+  padding:8px 12px;
   font-size:13px;line-height:1.2;font-family:inherit;
   color:var(--text1);
   background:transparent;
@@ -705,9 +705,9 @@
 }
 .anchor-detail-tab-badge{
   display:inline-flex;align-items:center;justify-content:center;
-  min-width:16px;height:16px;padding:0 5px;
+  min-width:16px;height:16px;padding:0 4px;
   border-radius:8px;
-  font-size:10.5px;font-weight:600;font-family:var(--font-mono);
+  font-size:11px;font-weight:600;font-family:var(--font-mono);
   color:var(--text1);
   background:var(--bg2);
 }
@@ -720,20 +720,20 @@
 /* 原来正文是一整块 pre-wrap + 硬编码 min-height:620px / max-height:720px，
    右栏被撑得很高、短稿又留大片空白。改成内容自适应高度 + 上限跟随视口。 */
 .ts-search-bar{
-  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
   padding:8px 12px;margin-bottom:12px;
   border:1px solid var(--border);border-radius:var(--radius-sm);
   background:var(--bg2);font-size:12px;
 }
 .ts-hit-count{color:var(--text1);}
 .ts-hit-count>b{color:var(--gold);font-family:var(--font-mono);font-size:13px;}
-.ts-hit-nav{display:flex;gap:6px;margin-left:auto;}
+.ts-hit-nav{display:flex;gap:4px;margin-left:auto;}
 
 .ts-content-grid{align-items:start;}
 .ts-plain{
   max-height:min(720px, calc(100vh - 260px));
   overflow-y:auto;overscroll-behavior:contain;
-  padding-right:6px;
+  padding-right:4px;
   font-size:13px;line-height:1.85;color:var(--text0);
 }
 .ts-line{padding:1px 0;word-break:break-word;}
@@ -758,11 +758,11 @@
 .ts-chapter-list{
   display:flex;flex-direction:column;gap:8px;
   max-height:min(720px, calc(100vh - 260px));
-  overflow-y:auto;overscroll-behavior:contain;padding-right:6px;
+  overflow-y:auto;overscroll-behavior:contain;padding-right:4px;
 }
 .ts-chapter{
   display:block;width:100%;text-align:left;
-  padding:10px 12px;
+  padding:8px 12px;
   border:1px solid var(--border);border-radius:var(--radius-sm);
   background:var(--bg2);color:var(--text0);
   font-family:inherit;font-size:12px;cursor:pointer;
@@ -779,14 +779,14 @@
   flex:0 0 auto;min-width:18px;height:18px;
   display:inline-flex;align-items:center;justify-content:center;
   border-radius:9px;background:var(--bg3);color:var(--text1);
-  font-family:var(--font-mono);font-size:10.5px;
+  font-family:var(--font-mono);font-size:11px;
 }
 .ts-chapter-title{
   flex:1;min-width:0;font-size:13px;font-weight:600;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 .ts-chapter-preview{
-  margin-top:6px;color:var(--text1);line-height:1.7;
+  margin-top:4px;color:var(--text1);line-height:1.7;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
 }
 
@@ -794,7 +794,7 @@
 /* 一个主播会有多个场次（价值探路 0622 / 0629），列表已按主播聚合，
    详情页用这条 chips 在同主播的场次之间切换。 */
 .anchor-session-bar{
-  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
   margin-top:12px;padding:8px 12px;
   border:1px solid var(--border);border-radius:var(--radius-sm);
   background:var(--bg2);
@@ -802,7 +802,7 @@
 .anchor-session-lbl{
   font-size:11px;color:var(--text2);letter-spacing:.08em;
 }
-.anchor-session-list{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.anchor-session-list{display:flex;align-items:center;gap:4px;flex-wrap:wrap;}
 .anchor-session-chip{
   padding:4px 12px;
   font-family:var(--font-mono);font-size:12px;line-height:1.5;

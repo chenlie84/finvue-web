@@ -32,7 +32,9 @@
   --fs-body-lg: 14px;
   --fs-title-sm: 16px;
   --fs-title: 19px;
+  --fs-metric: 22px;   /* 指标数字：数据密集页面的 KPI，比标题更醒目 */
   --fs-display: 28px;
+  --fs-display-lg: 32px; /* 主 KPI 大数字（看板头部的核心数值） */
 
   /* 行高 */
   --lh-tight: 1.2;
@@ -53,6 +55,15 @@
   --text-xl: 22px;
   --text-2xl: 24px;
   --text-3xl: 30px;
+
+  /* ── 语义高亮色（用于深色底/语义底色上的文字与强调） ──
+     这些值来自既有视觉稿，集中管理后不再散落在业务样式里。 */
+  --tone-danger-on-dark: #ffb7b7;   /* 深色底上的危险提示文字 */
+  --tone-warn-on-dark: #ffd4cf;     /* 深色底上的警示文字 */
+  --tone-up-on-dark: #ff9186;       /* 深色底上的上涨文字 */
+  --tone-up-bright: #d9fff0;        /* 高对比上涨强调 */
+  --tone-warn-bright: #fff1c2;      /* 高对比警示强调 */
+  --tone-scrim: #10131a;            /* 遮罩/深色底 */
 
   /* ── 布局 ── */
   --content-max: 1180px;

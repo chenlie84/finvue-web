@@ -8,7 +8,7 @@
  *
  * 检查目标（仅针对「本轮开始纳入规范」的文件，避免一次性要求全站达标）：
  *   - 间距值必须落在 4px 刻度上（4/8/12/16/24/32/48/64；1~2px 仅用于描边）
- *   - 字号必须是 7 级阶梯之一（11/12/13/14/16/19/28）
+ *   - 字号必须是阶梯之一（11/12/13/14/16/19/22/28/32）
  *   - 不允许出现十六进制色值硬编码（应走语义 token）
  *   - 不允许半像素字号（12.5px / 9.5px 这类）
  *
@@ -25,11 +25,14 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WATCHED = [
   'app/static/modules/design-tokens.css',
   'app/static/modules/motion.css',
+  // 第 2 批收敛（本轮）
+  'app/static/modules/daily-review.css',
+  'app/static/modules/anchor-dashboard.css',
 ];
 
 // 4px 刻度；另允许 1px/2px（描边、细分隔线，见 DESIGN_SPEC §4/§7）
 const SPACING_OK = new Set([0, 1, 2, 4, 8, 12, 16, 24, 32, 48, 64]);
-const FONT_OK = new Set([11, 12, 13, 14, 16, 19, 28]);
+const FONT_OK = new Set([11, 12, 13, 14, 16, 19, 22, 28, 32]);
 
 const errors = [];
 
@@ -64,14 +67,16 @@ function checkFile(rel) {
   while ((m = fsRe.exec(text))) {
     const v = parseFloat(m[1]);
     if (!FONT_OK.has(v)) {
-      errors.push(`${rel}: 字号 ${v}px 不在 7 级阶梯上（11/12/13/14/16/19/28）`);
+      errors.push(`${rel}: 字号 ${v}px 不在 7 级阶梯上（11/12/13/14/16/19/22/28/32）`);
     }
   }
 
-  // 3) 硬编码色值
-  const hexRe = /#[0-9a-fA-F]{3,8}\b/g;
-  while ((m = hexRe.exec(text))) {
-    errors.push(`${rel}: 硬编码色值 ${m[0]}（应改用 --color-* 语义 token）`);
+  // 3) 硬编码色值（token 文件是唯一允许定义色值的地方，豁免）
+  if (!rel.endsWith('design-tokens.css')) {
+    const hexRe = /#[0-9a-fA-F]{3,8}\b/g;
+    while ((m = hexRe.exec(text))) {
+      errors.push(`${rel}: 硬编码色值 ${m[0]}（应改用 --color-* / --tone-* 语义 token）`);
+    }
   }
 }
 
