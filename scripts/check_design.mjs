@@ -39,6 +39,7 @@ const WATCHED = [
   'app/static/modules/data-collection.css',
   'app/static/modules/venture.css',
   'app/static/modules/operation-dashboard.css',
+  'app/static/modules/live-monitor.css',
   'app/index.html',
   'app/venture.html',
   'app/operation-dashboard.html',

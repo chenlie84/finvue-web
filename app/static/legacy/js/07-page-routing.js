@@ -121,7 +121,10 @@ function showSec(id, btn) {
   if (crumbEl) crumbEl.textContent = SECTION_TITLES[id] || "工作台";
 
   if (id === "home") drawSpark("homeChart");
-  if (id === "live") FinOps.moments();
+  if (id === "live") {
+    FinOps.moments();
+    window.FinVueLiveMonitor?.ensureLoaded?.();
+  }
   if (id === "live" && ["done", "error"].includes(state.liveAnalysisNavStatus)) {
     updateLiveAnalysisNavBadge("");
   }

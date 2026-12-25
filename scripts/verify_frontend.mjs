@@ -68,8 +68,8 @@ for (const p of ['login.html', 'dashboard.html', 'admin.html']) {
   else if (fs.statSync(full).size < 100) errors.push(`partial 过小，疑似空文件: app/partials/${p}`);
 }
 
-// 5) 独立页面脚本（从内联抽出、被独立 HTML 引用）语法检查
-for (const rel of ['app/static/modules/venture.js', 'app/static/modules/motion.js']) {
+// 5) 独立页面与新增模块脚本语法检查
+for (const rel of ['app/static/modules/venture.js', 'app/static/modules/motion.js', 'app/static/modules/live-monitor.js']) {
   const full = path.join(ROOT, rel);
   if (!fs.existsSync(full)) { errors.push(`缺少独立脚本: ${rel}`); continue; }
   try { new vm.Script(fs.readFileSync(full, 'utf8'), { filename: full }); }

@@ -20,6 +20,7 @@ import migrate
 from api import admin, ai, auth, customers, daily_review, data_collection, files, jobs, libraries, reports, settings, sop, system, logs, ai_chat, hotspot, market, backtest, feishu, venture
 from api import operation as api_operation
 from api import funding as api_funding
+from api import live_monitor as api_live_monitor
 
 
 logger = logging.getLogger(__name__)
@@ -38,6 +39,8 @@ async def lifespan(_: FastAPI):
     daily_review_task: asyncio.Task | None = None
     funding_stop_event: asyncio.Event | None = None
     funding_task: asyncio.Task | None = None
+    live_monitor_stop_event: asyncio.Event | None = None
+    live_monitor_task: asyncio.Task | None = None
     print(f"[lifespan] AUTO_MIGRATE={config.AUTO_MIGRATE}, ENV={config.ENV}, has_mysql={config.has_mysql_config()}")
     if config.IS_PRODUCTION and config.AUTH_SECRET == "dev-only-local-auth-secret":
         logger.critical("[security] AUTH_SECRET is using the development default in production; override it immediately.")
@@ -71,6 +74,9 @@ async def lifespan(_: FastAPI):
         from services.funding_scheduler import run_scheduler as run_funding_scheduler
         funding_stop_event = asyncio.Event()
         funding_task = asyncio.create_task(run_funding_scheduler(funding_stop_event))
+        from services.live_monitor_scheduler import run_scheduler as run_live_monitor_scheduler
+        live_monitor_stop_event = asyncio.Event()
+        live_monitor_task = asyncio.create_task(run_live_monitor_scheduler(live_monitor_stop_event))
     try:
         yield
     finally:
@@ -112,6 +118,13 @@ async def lifespan(_: FastAPI):
                 await funding_task
             except asyncio.CancelledError:
                 pass
+        if live_monitor_stop_event and live_monitor_task:
+            live_monitor_stop_event.set()
+            live_monitor_task.cancel()
+            try:
+                await live_monitor_task
+            except asyncio.CancelledError:
+                pass
 
 
 app = FastAPI(title="FinVue", version="2.0.0-fastapi", lifespan=lifespan)
@@ -149,6 +162,7 @@ app.include_router(backtest.router)
 app.include_router(feishu.router)
 app.include_router(venture.router)
 app.include_router(api_funding.router)
+app.include_router(api_live_monitor.router)
 
 
 @app.exception_handler(HTTPException)

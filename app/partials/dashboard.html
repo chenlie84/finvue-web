@@ -354,6 +354,101 @@
         </div>
         <div id="opsRisk" aria-live="polite"></div>
         <div id="opsMoments" aria-live="polite"></div>
+
+        <!-- 抖音主播开播监控 -->
+        <section class="panel mb lm-panel" id="liveMonitorPanel">
+          <div class="lm-head">
+            <div class="lm-head-left">
+              <div class="panel-title">抖音直播监控</div>
+              <div id="lmSummaryBadges" class="lm-head-left"></div>
+            </div>
+            <div class="lm-head-actions">
+              <button type="button" class="btn-outline-sm" id="lmPollNowBtn" onclick="window.FinVueLiveMonitor?.pollNow()" hidden>立即巡检</button>
+              <button type="button" class="btn-outline-sm" onclick="window.FinVueLiveMonitor?.toggleSettings()">监控设置</button>
+              <button type="button" class="collapse-btn" onclick="window.FinVueLiveMonitor?.toggleExpand()">
+                <span class="caret" id="lmCollapseCaret">▸</span>
+                <span id="lmCollapseLabel">展开</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="lmBody" class="lm-body" hidden>
+            <div id="lmErrorBanner" class="lm-error-banner" hidden></div>
+
+            <div class="lm-add-bar">
+              <input class="inp" id="lmAnchorName" type="text" placeholder="主播名称（可选，探测后自动补全）" />
+              <input class="inp" id="lmTargetInput" type="text" placeholder="直播间房间号（如 80017709309）、抖音号 ID 或直播/主页链接" />
+              <label class="lm-check">
+                <input id="lmAutoRecord" type="checkbox" checked />
+                <span>自动切片转写</span>
+              </label>
+              <button type="button" class="btn btn-gold btn-sm" onclick="window.FinVueLiveMonitor?.addMonitor()">添加监控</button>
+            </div>
+
+            <div id="lmSettingsBox" class="lm-settings-box" hidden>
+              <div class="lm-settings-grid">
+                <div class="lm-field">
+                  <label for="lmSetPollSec">巡检间隔（秒，30~3600）</label>
+                  <input class="inp" id="lmSetPollSec" type="number" min="30" max="3600" value="60" />
+                </div>
+                <div class="lm-field">
+                  <label for="lmSetSliceSec">单次切片时长（秒，15~120）</label>
+                  <input class="inp" id="lmSetSliceSec" type="number" min="15" max="120" value="45" />
+                </div>
+                <div class="lm-field">
+                  <label for="lmSetAsrModel">ASR 模型名</label>
+                  <input class="inp" id="lmSetAsrModel" type="text" value="whisper-1" placeholder="whisper-1" />
+                </div>
+                <div class="lm-field lm-field-span-2">
+                  <label for="lmSetAsrEndpoint">ASR 转写接口（OpenAI 兼容 /v1/audio/transcriptions）</label>
+                  <input class="inp" id="lmSetAsrEndpoint" type="url" placeholder="https://api.openai.com/v1/audio/transcriptions" />
+                </div>
+                <div class="lm-field">
+                  <label for="lmSetAsrKey">ASR API Key</label>
+                  <input class="inp" id="lmSetAsrKey" type="password" autocomplete="off" placeholder="sk-..." />
+                </div>
+                <div class="lm-field lm-field-span-3">
+                  <label for="lmSetCookie">抖音 Cookie（建议在浏览器登录 live.douyin.com 后复制，降低风控概率）</label>
+                  <input class="inp" id="lmSetCookie" type="password" autocomplete="off" placeholder="粘贴 Cookie（已配置则显示 ********）" />
+                </div>
+              </div>
+              <div class="lm-settings-switches">
+                <label class="lm-check"><input id="lmSetEnabled" type="checkbox" /><span>启用后台定时巡检</span></label>
+                <label class="lm-check"><input id="lmSetAsrEnabled" type="checkbox" /><span>启用音频切片 + ASR 转写</span></label>
+                <label class="lm-check"><input id="lmSetNotifyLive" type="checkbox" checked /><span>开播飞书提醒</span></label>
+                <label class="lm-check"><input id="lmSetNotifyRisk" type="checkbox" checked /><span>命中高风险话术飞书告警</span></label>
+                <label class="lm-check"><input id="lmSetAutoArchive" type="checkbox" checked /><span>下播自动归档至逐字稿库</span></label>
+                <button type="button" class="btn btn-gold btn-sm" id="lmSaveSettingsBtn" onclick="window.FinVueLiveMonitor?.saveSettings()">保存配置</button>
+              </div>
+            </div>
+
+            <div class="lm-workspace">
+              <div class="lm-list-pane">
+                <div class="lm-pane-head">
+                  <span class="lm-pane-title">监控主播列表</span>
+                  <button type="button" class="btn-outline-sm" onclick="window.FinVueLiveMonitor?.load(false)">刷新</button>
+                </div>
+                <div id="lmMonitorList" class="lm-monitor-list"></div>
+              </div>
+
+              <div class="lm-stream-pane">
+                <div class="lm-pane-head">
+                  <span class="lm-pane-title" id="lmStreamTitle">实时口播与合规流水</span>
+                  <div class="lm-head-actions">
+                    <button type="button" class="btn-outline-sm" id="lmArchiveBtn" onclick="window.FinVueLiveMonitor?.archiveCurrent()">归档至逐字稿库</button>
+                    <button type="button" class="btn btn-gold btn-sm" id="lmUseInLiveBtn" onclick="window.FinVueLiveMonitor?.useInLiveAnalysis()">带入直播分析</button>
+                  </div>
+                </div>
+                <div class="lm-ingest-row">
+                  <input class="inp flex-1" id="lmIngestInput" type="text" placeholder="可手动录入/测试一段口播文本，即时走合规词检测…" onkeydown="if(event.key==='Enter')window.FinVueLiveMonitor?.ingestManual()" />
+                  <button type="button" class="btn-outline-sm" id="lmIngestBtn" onclick="window.FinVueLiveMonitor?.ingestManual()">写入检测</button>
+                </div>
+                <div id="lmChunkList" class="lm-chunk-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- 任务配置：路由 + 提示词下拉常显；分析模式 + 编辑区折叠 -->
         <div class="panel mb" id="advancedPromptPanel">
           <div class="panel-hd">

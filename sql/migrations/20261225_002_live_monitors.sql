@@ -1,0 +1,48 @@
+-- 抖音主播直播监控配置与实时转写流水
+CREATE TABLE IF NOT EXISTS `finvue_live_monitors` (
+  `id` VARCHAR(64) NOT NULL,
+  `anchor_name` VARCHAR(128) NOT NULL DEFAULT '',
+  `target_input` VARCHAR(512) NOT NULL COMMENT '房间号 / 抖音号 ID / 直播间或主页链接',
+  `target_type` VARCHAR(32) NOT NULL DEFAULT 'web_rid',
+  `web_rid` VARCHAR(128) NOT NULL DEFAULT '',
+  `room_id` VARCHAR(128) NOT NULL DEFAULT '',
+  `sec_uid` VARCHAR(256) NOT NULL DEFAULT '',
+  `enabled` TINYINT(1) NOT NULL DEFAULT 1,
+  `auto_record` TINYINT(1) NOT NULL DEFAULT 1,
+  `slice_seconds` INT NOT NULL DEFAULT 45,
+  `live_status` VARCHAR(32) NOT NULL DEFAULT 'idle',
+  `room_title` VARCHAR(512) NOT NULL DEFAULT '',
+  `viewer_count` INT NOT NULL DEFAULT 0,
+  `stream_url` TEXT NULL,
+  `current_session_id` VARCHAR(64) NOT NULL DEFAULT '',
+  `last_checked_at` DATETIME NULL,
+  `last_live_at` DATETIME NULL,
+  `last_error` TEXT NULL,
+  `raw` JSON NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_enabled_status` (`enabled`, `live_status`),
+  KEY `idx_web_rid` (`web_rid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='抖音直播监控目标';
+
+CREATE TABLE IF NOT EXISTS `finvue_live_monitor_chunks` (
+  `id` VARCHAR(64) NOT NULL,
+  `monitor_id` VARCHAR(64) NOT NULL,
+  `session_id` VARCHAR(64) NOT NULL DEFAULT '',
+  `anchor_name` VARCHAR(128) NOT NULL DEFAULT '',
+  `seq_no` INT NOT NULL DEFAULT 1,
+  `started_at` DATETIME NULL,
+  `ended_at` DATETIME NULL,
+  `duration_sec` INT NOT NULL DEFAULT 0,
+  `transcript` MEDIUMTEXT NULL,
+  `risk_level` VARCHAR(16) NOT NULL DEFAULT 'normal',
+  `risk_hits` JSON NULL,
+  `ai_note` TEXT NULL,
+  `source` VARCHAR(32) NOT NULL DEFAULT 'poll',
+  `raw` JSON NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_monitor_created` (`monitor_id`, `created_at`),
+  KEY `idx_session_seq` (`session_id`, `seq_no`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='直播监控实时转写与合规切片';

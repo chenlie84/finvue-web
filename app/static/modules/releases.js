@@ -1,8 +1,20 @@
 // FinVue release metadata.
 // Keep version history here instead of app/index.html so UI shell changes and release-note updates do not fight each other.
 (function () {
-  const APP_VERSION = "0.1.107";
+  const APP_VERSION = "0.1.108";
   const APP_RELEASES = [
+  {
+    version: "0.1.108",
+    date: "2026-12-25",
+    title: "直播分析新增「抖音主播开播监控与合规流水」",
+    permissions: ["live","admin-api","transcript-library","compliance-library"],
+    summary: "在「直播分析」工作台新增自建抖音主播直播监控模块，支持按房间号、抖音号 ID 或直播/主页链接探测开播状态、音频切片 ASR 转写、合规命中预警及下播归档。",
+    items: [
+      "多格式目标接入：支持配置纯数字房间号（web_rid）、抖音号 ID、主页 sec_uid 与直播/分享链接，遇风控或验证码自动暂停并提示更新 Cookie。",
+      "实时切片转写与合规巡检：支持 ffmpeg 定时音频切片 + OpenAI 兼容 ASR 转写，即时对照合规词库识别高风险话术并可触发飞书告警。",
+      "一键接续直播分析：实时口播流可带入「直播分析」正文直接生成 AI 报告，下播自动/手动归档至逐字稿库。"
+    ]
+  },
   {
     version: "0.1.107",
     date: "2026-12-25",

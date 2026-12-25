@@ -127,3 +127,7 @@ HOTSPOT_API_URL = os.environ.get("HOTSPOT_API_URL", "https://newsnow.busiyi.worl
 # 数据源：投资界 news.pedaily.cn（公开资讯页）
 FUNDING_RADAR_ENABLED = os.environ.get("FUNDING_RADAR_ENABLED", "false").lower() == "true"
 FUNDING_RADAR_INTERVAL_MINUTES = int(os.environ.get("FUNDING_RADAR_INTERVAL_MINUTES", "60"))
+
+# 抖音主播直播监控调度器（仅当后台配置启用监控且存在已启用主播时才会实际探测与抓流）
+LIVE_MONITOR_ENABLED = os.environ.get("LIVE_MONITOR_ENABLED", "true").lower() == "true"
+LIVE_MONITOR_POLL_SECONDS = max(30, int(os.environ.get("LIVE_MONITOR_POLL_SECONDS", "60")))

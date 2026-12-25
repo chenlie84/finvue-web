@@ -9,7 +9,7 @@ import ai_router
 import config
 import migrate
 import store
-from services import fusion_report, live_room_sync, pdf_export
+from services import fusion_report, live_monitor, live_room_sync, pdf_export
 
 
 POLL_SECONDS = float(os.environ.get("WORKER_POLL_SECONDS", "2"))
@@ -45,6 +45,13 @@ def handle_job(job: dict) -> dict:
         retention_days = payload.get("retentionDays") or 30
         result = cleanup_old_data(retention_days)
         return {"ok": True, "phase": "done", "message": f"数据清理完成，删除 {result.get('deleted', 0)} 条旧数据", "meta": result}
+    if job_type == "live_monitor_probe":
+        monitor_id = str(payload.get("monitorId") or "").strip()
+        if monitor_id:
+            return live_monitor.probe_monitor(monitor_id, capture=bool(payload.get("capture")))
+        return live_monitor.poll_due_monitors(source="worker")
+    if job_type == "live_monitor_capture":
+        return live_monitor.capture_monitor_slice(str(payload.get("monitorId") or "").strip())
     raise RuntimeError(f"未知任务类型：{job_type}")
 
 
